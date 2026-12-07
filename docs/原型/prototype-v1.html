@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 模拟面试系统 · 低保真原型 v1</title>
+<style>
+  :root {
+    --line: #94a3b8; --box: #f1f5f9; --dark: #334155;
+    --accent: #2563eb; --warn: #b45309; --ok: #15803d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", sans-serif; background: #e2e8f0; color: var(--dark); padding: 24px; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .meta { font-size: 12px; color: #64748b; margin-bottom: 16px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs button {
+    padding: 8px 16px; border: 1px solid var(--line); background: #fff;
+    border-radius: 6px; cursor: pointer; font-size: 14px; color: var(--dark);
+  }
+  .tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .screen { display: none; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 20px; max-width: 960px; }
+  .screen.active { display: block; }
+  .note { background: #fefce8; border: 1px solid #fde047; border-radius: 6px; padding: 10px 12px; font-size: 12px; margin-top: 16px; line-height: 1.8; }
+  .note b { color: var(--warn); }
+  /* 线框元素 */
+  .wf { border: 1.5px solid var(--line); border-radius: 6px; background: var(--box); padding: 10px; font-size: 13px; }
+  .wf.dark { background: var(--dark); color: #fff; border-color: var(--dark); }
+  .wf.dim { color: #64748b; font-size: 12px; }
+  .row { display: flex; gap: 10px; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .grow { flex: 1; }
+  .mt { margin-top: 10px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; border: 1px solid var(--line); background: #fff; margin-right: 6px; }
+  .tag.state { border-color: var(--accent); color: var(--accent); }
+  .tag.off { border-color: var(--line); color: #94a3b8; text-decoration: line-through; }
+  .arrow { color: var(--accent); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+
+<h1>AI 模拟面试与能力提升平台 · 低保真原型 v1</h1>
+<div class="meta">2026-11-17 · 对应《需求基线.md》v1.1 · 灰盒线框，只定布局与交互骨架，不定视觉样式</div>
+
+<div class="tabs">
+  <button data-t="s1" class="active">① 登录 + 岗位选择</button>
+  <button data-t="s2">② 面试对话</button>
+  <button data-t="s3">③ 评估报告</button>
+  <button data-t="s4">④ 历史 + 成长曲线</button>
+  <button data-t="s5">⑤ 管理端 · 题库</button>
+</div>
+
+<!-- ============ ① 登录 + 岗位选择 ============ -->
+<div class="screen active" id="s1">
+  <div class="row" style="align-items:stretch">
+    <div class="wf col" style="width:280px">
+      <b>第 1 步 · 登录 / 注册（未登录唯一可见页面）</b>
+      <div class="wf">邮箱输入框</div>
+      <div class="wf">密码输入框</div>
+      <div class="wf dark" style="text-align:center">登 录</div>
+      <div class="dim">没有账号？去注册 →（仅练习者可注册；管理员走种子账号）</div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center;font-size:22px;color:var(--accent)">→<div style="font-size:11px;text-align:center">登录成功</div></div>
+    <div class="grow col">
+      <b>第 2 步 · 岗位选择（S02/S03，登录后才可见）</b>
+      <div class="wf col grow">
+        <b>Java 后端开发工程师</b>
+        <div class="dim">考察：Spring 生态 / MySQL / Redis / 分布式基础 · 侧重技术深度与场景设计</div>
+        <div class="row mt"><span class="tag">题库 32 题</span><span class="tag">知识库 45 条</span></div>
+        <div class="wf dark mt" style="width:160px;text-align:center">开始模拟面试</div>
+      </div>
+      <div class="wf col grow">
+        <b>Web 前端开发工程师</b>
+        <div class="dim">考察：JS / Vue / 浏览器原理 / 工程化 · 侧重基础与项目实践</div>
+        <div class="row mt"><span class="tag">题库 28 题</span><span class="tag">知识库 38 条</span></div>
+        <div class="wf dark mt" style="width:160px;text-align:center">开始模拟面试</div>
+      </div>
+    </div>
+  </div>
+  <div class="note">
+    <b>登录墙（默认口径，待杜彬确认）：</b>未登录状态唯一可见的是登录/注册页；岗位列表、题库元信息等全部业务内容都在登录后展示。所有业务接口统一要求凭据，不留公开接口，鉴权拦截器一条规则覆盖。<br>
+    <b>交互约定：</b>「开始模拟面试」点击后 → 创建会话（D4 防双击：同岗位 10s 内重复点击返回已有会话）→ 直接跳转②面试对话。<br>
+    <b>异常分支：</b>LLM 健康检查失败（C4）→ 按钮置灰，岗位卡片上方出现红色提示条「AI 服务暂不可用，暂无法发起新面试」。<br>
+    <b>岗位停用</b>（管理端操作后）→ 岗位卡片保留但按钮置灰 +「该岗位已停用」角标；进行中的旧会话不受影响。
+  </div>
+</div>
+
+<!-- ============ ② 面试对话 ============ -->
+<div class="screen" id="s2">
+  <div class="row">
+    <div class="grow col">
+      <div class="wf dark">AI 模拟面试 · Java 后端 <span style="float:right">进度 2/5 · 第 2 题 · 追问 1/2</span></div>
+      <div class="wf col grow" style="min-height:340px">
+        <div class="wf" style="width:75%">【AI 面试官】第 2 题（场景题）：你的接口响应突然从 50ms 涨到 2s，你会怎么排查？</div>
+        <div class="wf" style="width:70%;margin-left:auto">【我】先看监控定位是哪个环节变慢，查慢查询日志……<span class="dim">（已定稿 ✓ 14:32）</span></div>
+        <div class="wf" style="width:75%">【AI 面试官】追问：你提到查慢查询日志，如果日志里没有慢 SQL 呢？</div>
+        <div class="dim" style="margin-left:auto">▌ 语音输入中… 「先检查是不是网络层…」<span class="tag">转写可编辑</span></div>
+      </div>
+      <div class="row">
+        <div class="wf grow">输入框（1–2000 字）</div>
+        <div class="wf" style="width:80px">🎤 语音</div>
+        <div class="wf dark" style="width:90px;text-align:center">提交定稿</div>
+      </div>
+      <div class="row">
+        <span class="tag state">状态：IN_PROGRESS</span>
+        <div class="wf" style="width:130px;text-align:center">提前结束本场</div>
+      </div>
+    </div>
+  </div>
+  <div class="note">
+    <b>状态流转（拍板 B1/B3/B4）：</b>提交即定稿，气泡锁定显示时间戳，不可编辑；提交后 AI 生成追问（≤2 轮），本轮追问答完推进下一题；5 题全部完结 → 自动转 PENDING_REPORT → 生成中遮罩 → 跳转③。<br>
+    <b>幂等（D1）：</b>提交按钮点击后禁用，携带 answerToken；网络重试不会产生第二条定稿。<br>
+    <b>AI 异常（C1/C2）：</b>追问 30s 未返回 → 该题下方出现「追问生成失败 [重试]」，答案不丢，重试先查库。<br>
+    <b>恢复（B1）：</b>重新进入时回放全部定稿气泡与已生成追问；距最后活动 &gt;24h 的会话在④历史列表标记「已放弃」。<br>
+    <b>提前结束（B2）：</b>二次确认弹窗；未答题目标记「未作答」，不影响已答题评分。
+  </div>
+</div>
+
+<!-- ============ ③ 评估报告 ============ -->
+<div class="screen" id="s3">
+  <div class="wf dark">评估报告 · Java 后端 · 2026-11-17 14:45 <span class="tag state" style="float:right">COMPLETED</span></div>
+  <div class="row mt">
+    <div class="wf col" style="width:200px">
+      <b style="text-align:center">综合得分 3.6 / 5</b>
+      <div class="dim" style="text-align:center">内容 3.4 · 表达 3.8</div>
+    </div>
+    <div class="grow col">
+      <b>内容四维（每维 1–5 分 + 评语 + 知识库引用）</b>
+      <div class="row mt">
+        <div class="wf grow">技术正确性 <b>3.5</b><div class="dim">评语摘要…<br>引用：KB-012 MySQL 索引失效场景</div></div>
+        <div class="wf grow">知识深度 <b>3.0</b><div class="dim">评语摘要…</div></div>
+      </div>
+      <div class="row mt">
+        <div class="wf grow">逻辑严谨性 <b>3.5</b><div class="dim">评语摘要…</div></div>
+        <div class="wf grow">岗位匹配度 <b>3.5</b><div class="dim">评语摘要…</div></div>
+      </div>
+      <b class="mt">表达指标</b>
+      <div class="row mt">
+        <div class="wf grow">语速 142 字/分（ASR 计算）</div>
+        <div class="wf grow">清晰度 3.8 <span class="dim">参考值</span></div>
+        <div class="wf grow">自信度 3.9 <span class="dim">参考值</span></div>
+      </div>
+    </div>
+  </div>
+  <b class="mt">逐题点评（5 题，含追问链）</b>
+  <div class="wf mt">第 1 题 · 技术知识题 · 4.0 —— 亮点：…  不足：…</div>
+  <div class="wf mt">第 2 题 · 场景题 · 3.2 —— 追问 2 轮，第 2 轮未答到关键点…</div>
+  <div class="wf mt">第 3 题 · 项目深挖 · 未作答 <span class="dim">（不计入平均分，BR3）</span></div>
+  <b class="mt">亮点与不足 + 提升建议（S11，按最弱两维生成）</b>
+  <div class="wf mt">练习计划：① Redis 持久化机制（KB-018）② 场景题专项 5 道 · 资料链接…</div>
+  <div class="note">
+    <b>证据纪律（BR6）：</b>每个分数旁必须有 LLM 评语 + 引用条目 ID；「评估失败」的维度显示灰色占位「该维度本次评估失败」，绝不显示编造分数。<br>
+    <b>只读（BR5/B3）：</b>报告页无任何编辑/重算入口；底部按钮只有一个「再练一次」→ 按同岗位新建会话（S14）。<br>
+    <b>异常（C3/D3）：</b>生成失败 → 本页显示「报告生成失败 [重新生成]」；重复点击由乐观锁守门，仅一个请求进入生成。
+  </div>
+</div>
+
+<!-- ============ ④ 历史 + 成长曲线 ============ -->
+<div class="screen" id="s4">
+  <b>历史会话（S12）</b>
+  <div class="wf mt row"><span class="grow">11-17 14:45 · Java 后端 · 总分 3.6</span><span class="tag state">已完成</span><span class="tag">查看报告</span><span class="tag">再练一次</span></div>
+  <div class="wf mt row"><span class="grow">11-16 20:12 · Web 前端 · 总分 3.1</span><span class="tag state">已完成</span><span class="tag">查看报告</span><span class="tag">再练一次</span></div>
+  <div class="wf mt row"><span class="grow dim">11-15 09:30 · Java 后端 · 进行中（最后活动 11-15 10:02）</span><span class="tag state">待恢复</span><span class="tag">续答</span></div>
+  <div class="wf mt row"><span class="grow dim">11-10 15:00 · Java 后端 · 已放弃（超 24h）</span><span class="tag off">已放弃</span></div>
+  <b class="mt">能力成长曲线（S13，按岗位分线 BR7）</b>
+  <div class="wf mt" style="height:140px;position:relative">
+    <div class="dim" style="position:absolute;top:8px;left:12px">纵轴：综合分 1–5 ｜ 横轴：场次时间 ｜ 蓝线=Java 后端 · 绿线=Web 前端（各画各的，不合并）</div>
+    <svg viewBox="0 0 400 90" style="position:absolute;bottom:6px;left:30px;width:85%">
+      <polyline points="0,60 80,50 160,55 240,38 320,30 400,25" fill="none" stroke="#2563eb" stroke-width="2"/>
+      <polyline points="0,70 100,62 200,58 300,48 400,44" fill="none" stroke="#15803d" stroke-width="2"/>
+    </svg>
+  </div>
+  <div class="note">
+    <b>懒判定（B1）：</b>列表读取时检查 IN_PROGRESS 会话的最后活动时间，超 24h 即落库为「已放弃」——无定时任务。<br>
+    <b>再练一次（S14/B3）：</b>已完成/已放弃会话均可作为入口新建同岗位会话；旧数据永久只读保留。
+  </div>
+</div>
+
+<!-- ============ ⑤ 管理端 · 题库 ============ -->
+<div class="screen" id="s5">
+  <div class="wf dark">管理后台 <span style="float:right">管理员 admin · 退出</span></div>
+  <div class="row mt">
+    <div class="wf col" style="width:150px">
+      <div class="wf">岗位管理</div>
+      <div class="wf"><b>题库管理</b></div>
+      <div class="wf">知识库管理</div>
+    </div>
+    <div class="grow col">
+      <div class="row">
+        <div class="wf">岗位筛选 ▾</div><div class="wf">题型筛选 ▾</div><div class="wf">难度筛选 ▾</div>
+        <div class="grow"></div><div class="wf dark" style="width:110px;text-align:center">+ 新增题目</div>
+      </div>
+      <div class="wf mt row"><span class="grow">[后端] 场景题·难：接口响应突增 50 倍如何排查（追问点：慢SQL/缓存/网络）</span><span class="tag">编辑</span><span class="tag">删除</span></div>
+      <div class="wf mt row"><span class="grow">[前端] 行为题·中：描述一次你主导的组件库优化</span><span class="tag">编辑</span><span class="tag">删除</span></div>
+      <div class="wf mt dim">… 题库列表（岗位 × 题型 × 难度）</div>
+    </div>
+  </div>
+  <div class="note">
+    <b>范围（v1.1 拍板）：</b>管理端仅「岗位 + 题库 + 知识库」三项 CRUD；无用户管理、无全局看板（P2）。<br>
+    <b>越权纪律：</b>管理员不进练习业务（看不到任何用户会话/报告）；`/admin/**` 由服务端从凭据解析 role 后拦截。<br>
+    <b>删除边界：</b>删题/删知识条目只影响后续新会话，已定稿答案与已生成报告原样不动（历史不可变）；停用岗位同理。<br>
+    <b>批量导入③：</b>CSV/JSON 批量导入为自选扩展，初版表单逐条录 + SQL 种子数据。
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  document.getElementById(b.dataset.t).classList.add('active');
+});
+</script>
+</body>
+</html>

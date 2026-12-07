@@ -1,0 +1,236 @@
+<template>
+  <div class="page interview">
+    <el-card v-if="detail" class="interview-card">
+      <div class="head">
+        <b class="marker-title">{{ detail.positionName }} · 模拟面试</b>
+        <span class="progress">进度 {{ currentIndex + 1 }}/{{ detail.questionItems.length }} · 第 {{ current?.questionIndex }} 题 · 追问 {{ current?.followUpCount }}/2</span>
+        <el-tag :type="statusType">{{ statusText }}</el-tag>
+        <span class="spacer" />
+        <el-button v-if="detail.status === 'IN_PROGRESS'" type="warning" plain @click="finishDialog = true">提前结束本场</el-button>
+        <el-button v-if="detail.status === 'PENDING_REPORT'" type="primary" :loading="reporting" @click="genReport">生成报告</el-button>
+        <el-button v-if="detail.status === 'COMPLETED'" type="primary" @click="$router.push(`/report/${detail.id}`)">查看报告</el-button>
+      </div>
+
+      <el-alert v-if="detail.status === 'ABANDONED'" type="info" :closable="false"
+        title="本场面试已超时放弃（超过 24 小时未活动），以下为作答记录回放" class="mb" />
+
+      <div class="chat" ref="chatBox">
+        <template v-for="item in visibleItems" :key="item.id">
+          <div class="q-divider">第 {{ item.questionIndex }} 题 · {{ catName(item.category) }} · {{ diffName(item.difficulty) }}</div>
+          <div v-for="(r, i) in item.rounds" :key="i" :class="['bubble', r.role === 'USER' ? 'mine' : 'ai']">
+            <div class="meta">{{ r.role === 'USER' ? '我' : 'AI 面试官' }}
+              <span v-if="r.role === 'USER' && r.finalizedAt" class="time">已定稿 ✓ {{ fmt(r.finalizedAt) }}</span>
+            </div>
+            <div class="content">{{ r.content }}</div>
+          </div>
+          <!-- 追问生成失败（C1/C3）：答案已存，可重试 -->
+          <div v-if="item.id === current?.id && followUpFailed(item)" class="fup-failed">
+            <el-alert type="error" :closable="false" title="追问生成失败，答案已保存">
+              <el-button size="small" type="primary" :loading="retrying" @click="retryFup(item)">重试生成追问</el-button>
+            </el-alert>
+          </div>
+        </template>
+        <div v-if="thinking" class="bubble ai"><div class="meta">AI 面试官</div><div class="content dim">正在生成追问…</div></div>
+      </div>
+
+      <div class="input-bar" v-if="detail.status === 'IN_PROGRESS' && !waitingFup">
+        <el-input v-model="answerText" type="textarea" :rows="4" maxlength="2000" show-word-limit
+          placeholder="输入你的回答（1–2000 字，提交即定稿不可修改）。Ctrl+Enter 快速提交" @keydown.ctrl.enter="submit" />
+        <el-button type="primary" :loading="submitting" @click="submit">提交定稿</el-button>
+      </div>
+      <div class="hint" v-if="detail.status === 'IN_PROGRESS' && waitingFup">请先完成当前追问</div>
+    </el-card>
+
+    <el-dialog v-model="finishDialog" title="提前结束本场面试？" width="420">
+      <p>未作答的题目将标记「未作答」，不计分也不记 0 分；已答题照常评估。此操作不可撤销。</p>
+      <template #footer>
+        <el-button @click="finishDialog = false">继续答题</el-button>
+        <el-button type="warning" :loading="finishing" @click="doFinish">确认结束</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { apiSessionDetail, apiSubmitAnswer, apiRetryFollowUp, apiFinish, apiGenerateReport } from '../api/http'
+import { newAnswerToken } from '../api/session'
+import { ApiError, ERROR_TEXT } from '../api/error'
+
+const route = useRoute()
+const router = useRouter()
+const sessionId = Number(route.params.sessionId)
+
+const detail = ref(null)
+const answerText = ref('')
+const submitting = ref(false)
+const retrying = ref(false)
+const finishing = ref(false)
+const reporting = ref(false)
+const finishDialog = ref(false)
+const thinking = ref(false)
+const chatBox = ref(null)
+
+const CAT = { TECH: '技术知识', PROJECT: '项目深挖', SCENARIO: '场景题', BEHAVIOR: '行为题' }
+const DIFF = { EASY: '简单', MEDIUM: '中等', HARD: '困难' }
+const catName = (c) => CAT[c] || c
+const diffName = (d) => DIFF[d] || d
+const fmt = (t) => (t || '').slice(11, 19)
+
+/** 未闭环题 = 最后一轮是 INTERVIEWER，或主问未答（与后端 ANSWER_ORDER_INVALID 口径一致） */
+function openItem(item) {
+  if (!item.rounds?.length) return true
+  const last = item.rounds[item.rounds.length - 1]
+  return last.role === 'INTERVIEWER'
+}
+
+const visibleItems = computed(() => {
+  if (!detail.value) return []
+  const items = detail.value.questionItems
+  const curIdx = items.findIndex(openItem)
+  // 只渲染已闭环题 + 当前题（未来题的主问不提前展示）
+  return curIdx === -1 ? items : items.slice(0, curIdx + 1)
+})
+
+const current = computed(() => {
+  const items = detail.value?.questionItems || []
+  return items.find(openItem) || null
+})
+
+const currentIndex = computed(() => {
+  const items = detail.value?.questionItems || []
+  const idx = items.findIndex(openItem)
+  return idx === -1 ? items.length - 1 : idx
+})
+
+/** 当前题的最新追问轮 PENDING = 等待 AI（真实 Provider 场景）；FAILED = 可重试 */
+function latestFupState(item) {
+  const fups = (item.rounds || []).filter(r => r.role === 'INTERVIEWER' && r.seq > 0)
+  return fups.length ? fups[fups.length - 1].followUpState : null
+}
+const waitingFup = computed(() => current.value && ['PENDING'].includes(latestFupState(current.value)))
+function followUpFailed(item) { return latestFupState(item) === 'FAILED' && item.id === current.value?.id && thinking.value === false }
+
+const statusType = computed(() => ({ IN_PROGRESS: 'primary', PENDING_REPORT: 'warning', COMPLETED: 'success', ABANDONED: 'info' }[detail.value?.status] || 'info'))
+const statusText = computed(() => ({ IN_PROGRESS: '进行中', PENDING_REPORT: '待生成报告', COMPLETED: '已完成', ABANDONED: '已放弃' }[detail.value?.status] || ''))
+
+onMounted(load)
+
+async function load() {
+  try {
+    detail.value = await apiSessionDetail(sessionId)
+    answerText.value = ''
+    await nextTick()
+    if (chatBox.value) chatBox.value.scrollTop = chatBox.value.scrollHeight
+  } catch (e) {
+    if (e instanceof ApiError) { ElMessage.error(e.message); router.push('/history') }
+  }
+}
+
+async function submit() {
+  const item = current.value
+  if (!item || !answerText.value.trim()) return ElMessage.warning('请输入回答内容')
+  submitting.value = true
+  try {
+    const result = await apiSubmitAnswer(sessionId, {
+      questionItemId: item.id,
+      content: answerText.value.trim(),
+      answerToken: newAnswerToken(),
+      clientVersion: detail.value.version
+    })
+    thinking.value = result.followUpState === 'PENDING'
+    await load()
+    if (result.sessionFinished) ElMessage.success('本场题目已答完，可生成报告')
+  } catch (e) {
+    if (e instanceof ApiError) {
+      ElMessage.error(ERROR_TEXT[e.code] || e.message)
+      if (e.code === 'VERSION_CONFLICT' || e.code === 'SESSION_STATE_CONFLICT') await load()
+    }
+  } finally { submitting.value = false; thinking.value = false }
+}
+
+async function retryFup(item) {
+  retrying.value = true
+  try {
+    const r = await apiRetryFollowUp(sessionId, item.id)
+    thinking.value = r.followUpState === 'PENDING'
+    await load()
+  } catch (e) {
+    if (e instanceof ApiError) ElMessage.error(ERROR_TEXT[e.code] || e.message)
+  } finally { retrying.value = false }
+}
+
+async function doFinish() {
+  finishing.value = true
+  try {
+    await apiFinish(sessionId)
+    finishDialog.value = false
+    await load()
+  } catch (e) {
+    if (e instanceof ApiError) ElMessage.error(ERROR_TEXT[e.code] || e.message)
+  } finally { finishing.value = false }
+}
+
+async function genReport() {
+  reporting.value = true
+  try {
+    const r = await apiGenerateReport(sessionId)
+    router.push(`/report/${sessionId}`)
+    if (r.status === 'FAILED') ElMessage.error('报告生成失败，可在报告页重新生成')
+  } catch (e) {
+    if (e instanceof ApiError) ElMessage.error(ERROR_TEXT[e.code] || e.message)
+  } finally { reporting.value = false }
+}
+</script>
+
+<style scoped>
+/* 统一大聊天框：整卡撑满视口剩余高度，消息区内滚，输入框钉底 */
+.page.interview {
+  height: calc(100vh - 96px);
+  min-height: 560px;
+  display: flex;
+}
+.interview-card { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.interview-card :deep(.el-card__body) {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  padding: 16px 20px;
+}
+
+/* 卡内标题行：与下方对话区分区（浅暖灰带 + 发丝边），沿用全站页头语言 */
+.head {
+  position: relative;
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  margin: -16px -16px 12px; padding: 14px 16px 15px;
+  background: #F0EEE5; border-bottom: 1px solid #E3E0D4;
+  border-radius: 10px 10px 0 0;
+}
+.head b { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.progress { color: #909399; font-size: 13px; }
+.spacer { flex: 1; }
+.mb { margin-bottom: 12px; }
+.chat {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 14px;
+  background: #F7F6F1; border: 1px solid #E3E0D4; border-radius: 8px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.q-divider { font-size: 12px; color: #6b6b66; text-align: center; border-top: 1px dashed #D6D2C4; padding-top: 8px; }
+.bubble { max-width: 78%; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
+.bubble.ai { background: #fff; border: 1px solid #E6E3D8; align-self: flex-start; }
+.bubble.mine { background: #FFE900; color: #1C1C1B; align-self: flex-end; }
+.meta { font-size: 11px; color: #8a8a84; margin-bottom: 4px; }
+.time { margin-left: 6px; }
+.content { white-space: pre-wrap; }
+.dim { color: #8a8a84; }
+.fup-failed { max-width: 78%; align-self: flex-start; }
+.input-bar { display: flex; gap: 10px; margin-top: 12px; align-items: flex-end; flex-shrink: 0; }
+.input-bar .el-textarea { flex: 1; }
+.hint { margin-top: 8px; color: #e6a23c; font-size: 13px; flex-shrink: 0; }
+
+@media (max-width: 860px) {
+  .page.interview { height: auto; min-height: 0; }
+  .chat { max-height: 55vh; flex: none; }
+}
+</style>

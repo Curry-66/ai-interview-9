@@ -1,0 +1,99 @@
+package com.interview.session;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+public class SessionDto {
+
+    @Data
+    public static class CreateReq {
+        @NotNull
+        private Long positionId;
+    }
+
+    @Data
+    public static class AnswerReq {
+        @NotNull
+        private Long questionItemId;
+        @NotBlank @Size(min = 1, max = 2000)
+        private String content;
+        @NotBlank
+        private String answerToken;     // 幂等键（D1）
+        @NotNull
+        private Integer clientVersion;  // 会话行乐观锁（D5）
+    }
+
+    @Data
+    public static class AnswerResult {
+        private Long questionItemId;
+        private String answerToken;
+        private LocalDateTime finalizedAt;
+        private String followUpState;       // PENDING / READY / FAILED
+        private String followUpContent;     // READY 时有值
+        private Long nextQuestionItemId;
+        private Boolean sessionFinished;    // true=已转 PENDING_REPORT（S09 触发点）
+        private Boolean replay;             // true=幂等命中（D1，HTTP 200）；false/首次=201
+        private Integer sessionVersion;     // 回传新版本号，供下一次提交
+    }
+
+    /** 会话详情 + 全量问答回放（S08 数据源） */
+    @Data
+    public static class SessionView {
+        private Long id;
+        private Long positionId;
+        private String positionName;
+        private String status;
+        private Integer version;
+        private LocalDateTime startedAt;
+        private LocalDateTime lastActiveAt;
+        private List<ItemView> questionItems;
+    }
+
+    @Data
+    public static class ItemView {
+        private Long id;
+        private Integer questionIndex;
+        private String category;
+        private String difficulty;
+        private String status;          // UNANSWERED / ANSWERED
+        private Integer followUpCount;
+        private List<RoundView> rounds;
+    }
+
+    @Data
+    public static class RoundView {
+        private Integer seq;
+        private String role;            // INTERVIEWER / USER
+        private String content;
+        private LocalDateTime finalizedAt;
+        private String followUpState;   // 仅 INTERVIEWER 追问轮
+    }
+
+    @Data
+    public static class SummaryView {
+        private Long id;
+        private Long positionId;
+        private String positionName;
+        private String status;
+        private LocalDateTime startedAt;
+        private LocalDateTime lastActiveAt;
+        private java.math.BigDecimal totalScore; // 仅 COMPLETED
+    }
+
+    /** 报告响应：payload JSON 解析后的完整结构（含 GENERATEDATING/FAILED 轻量形态） */
+    @Data
+    public static class ReportView {
+        private Long sessionId;
+        private String status;              // GENERATING / COMPLETED / FAILED
+        private LocalDateTime generatedAt;
+        private java.math.BigDecimal totalScore;
+        private Integer answeredCount;
+        private Map<String, Object> payload;
+    }
+}

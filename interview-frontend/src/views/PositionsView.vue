@@ -1,0 +1,209 @@
+<template>
+  <div class="page wide-page">
+    <!-- 页头在外层：右栏顶部与岗位卡区顶对齐 -->
+    <div class="page-head">
+      <div>
+        <h2 class="marker-title">选择目标岗位</h2>
+      </div>
+    </div>
+    <div class="layout-two">
+      <div class="main-col">
+        <el-alert v-if="!aiOk" type="error" :closable="false"
+          title="AI 服务暂不可用，暂无法发起新面试（进行中的会话可在历史列表恢复）" class="mb" />
+
+        <!-- 搜索：岗位多了之后按名称/考察点过滤 -->
+        <el-input v-model="keyword" class="search" size="large" clearable placeholder="搜索岗位名称或考察点">
+          <template #prefix><el-icon><Search /></el-icon></template>
+        </el-input>
+        <p class="count-note" v-if="positions.length">
+          {{ keyword ? `匹配到 ${filtered.length} / ${positions.length} 个岗位` : `共 ${positions.length} 个岗位` }}
+        </p>
+
+        <!-- 横向岗位卡：一行一岗，信息左、动作右 -->
+        <div class="cards">
+          <el-card v-for="p in filtered" :key="p.id" class="pos-card" :class="{ off: !p.enabled || !p.aiAvailable }">
+            <div class="pos-row">
+              <div class="pos-info">
+                <h3>{{ p.name }}</h3>
+                <p class="desc">{{ p.description }}</p>
+                <div class="tags">
+                  <el-tag>题库 {{ p.questionCount }} 题</el-tag>
+                  <el-tag type="success">知识库 {{ p.kbCount }} 条</el-tag>
+                  <el-tag v-if="!p.enabled" type="warning">已停用</el-tag>
+                </div>
+              </div>
+              <div class="pos-action">
+                <el-button type="primary" :disabled="!p.enabled || !p.aiAvailable" :loading="starting" @click="start(p)">
+                  开始模拟面试
+                </el-button>
+                <p v-if="!p.enabled" class="card-note">岗位已停用，管理员开放后才能练</p>
+                <p v-else-if="!p.aiAvailable" class="card-note">AI 服务暂停，暂时开不了新场次</p>
+              </div>
+            </div>
+          </el-card>
+        </div>
+        <el-empty v-if="positions.length && !filtered.length"
+          :description="`没有匹配「${keyword}」的岗位，换个关键词试试`" />
+      </div>
+
+      <!-- 右栏信息位：随页面变化的活数据，不是装饰 -->
+      <aside class="rail">
+        <div class="rail-quota">
+          <div class="rail-label">今日剩余场次</div>
+          <div class="rail-big">{{ quota.remaining ?? '—' }} <span class="rail-sub">/ {{ quota.limit ?? '—' }}</span></div>
+          <div class="rail-bar">
+            <div class="rail-bar-fill" :style="{ width: quotaPct + '%' }"></div>
+          </div>
+          <div class="rail-hint">每日 {{ quota.limit }} 场，次日 0 点恢复</div>
+        </div>
+
+        <div class="rail-card">
+          <div class="rail-title">最近练习</div>
+          <div v-if="recent.length" class="recent-list">
+            <div v-for="s in recent" :key="s.id" class="recent-row" @click="goSession(s)">
+              <span class="dot" :class="dotClass(s.status)"></span>
+              <span class="recent-main">
+                <span class="recent-name">{{ s.positionName }}</span>
+                <span class="recent-meta">{{ statusText(s.status) }}<template v-if="s.totalScore != null"> · 得分 {{ s.totalScore }}</template></span>
+              </span>
+            </div>
+          </div>
+          <p v-else class="rail-empty">还没有练习记录，先挑一个岗位开始吧。</p>
+          <router-link v-if="recent.length" to="/history" class="rail-more">查看全部历史 →</router-link>
+        </div>
+
+        <div class="rail-card" v-if="monthAvg != null">
+          <div class="rail-title">本月平均分</div>
+          <div class="rail-big">{{ monthAvg }}</div>
+          <div class="rail-hint">{{ monthCount }} 场已完成 · 满分 5 分</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { onMounted, ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
+import { apiPositions, apiCreateSession, apiHistory, apiQuota } from '../api/http'
+import { ApiError, ERROR_TEXT } from '../api/error'
+
+const router = useRouter()
+const positions = ref([])
+const starting = ref(false)
+const quota = ref({})
+const history = ref([])
+const keyword = ref('')
+const aiOk = computed(() => positions.value.every(p => p.aiAvailable))
+
+/* 搜索：名称 + 考察点说明，不区分大小写 */
+const filtered = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  if (!kw) return positions.value
+  return positions.value.filter(p =>
+    p.name.toLowerCase().includes(kw) || (p.description || '').toLowerCase().includes(kw))
+})
+
+onMounted(() => {
+  loadPositions()
+  loadRail()
+})
+
+async function loadPositions() {
+  try { positions.value = await apiPositions() }
+  catch (e) { if (e instanceof ApiError) ElMessage.error(e.message) }
+}
+
+/** 右栏数据拿不到不拦主内容——静默降级成空态 */
+async function loadRail() {
+  try { quota.value = await apiQuota() } catch { /* 忽略 */ }
+  try { history.value = await apiHistory() } catch { /* 忽略 */ }
+}
+
+const quotaPct = computed(() => {
+  if (!quota.value.limit) return 0
+  return Math.round(((quota.value.limit - (quota.value.remaining ?? 0)) / quota.value.limit) * 100)
+})
+
+const recent = computed(() => history.value.slice(0, 3))
+
+/** 本月已完成场次的平均分（前端聚合即可，历史列表本身就带 totalScore） */
+const monthStat = computed(() => {
+  const ym = new Date().toISOString().slice(0, 10).slice(0, 7)
+  const scores = history.value
+    .filter(s => s.status === 'COMPLETED' && s.totalScore != null && String(s.startedAt || '').startsWith(ym))
+    .map(s => Number(s.totalScore))
+  if (!scores.length) return null
+  return { avg: (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1), count: scores.length }
+})
+const monthAvg = computed(() => monthStat.value?.avg ?? null)
+const monthCount = computed(() => monthStat.value?.count ?? 0)
+
+const dotClass = (s) => ({ COMPLETED: 'ok', IN_PROGRESS: 'run', PENDING_REPORT: 'wait', ABANDONED: 'gone' }[s] || 'gone')
+const statusText = (s) => ({ IN_PROGRESS: '进行中', PENDING_REPORT: '待生成报告', COMPLETED: '已完成', ABANDONED: '已放弃' }[s] || s)
+
+function goSession(s) {
+  if (s.status === 'IN_PROGRESS') router.push(`/interview/${s.id}`)
+  else if (s.status === 'COMPLETED') router.push(`/report/${s.id}`)
+  else router.push('/history')
+}
+
+async function start(p) {
+  starting.value = true
+  try {
+    // 201 新建 / 200 防双击返回已有会话——两种都直接进入面试页
+    const s = await apiCreateSession(p.id)
+    router.push(`/interview/${s.id}`)
+  } catch (e) {
+    if (e instanceof ApiError) {
+      if (e.code === 'SESSION_EXISTS') {
+        ElMessage.warning(ERROR_TEXT.SESSION_EXISTS)
+        router.push('/history')
+      } else {
+        ElMessage.error(ERROR_TEXT[e.code] || e.message)
+      }
+    }
+  } finally { starting.value = false }
+}
+</script>
+
+<style scoped>
+/* 搜索与计数 */
+.search { max-width: 460px; }
+.count-note { margin: 10px 2px 0; font-size: 12px; color: #8a8a84; font-variant-numeric: tabular-nums; }
+.mb { margin-bottom: 16px; }
+
+/* 横向岗位卡：一行一岗，信息左、动作右；7+ 岗位时扫读效率远高于等宽网格 */
+.cards { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.pos-card { transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; border-top: 2px solid transparent; }
+.pos-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(28, 28, 27, 0.10);
+  border-top-color: #FFE900;
+}
+.pos-row { display: flex; align-items: center; gap: 20px; }
+.pos-info { flex: 1; min-width: 0; }
+.pos-card h3 { margin: 0 0 6px; font-size: 15px; }
+.desc { color: #606266; font-size: 13px; line-height: 1.6; margin: 0 0 10px; }
+.tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.pos-action { flex-shrink: 0; text-align: center; }
+.pos-action .el-button { min-width: 132px; }
+/* 不可用不再整卡压暗：opacity .65 会把正文对比度砍到 2.6:1，看着像页面没渲染完。 */
+.pos-card.off { background: #FBFAF7; }
+.pos-card.off:hover {
+  transform: none;
+  box-shadow: none;
+  border-top-color: transparent;
+  cursor: default;
+}
+.card-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: #6b6b66; }
+
+/* 窄屏横向卡改纵向堆叠，动作区换到信息下方 */
+@media (max-width: 640px) {
+  .pos-row { flex-direction: column; align-items: stretch; gap: 14px; }
+  .pos-action { text-align: left; }
+  .pos-action .el-button { width: 100%; }
+}
+</style>

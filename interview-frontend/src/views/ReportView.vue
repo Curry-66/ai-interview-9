@@ -1,0 +1,263 @@
+<template>
+  <div class="page">
+    <el-card v-if="r && r.status === 'COMPLETED'">
+      <div class="head">
+        <b>评估报告 · {{ r.sessionId }}</b>
+        <el-tag type="success">已完成 {{ fmt(r.generatedAt) }}</el-tag>
+        <span class="spacer" />
+        <el-button type="primary" @click="again">再练一次（需从历史进入）</el-button>
+      </div>
+
+      <div class="total">
+        <div class="score">{{ r.totalScore }}<span class="of"> / 5</span></div>
+        <div class="sub">综合得分 · 计分题数 {{ r.answeredCount }}（未作答不计入分母）</div>
+      </div>
+
+      <h4><span class="marker-title">能力雷达</span>（四维综合，1–5 分）</h4>
+      <div class="radar-wrap">
+        <div ref="radarEl" class="radar"></div>
+      </div>
+
+      <h4><span class="marker-title">内容四维</span>（1–5 分，每条评分附评语）</h4>
+      <!-- 四维从四张等宽卡改成一张卡里的紧凑行：分数一列、评语一列，打破模板感 -->
+      <div class="dim-list">
+        <div class="dim-row" v-for="(label, key) in dims" :key="key">
+          <div class="dim-score">{{ p4(key)?.score ?? '—' }}</div>
+          <div class="dim-main">
+            <div class="dim-name">{{ label }}</div>
+            <div class="dim-comment">{{ p4(key)?.comment || '该维度本次评估失败' }}</div>
+          </div>
+          <div class="dim-refs" v-if="p4(key)?.kbRefs?.length">引用：{{ p4(key).kbRefs.join('、') }}</div>
+        </div>
+      </div>
+
+      <h4><span class="marker-title">表达指标</span></h4>
+      <!-- 纯文本作答测不出语速/清晰度：三个「—」并排会像数据丢了，改成一句话说清为什么空 -->
+      <div class="grid expr" v-if="hasExpression">
+        <el-card shadow="never"><b>语速</b><div>{{ r.payload.expression.speedWpm }} 字/分</div></el-card>
+        <el-card shadow="never"><b>清晰度</b><div>{{ r.payload.expression.clarity }} <small>参考值</small></div></el-card>
+        <el-card shadow="never"><b>自信度</b><div>{{ r.payload.expression.confidence }} <small>参考值</small></div></el-card>
+      </div>
+      <p v-else class="expr-note">
+        这一场是文字作答。语速、清晰度、自信度要从语音里测，所以这里留空——它们只影响表达印象分，不参与上面的四维评分。
+      </p>
+
+      <h4><span class="marker-title">逐题点评</span></h4>
+      <el-table :data="r.payload?.perQuestion || []" size="small">
+        <el-table-column prop="questionIndex" label="题号" width="60" />
+        <el-table-column prop="category" label="题型" width="90">
+          <template #default="{ row }">{{ catName(row.category) }}</template>
+        </el-table-column>
+        <el-table-column label="得分" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.score == null" type="info">未作答</el-tag>
+            <span v-else class="cell-mid">{{ row.score }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="comment" label="点评" />
+      </el-table>
+
+      <h4><span class="marker-title">亮点与不足</span></h4>
+      <!-- 多条内容不能串成一段：逐条列出才有可读性 -->
+      <ul class="feed feed-up" v-if="(r.payload?.highlights || []).length">
+        <li v-for="(h, i) in r.payload.highlights" :key="'h' + i">
+          <el-icon class="feed-ic"><CircleCheck /></el-icon><span>{{ h }}</span>
+        </li>
+      </ul>
+      <p v-else class="dim feed-empty">本场没有值得单独表扬的亮点。</p>
+      <ul class="feed feed-down" v-if="(r.payload?.weaknesses || []).length">
+        <li v-for="(w, i) in r.payload.weaknesses" :key="'w' + i">
+          <el-icon class="feed-ic"><Warning /></el-icon><span>{{ w }}</span>
+        </li>
+      </ul>
+      <p v-else class="dim feed-empty">本场没有明显短板。</p>
+
+      <h4><span class="marker-title">提升建议与练习计划</span></h4>
+      <ul>
+        <li v-for="(p, i) in r.payload?.plan || []" :key="i">
+          <b>{{ p.topic }}</b><span v-if="p.kbRef" class="kb-ref">（{{ p.kbRef }}）</span> — {{ p.suggestion }}
+        </li>
+        <li v-if="!(r.payload?.plan || []).length" class="dim">本次报告未生成练习计划</li>
+      </ul>
+    </el-card>
+
+    <el-card v-else-if="r && r.status === 'FAILED'">
+      <el-result icon="error" title="报告生成失败" :sub-title="r.payload?.failReason || 'AI 输出未通过证据校验或服务异常'">
+        <template #extra><el-button type="primary" :loading="regen" @click="gen">重新生成</el-button></template>
+      </el-result>
+    </el-card>
+
+    <el-card v-else>
+      <el-result icon="info" title="报告生成中" sub-title="请稍候，页面会自动刷新">
+        <template #extra>
+          <el-button :loading="true">等待中</el-button>
+          <el-button @click="gen">手动刷新</el-button>
+        </template>
+      </el-result>
+    </el-card>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { CircleCheck, Warning } from '@element-plus/icons-vue'
+import * as echarts from 'echarts/core'
+import { RadarChart } from 'echarts/charts'
+import { CanvasRenderer } from 'echarts/renderers'
+import { apiGetReport, apiGenerateReport } from '../api/http'
+import { ApiError } from '../api/error'
+
+echarts.use([RadarChart, CanvasRenderer])
+
+const route = useRoute()
+const router = useRouter()
+const sessionId = Number(route.params.sessionId)
+const r = ref(null)
+const regen = ref(false)
+
+const DIM_LABELS = { correctness: '技术正确性', depth: '知识深度', logic: '逻辑严谨性', match: '岗位匹配度' }
+const dims = DIM_LABELS
+const p4 = (key) => r.value?.payload?.contentScores?.[key]
+/** 三项全空说明本场没有音频，而不是评估失败 */
+const hasExpression = computed(() => {
+  const e = r.value?.payload?.expression
+  return !!e && [e.speedWpm, e.clarity, e.confidence].some((v) => v !== null && v !== undefined)
+})
+const CAT = { TECH: '技术知识', PROJECT: '项目深挖', SCENARIO: '场景题', BEHAVIOR: '行为题' }
+const catName = (c) => CAT[c] || c
+const fmt = (t) => (t || '').slice(0, 16).replace('T', ' ')
+
+/* ---------- 能力雷达图 ---------- */
+const radarEl = ref(null)
+let chart = null
+
+function renderRadar() {
+  if (!radarEl.value || r.value?.status !== 'COMPLETED') return
+  if (!chart) chart = echarts.init(radarEl.value)
+  const order = Object.keys(DIM_LABELS)
+  const values = order.map((k) => p4(k)?.score ?? 0)
+  chart.setOption({
+    animationDuration: 900,
+    animationEasing: 'cubicOut',
+    radar: {
+      indicator: order.map((k) => ({ name: DIM_LABELS[k], max: 5 })),
+      radius: '68%',
+      splitNumber: 5,
+      axisName: { color: '#1C1C1B', fontSize: 13, fontWeight: 600 },
+      splitArea: {
+        areaStyle: { color: ['#fafaf8', '#f2f2ee'] }
+      },
+      splitLine: { lineStyle: { color: '#D6D2C4' } },
+      axisLine: { lineStyle: { color: '#D6D2C4' } }
+    },
+    series: [{
+      type: 'radar',
+      data: [{
+        value: values,
+        name: '能力四维',
+        symbolSize: 6,
+        itemStyle: { color: '#1C1C1B' },
+        lineStyle: { color: '#1C1C1B', width: 2.5 },
+        areaStyle: { color: 'rgba(255, 233, 0, 0.55)' }
+      }]
+    }]
+  })
+}
+
+// flush:'post' 确保 v-if 渲染出 .radar 容器后再 init（否则 radarEl 为 null 直接 return）
+watch(() => r.value?.status, (v) => { if (v === 'COMPLETED') renderRadar() }, { flush: 'post' })
+const onResize = () => chart?.resize()
+window.addEventListener('resize', onResize)
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+  chart?.dispose()
+  chart = null
+})
+
+onMounted(load)
+
+async function load() {
+  try { r.value = await apiGetReport(sessionId) }
+  catch (e) { if (e instanceof ApiError) ElMessage.error(e.message) }
+}
+
+async function gen() {
+  regen.value = true
+  try {
+    r.value = await apiGenerateReport(sessionId)
+  } catch (e) {
+    if (e instanceof ApiError) ElMessage.error(e.message)
+  } finally { regen.value = false }
+}
+
+function again() {
+  router.push('/history')
+}
+</script>
+
+<style scoped>
+/* 卡内标题行：与下方内容分区（浅暖灰带 + 发丝边），沿用全站页头语言 */
+.head {
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  margin: -16px -16px 16px; padding: 14px 16px 15px;
+  background: #F0EEE5; border-bottom: 1px solid #E3E0D4;
+  border-radius: 10px 10px 0 0;
+}
+.head b { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.spacer { flex: 1; }
+.total { text-align: center; padding: 12px 0 4px; }
+.score {
+  font-size: 42px; font-weight: 700; color: #1C1C1B;
+  display: inline-block; background: linear-gradient(transparent 55%, rgba(255, 233, 0, 0.85) 55%);
+  padding: 0 10px;
+}
+.of { font-size: 16px; color: #8a8a84; }
+.sub { color: #6b6b66; font-size: 13px; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.grid.expr { grid-template-columns: repeat(3, 1fr); }
+.grid.expr b { font-weight: 600; }
+
+/* 内容四维：单卡紧凑行，分数一列对齐（tabular），行间发丝线分隔 */
+.dim-list { border: 1px solid #E1DED2; border-radius: 12px; overflow: hidden; }
+.dim-row {
+  display: flex; align-items: flex-start; gap: 16px;
+  padding: 12px 16px; background: #fff;
+}
+.dim-row + .dim-row { border-top: 1px solid #ECEAE0; }
+.dim-score {
+  flex-shrink: 0; width: 36px; text-align: center;
+  font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: #1C1C1B; background: #EFEDE3; border-radius: 8px; padding: 4px 0;
+}
+.dim-main { flex: 1; min-width: 0; }
+.dim-name { font-size: 13px; font-weight: 600; color: #1C1C1B; }
+.dim-comment { font-size: 13px; color: #4a4a45; line-height: 1.6; margin-top: 2px; }
+.dim-refs {
+  /* 引用编号在 11px 下必须过 AA：原来的 #A69A00 只有 2.9:1（且此前 kbRefs 恒空，从没暴露过） */
+  flex-shrink: 0;
+  align-self: center;
+  padding: 2px 8px; border-radius: 4px;
+  font-size: 12px; line-height: 1.5;
+  color: #5f5f59; background: #EFEDE3;
+}
+.kb-ref { color: #6B6B66; font-size: 13px; }
+/* 亮点/不足逐条列出，线条图标前缀（原 ✅⚠️ emoji 换成图标，颜色取语义色加深档） */
+.feed { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.feed li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.7; color: #33332f; }
+.feed-ic { margin-top: 4px; flex-shrink: 0; color: #529b2e; }
+.feed-down .feed-ic { color: #b88230; }
+.feed-down { margin-top: 12px; }
+.feed-empty { margin: 8px 0 0; font-size: 13px; color: #6b6b66; }
+.expr-note {
+  margin: 0; padding: 12px;
+  font-size: 13px; line-height: 1.65; color: #4a4a45;
+  background: #F4F2EA; border-left: 3px solid #D6D2C4; border-radius: 4px;
+}
+h4 { margin: 20px 0 8px; }
+.dim { color: #8a8a84; }
+.radar-wrap { display: flex; justify-content: center; }
+.radar { width: 420px; height: 300px; }
+</style>

@@ -1,0 +1,95 @@
+# AI 模拟面试与能力提升平台
+
+> 锐捷网络 A05 赛题（服创大赛企业命题）· 《Web 开发技术 (Java)》课程项目二
+> LLM 驱动的岗位模拟面试：随机抽题 → 多轮追问 → AI 评分 → 结构化复盘报告
+
+## 项目简介
+
+面向求职者「缺乏真实面试反馈」的痛点，以目标岗位为维度组织题库（技术 / 项目 / 场景 / 行为四类题型），面试中基于作答动态生成追问，结束后由大模型逐题评分（0-10 分且必带评语）并生成结构化复盘报告，与岗位知识库联动给出学习指引。
+
+**核心设计原则**：
+
+- **评分公平**（BR3）：未作答 ≠ 答错——分母只含已作答题目，LLM 漏报由服务端归一化强制兜底，绝不虚构分数
+- **LLM 是参考引擎**：先查库再调用，评分缺证据（评语）即判生成失败（BR6/C2），可用性探测降级（C4）
+- **幂等靠数据库**：answer_token UNIQUE（D1）、report.session_id UNIQUE（D3）、防双击时间窗（D4）
+- **历史不可变**：题目快照进 question_item，管理端编辑只影响未来
+- **Provider 可切换**：`fake`（离线确定性）/ `deepseek`（OpenAI 兼容）按配置热切，自动化验收不依赖外部服务
+
+## 技术栈
+
+| 层 | 技术 |
+|---|---|
+| 后端 | Java 17 · Spring Boot 3.3.5 · MyBatis-Plus 3.5.7 · Flyway 10 |
+| 前端 | Vue 3.5 · Vite 5 · Element Plus（Scoot 黑黄主题） |
+| 数据库 | MySQL 8（库 `interview_system`，迁移 V1–V3） |
+| 大模型 | DeepSeek `deepseek-chat`（OpenAI 兼容协议，json_object 结构化输出） |
+| 部署 | 前端产物内嵌后端 → 单可执行 jar，SPA 回退控制器 |
+
+## 快速启动
+
+前置：JDK 17、Maven、Node.js 18+、MySQL 8（本地 root，或自行改 datasource）。
+
+### 开发模式（前后端分离）
+
+```bash
+# 1. 后端（8081；DeepSeek key 只走环境变量，不落仓库）
+cd interview-backend
+DEEPSEEK_API_KEY=sk-你的key mvn spring-boot:run
+
+# 2. 前端（5174，proxy → 8081）
+cd interview-frontend
+npm install
+npm run dev
+```
+
+### 生产模式（单 jar）
+
+```bash
+node scripts/deploy.mjs        # 一键：npm build → 拷入 static → mvn package
+DEEPSEEK_API_KEY=sk-你的key java -jar interview-backend/target/interview-backend-0.1.0.jar
+# 访问 http://localhost:8081
+```
+
+> 本地想先跑通全流程而无 key：`interview.llm.provider` 改回 `fake`，零外部依赖。
+
+## 验收冒烟
+
+```bash
+# 需后端 8081 + 前端 5174 均已启动
+node smoke/smoke-api.mjs     # 39 断言：注册登录/抽题/追问/评分/幂等/异常码
+node smoke/smoke-ui.mjs      # 5 步 UI 流：注册→岗位→答题→结束→报告页
+node smoke/llm-probe.mjs     # 真实 DeepSeek 追问探针
+node smoke/llm-full.mjs      # 真实 LLM 全链路演练
+```
+
+## 目录结构
+
+```
+├── docs/                  # 需求基线 / openapi 契约 / 数据库设计 / 原型 / 部署说明 / 风格规范
+├── db/schema.sql          # 建表脚本母本（= Flyway V1）
+├── interview-backend/
+│   └── src/main/java/com/interview/
+│       ├── common/        # ApiError 统一错误体 / BizException / 鉴权拦截器
+│       ├── config/        # 业务参数收口 / SPA 回退
+│       ├── auth|position|session|growth|admin/
+│       ├── llm/           # LlmClient 接口 + fake/deepseek 双 Provider
+│       ├── entity/ mapper/
+│       └── resources/db/migration/   # V1 基线 / V2 种子 / V3 题库扩容
+├── interview-frontend/    # Vue 3 七屏（登录/岗位/面试/复盘/历史/成长/管理后台）
+├── smoke/                 # API 39 断言 + UI 5 步流 + LLM 探针
+└── scripts/deploy.mjs     # 一键生产打包
+```
+
+## 测试
+
+```bash
+cd interview-backend
+mvn test     # SessionServiceTest 13 用例：BR2 抽题不变量 / BR3 归一化 / BR6 证据校验 / D1·D3·D4 幂等 / B2 状态机
+```
+
+## 更多文档
+
+- 领域规则与用户故事：`docs/需求基线.md`（事实源，最高优先级）
+- 接口契约：`docs/openapi.yaml`
+- 部署细节与验收记录：`docs/部署说明.md`
+- 前端视觉规范：`docs/风格规范-Scoot.md`

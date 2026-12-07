@@ -1,0 +1,86 @@
+package com.interview.admin;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * 管理端契约实现（基线 9.2 最小范围）。
+ * /admin/** 由 AuthInterceptor 服务端强制 ADMIN 角色（练习者 403）。
+ */
+@RestController
+@RequestMapping("/api/v1/admin")
+@RequiredArgsConstructor
+public class AdminController {
+
+    private final AdminService adminService;
+
+    // ---- 岗位 ----
+
+    @GetMapping("/positions")
+    public List<com.interview.entity.Position> positions() {
+        return adminService.listPositions();
+    }
+
+    @PostMapping("/positions")
+    public com.interview.entity.Position createPosition(@RequestBody AdminService.PositionUpsert req) {
+        return adminService.createPosition(req.getName(), req.getDescription());
+    }
+
+    @PutMapping("/positions/{positionId}")
+    public com.interview.entity.Position updatePosition(@PathVariable Long positionId,
+                                                        @RequestBody AdminService.PositionUpsert req) {
+        return adminService.updatePosition(positionId, req.getName(), req.getDescription(), req.getEnabled());
+    }
+
+    // ---- 题库 ----
+
+    @GetMapping("/questions")
+    public List<com.interview.entity.Question> questions(@RequestParam(required = false) Long positionId,
+                                                         @RequestParam(required = false) String category,
+                                                         @RequestParam(required = false) String difficulty) {
+        return adminService.listQuestions(positionId, category, difficulty);
+    }
+
+    @PostMapping("/questions")
+    public com.interview.entity.Question createQuestion(@RequestBody AdminService.QuestionUpsert req) {
+        return adminService.createQuestion(req.getPositionId(), req.getCategory(),
+                req.getDifficulty(), req.getStem(), req.getFollowUpHints());
+    }
+
+    @PutMapping("/questions/{questionId}")
+    public com.interview.entity.Question updateQuestion(@PathVariable Long questionId,
+                                                        @RequestBody AdminService.QuestionUpsert req) {
+        return adminService.updateQuestion(questionId, req.getPositionId(), req.getCategory(),
+                req.getDifficulty(), req.getStem(), req.getFollowUpHints());
+    }
+
+    @DeleteMapping("/questions/{questionId}")
+    public void deleteQuestion(@PathVariable Long questionId) {
+        adminService.deleteQuestion(questionId);
+    }
+
+    // ---- 知识库 ----
+
+    @GetMapping("/knowledge-items")
+    public List<com.interview.entity.KnowledgeItem> knowledgeItems(@RequestParam(required = false) Long positionId) {
+        return adminService.listKnowledgeItems(positionId);
+    }
+
+    @PostMapping("/knowledge-items")
+    public com.interview.entity.KnowledgeItem createKnowledgeItem(@RequestBody AdminService.KnowledgeUpsert req) {
+        return adminService.createKnowledgeItem(req.getPositionId(), req.getTopic(), req.getContent());
+    }
+
+    @PutMapping("/knowledge-items/{itemId}")
+    public com.interview.entity.KnowledgeItem updateKnowledgeItem(@PathVariable Long itemId,
+                                                                  @RequestBody AdminService.KnowledgeUpsert req) {
+        return adminService.updateKnowledgeItem(itemId, req.getPositionId(), req.getTopic(), req.getContent());
+    }
+
+    @DeleteMapping("/knowledge-items/{itemId}")
+    public void deleteKnowledgeItem(@PathVariable Long itemId) {
+        adminService.deleteKnowledgeItem(itemId);
+    }
+}

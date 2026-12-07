@@ -1,0 +1,300 @@
+/* ============================================================
+   Scoot 主题 — 黑 #1C1C1B × 黄 #FFE900
+   引入顺序：element-plus/dist/index.css 之后（main.js 已保证）
+   对比度铁律见 docs/风格规范-Scoot.md：
+   1) 黄底必须黑字  2) 白底禁用纯黄文字（用暗阶 #A69A00）  3) 黄只做点睛
+   ============================================================ */
+
+:root {
+  --el-color-primary: #FFE900;
+  --el-color-primary-light-3: #FFEE44;
+  --el-color-primary-light-5: #FFF27D;
+  --el-color-primary-light-7: #FFF7B8;
+  --el-color-primary-light-8: #FFFADB;
+  --el-color-primary-light-9: #FFFCED;
+  --el-color-primary-dark-2: #E8D400;
+
+  --scoot-black: #1C1C1B;
+  --scoot-black-soft: #2A2A28;
+  --scoot-yellow: #FFE900;
+  --scoot-yellow-hover: #E8D400;
+  --scoot-yellow-active: #D4C600;
+  --scoot-yellow-text: #A69A00; /* 浅色背景上的黄色系文字 */
+  --scoot-bg: #F5F5F2;
+}
+
+body {
+  background: var(--scoot-bg);
+  color: var(--scoot-black);
+}
+
+/* ---------- 主按钮：黄底黑字 ---------- */
+.el-button--primary {
+  --el-button-text-color: var(--scoot-black);
+  --el-button-bg-color: var(--scoot-yellow);
+  --el-button-border-color: var(--scoot-yellow);
+  --el-button-hover-text-color: var(--scoot-black);
+  --el-button-hover-bg-color: var(--scoot-yellow-hover);
+  --el-button-hover-border-color: var(--scoot-yellow-hover);
+  --el-button-active-text-color: var(--scoot-black);
+  --el-button-active-bg-color: var(--scoot-yellow-active);
+  --el-button-active-border-color: var(--scoot-yellow-active);
+  --el-button-disabled-text-color: #6b6b66;   /* 原 #8a8a80：淡黄底上仅约 2.2:1，禁用态也必须能读清 */
+  --el-button-disabled-bg-color: #f4f2c0;
+  --el-button-disabled-border-color: #f4f2c0;
+  font-weight: 600;
+}
+
+/* plain 主按钮：白底黄边黑字 → hover 黄底黑字 */
+.el-button--primary.is-plain {
+  --el-button-text-color: var(--scoot-black);
+  --el-button-bg-color: #fff;
+  --el-button-border-color: var(--scoot-yellow);
+  --el-button-hover-text-color: var(--scoot-black);
+  --el-button-hover-bg-color: var(--scoot-yellow);
+  --el-button-hover-border-color: var(--scoot-yellow);
+  --el-button-active-bg-color: var(--scoot-yellow-hover);
+  --el-button-active-border-color: var(--scoot-yellow-hover);
+  /* plain 的禁用态 EP 默认是亮黄字 #FFF27D + 近白底，基本看不见——统一压到暗字浅黄底 */
+  --el-button-disabled-text-color: #6b6b66;
+  --el-button-disabled-bg-color: #f4f2c0;
+  --el-button-disabled-border-color: #f4f2c0;
+}
+/* EP 对 plain+disabled 直接输出亮黄字 #FFF27D + 近白底（不走上面那组变量），
+   四类选择器整条压掉：黄系禁用态统一为暗字浅黄底 */
+.el-button.el-button--primary.is-plain.is-disabled {
+  color: #6b6b66;
+  background-color: #f4f2c0;
+  border-color: #f4f2c0;
+}
+
+/* link 主按钮：白底上纯黄不可读，用暗阶 */
+.el-button--primary.is-link,
+.el-button--primary.is-text {
+  --el-button-text-color: var(--scoot-yellow-text);
+  --el-button-hover-text-color: var(--scoot-yellow-active);
+}
+
+/* ---------- 标签：黄底黑字 chip ---------- */
+.el-tag {
+  --el-tag-bg-color: var(--scoot-yellow);
+  --el-tag-border-color: var(--scoot-yellow);
+  --el-tag-text-color: var(--scoot-black);
+  font-weight: 600;
+  border-radius: 4px;
+}
+.el-tag--warning { --el-tag-bg-color: #fff3d6; --el-tag-border-color: #f3d48a; --el-tag-text-color: #8a6d1a; font-weight: 500; }
+.el-tag--info    { --el-tag-bg-color: #f0f0ee; --el-tag-border-color: #d9d9d5; --el-tag-text-color: #555; font-weight: 500; }
+
+/* ---------- 顶栏黑色（配合 App.vue） ---------- */
+.scoot-header {
+  --header-bg: var(--scoot-black);
+}
+
+/* ---------- 荧光笔标题：黑字 + 窄黄色字脚带（只划底部 ~25%） ----------
+   入场时用伪元素从左往右揭开，像荧光笔划过标题。
+   isolate 让伪元素的 z-index:-1 落在自身层内，不会沉到父级背景后面 */
+.marker-title {
+  display: inline-block;
+  position: relative;
+  isolation: isolate;
+  font-weight: 600;
+  color: var(--scoot-black);
+  padding: 0 4px;
+}
+.marker-title::after {
+  content: '';
+  position: absolute;
+  left: 0; bottom: 0.06em;
+  width: 100%; height: 0.25em;
+  background: var(--scoot-yellow);
+  opacity: 0.9;
+  transform: scaleX(1);
+  transform-origin: left center;
+  z-index: -1;
+}
+/* 只有页头标题玩扫光：页面里唯一的高光点就是它，
+   报告页那几处章节小标题保持静态荧光笔，不抢戏 */
+.page-head .marker-title::after,
+.head .marker-title::after {
+  transform: scaleX(0);
+  animation: marker-wipe 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+@keyframes marker-wipe { to { transform: scaleX(1); } }
+
+/* ---------- 白底上的激活态：文字一律黑，黄只做装饰 ---------- */
+.el-tabs__item.is-active { color: var(--scoot-black); font-weight: 600; }
+.el-tabs__item:not(.is-active):hover { color: var(--scoot-black); }
+
+.el-pagination.is-background .el-pager li.is-active {
+  background: var(--scoot-yellow); color: var(--scoot-black); font-weight: 600;
+}
+.el-pagination .el-pager li.is-active { color: var(--scoot-black); font-weight: 600; }
+
+/* 复选/单选：黄底 + 黑色勾/点（默认白勾在黄底不可见） */
+.el-checkbox__input.is-checked .el-checkbox__inner,
+.el-checkbox__input.is-indeterminate .el-checkbox__inner {
+  background-color: var(--scoot-yellow); border-color: var(--scoot-yellow-hover);
+}
+.el-checkbox__input.is-checked .el-checkbox__inner::after {
+  border-color: var(--scoot-black);
+}
+.el-checkbox__input.is-indeterminate .el-checkbox__inner::before {
+  background-color: var(--scoot-black);
+}
+.el-radio__input.is-checked .el-radio__inner {
+  background: var(--scoot-yellow); border-color: var(--scoot-yellow-hover);
+}
+.el-radio__input.is-checked .el-radio__inner::after {
+  background: var(--scoot-black);
+  transform: translate(-50%, -50%) scale(0.55);
+}
+.el-radio__input.is-checked + .el-radio__label,
+.el-checkbox__input.is-checked + .el-checkbox__label { color: var(--scoot-black); }
+
+/* switch 开态：黄底 */
+.el-switch.is-checked .el-switch__core { background-color: var(--scoot-yellow); border-color: var(--scoot-yellow-hover); }
+
+/* ---------- 表格：标签与数字同一条水平中线 ----------
+   el-tag 是 inline-block，默认按基线对齐，会比同行的纯文本高出一截，
+   视觉上像标签浮在上面。统一改成中线对齐，表格行才齐平 */
+.el-table .el-tag { vertical-align: middle; }
+.el-table .cell-mid { display: inline-block; vertical-align: middle; line-height: 22px; }
+/* 数据行行盒高度对齐 tag（24px）：同行的纯文本、按钮、标签共用一条中线 */
+.el-table .el-table__body td { line-height: 24px; }
+
+/* ---------- 卡片 ---------- */
+/* 白卡浮在浅暖画布上，靠一根发丝边立住（EP 默认冷灰边偏蓝，
+   这里换成暖灰，与整体色阶同族） */
+.el-card {
+  --el-card-border-radius: 10px;
+  --el-card-border-color: #E6E3D8;
+}
+
+/* ============================================================
+   内容页骨架：页头 + 两栏（主列 + 右栏信息位）
+   2026-12-03 定稿：所有内容页共用，右栏每页放不同的活数据，
+   数据拿不到时静默降级，绝不挡主内容；左侧不加东西（已有功能侧栏）。
+   ============================================================ */
+
+/* 双类选择器压过 App.vue 里 .page 的 960px（全局样式，App 后加载会赢），
+   上限 1440：普通笔记本正好撑满主区，超宽屏也不会把表格拉到没法看 */
+.page.wide-page { max-width: 1440px; }
+
+.layout-two { display: flex; gap: 20px; align-items: flex-start; }
+.main-col { flex: 1; min-width: 0; }
+
+/* 页头：一条独立的标题带（浅暖灰底 + 发丝边框），与下方内容区明确分区。
+   色阶上它比主区画布深、比侧栏浅，落在两者之间自成第三档。
+   页头在两栏布局「外层」——右栏顶部才能与主列第一张卡片顶对齐 */
+.page-head {
+  position: relative;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  margin: 0 0 24px; padding: 16px 20px 18px;
+  background: #F0EEE5;
+  border: 1px solid #E1DED2;
+  border-radius: 12px;
+}
+/* 标题带左侧黑条：像练习手册的装订线，落场时从上往下画出 */
+.page-head::before {
+  content: '';
+  position: absolute; left: 0; top: 14px; bottom: 14px;
+  width: 4px; background: var(--scoot-black);
+  transform: scaleY(0); transform-origin: top center;
+  animation: head-bar 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes head-bar { to { transform: scaleY(1); } }
+.page-head h2 {
+  margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em;
+  animation: title-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+@keyframes title-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+/* 卡内标题行（报告页 / 面试页）沿用同一套入场语言 */
+.head::before {
+  content: '';
+  position: absolute; left: 0; top: 12px; bottom: 12px;
+  width: 4px; background: var(--scoot-black);
+  transform: scaleY(0); transform-origin: top center;
+  animation: head-bar 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.head b {
+  animation: title-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+.page-lede { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: #6b6b66; }
+
+/* 右栏 */
+.rail { width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; position: sticky; top: 20px; }
+.rail-quota { background: #1C1C1B; border-radius: 12px; padding: 16px; color: #fff; }
+.rail-label { font-size: 12px; color: #a5a59e; }
+.rail-big { font-size: 26px; font-weight: 600; margin-top: 4px; line-height: 1.2; color: #1C1C1B; font-variant-numeric: tabular-nums; }
+.rail-quota .rail-big { color: #fff; }
+.rail-big .rail-sub { font-size: 12px; font-weight: 400; color: #a5a59e; }
+.rail-bar { height: 5px; border-radius: 3px; background: #33332f; margin-top: 10px; overflow: hidden; }
+.rail-bar-fill { height: 100%; border-radius: 3px; background: #FFE900; transition: width 0.4s ease; }
+.rail-hint { margin-top: 8px; font-size: 12px; color: #8a8a84; line-height: 1.5; }
+/* 边框曾用 #ececeb，用户反馈白底上看不清 → 加深两档 */
+.rail-card { background: #fff; border: 1px solid #c9c9c3; border-radius: 12px; padding: 16px; }
+.rail-title { font-size: 14px; font-weight: 600; color: #1C1C1B; margin-bottom: 12px; }
+.rail-empty { margin: 0; font-size: 12px; color: #6b6b66; line-height: 1.6; }
+.rail-more {
+  display: inline-block; margin-top: 10px; padding-top: 8px;
+  border-top: 1px solid #f0f0ee; width: 100%;
+  font-size: 12px; color: #6b6b66; text-decoration: none;
+}
+.rail-more:hover { color: #1C1C1B; }
+.recent-list { display: flex; flex-direction: column; gap: 8px; }
+.recent-row {
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; border-radius: 6px;
+  padding: 2px 4px; margin: -2px -4px;
+  transition: background 0.15s;
+}
+.recent-row:hover { background: #f7f7f4; }
+.recent-main { min-width: 0; display: flex; flex-direction: column; }
+.recent-name { font-size: 13px; color: #1C1C1B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-meta { font-size: 12px; color: #8a8a84; font-variant-numeric: tabular-nums; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot.ok { background: #67c23a; }
+.dot.run { background: #1C1C1B; }
+.dot.wait { background: #e6a23c; }
+.dot.gone { background: #c0c4cc; }
+
+/* 标题字重统一：正文区 h3/h4 一律 600，层级靠字号和颜色 */
+.page h3, .page h4 { font-weight: 600; }
+
+/* 列表错峰入场：岗位卡 40ms/张、右栏卡 50ms/张 交错淡入；50ms 上限封顶不拖沓 */
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+.cards > *, .rail > *, .main-col > .chart-card { animation: rise-in 0.3s ease-out both; }
+.cards > *:nth-child(2) { animation-delay: 40ms; }
+.cards > *:nth-child(3) { animation-delay: 80ms; }
+.cards > *:nth-child(n+4) { animation-delay: 120ms; }
+.rail > *:nth-child(2) { animation-delay: 50ms; }
+.rail > *:nth-child(3) { animation-delay: 100ms; }
+.rail > *:nth-child(n+4) { animation-delay: 150ms; }
+
+/* 动效尊重系统「减少动态效果」设置 */
+@media (prefers-reduced-motion: reduce) {
+  .cards > *, .rail > *, .main-col > .chart-card { animation: none !important; }
+  .page-enter-active { transition: none !important; }
+  .chart-line { animation: none !important; stroke-dashoffset: 0; }
+  .chart-dot { animation: none !important; opacity: 1; }
+  /* 表头入场退化为静态呈现：荧光笔直接铺满、黑条直接落地 */
+  .marker-title::after { animation: none !important; transform: scaleX(1); }
+  .page-head::before, .head::before { animation: none !important; transform: scaleY(1); }
+  .page-head h2, .head b { animation: none !important; }
+}
+
+/* 右栏小指标格 */
+.mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mini { background: #F4F3EE; border-radius: 8px; padding: 10px 12px; }
+.mini-label { font-size: 11px; color: #6b6b66; }
+.mini-num { font-size: 18px; font-weight: 600; color: #1C1C1B; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1100px) {
+  .layout-two { flex-direction: column; }
+  .rail { width: 100%; position: static; flex-direction: row; }
+  .rail-quota, .rail-card { flex: 1; }
+}

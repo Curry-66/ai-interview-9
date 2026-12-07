@@ -1,0 +1,897 @@
+# =============================================================================
+# AI 模拟面试与能力提升平台 — 接口契约（OpenAPI 3.0.3）
+# 全项目唯一契约来源；接口总数 25 = Identity 4 + Practice 11 + Growth 1 + Admin 9
+# 依据：docs/需求基线.md v1.1 ／ docs/原型/prototype-v1.html
+# 纪律：
+#   - 登录墙：除 auth/register、auth/login 外所有接口需 Bearer Token
+#   - 幂等：答案提交带 answerToken，重复提交返回首次结果（D1/D2）；报告生成乐观锁守门（D3）
+#   - 状态机：会话 IN_PROGRESS→PENDING_REPORT→COMPLETED；IN_PROGRESS 超 24h 懒判定→ABANDONED（B1）
+#   - 提交即定稿（BR4）；未作答 ≠ 答错（BR3）；AI 是参考引擎不是裁决者（第 7 节总原则）
+# =============================================================================
+openapi: 3.0.3
+info:
+  title: AI 模拟面试与能力提升平台 API
+  version: 1.0.0
+  description: |
+    统一约定：
+    - 所有业务接口需 Bearer Token（register/login 除外）；管理员另有 /admin/** 前缀，服务端按凭据中的 role 拦截。
+    - 统一错误体 Error：{ code, message, details? }；涉及具体数据时 details 逐条给出「哪道题、哪一轮」。
+    - 状态语义：UNANSWERED = 未作答（不计分、不参与平均，≠ 答错）；ANSWERED = 已定稿（不可修改）。
+    - LLM 相关写操作（追问生成 / 报告生成）永远先查库再调用，重试不产生重复副作用（D2/D3）。
+    - 语音识别（ASR）在浏览器端完成（基线 A2），转写文本经文字通道提交，后端不设 ASR 接口。
+servers:
+  - url: http://localhost:8080/api/v1
+tags:
+  - name: Identity
+    description: 注册与登录
+  - name: Practice
+    description: 岗位浏览与模拟面试（练习者）
+  - name: Growth
+    description: 历史与能力成长
+  - name: Admin
+    description: 管理端（岗位/题库/知识库，仅管理员）
+security:
+  - bearerAuth: []
+
+paths:
+  # ============================ Identity（4） ============================
+  /auth/register:
+    post:
+      tags: [Identity]
+      summary: 练习者注册（管理员不开放注册，走种子账号）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, displayName]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password, minLength: 8 }
+                displayName: { type: string, maxLength: 20 }
+      responses:
+        '201':
+          description: 注册成功（直接返回 token，免二次登录）
+        '409':
+          description: 邮箱已注册
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/login:
+    post:
+      tags: [Identity]
+      summary: 登录（练习者/管理员同一入口，按角色分流）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  role: { type: string, enum: [USER, ADMIN] }
+                  displayName: { type: string, example: 杜彬 }
+        '401':
+          description: 邮箱或密码错误（不区分具体哪项，防枚举探测）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/logout:
+    post:
+      tags: [Identity]
+      summary: 退出登录（token 加入服务端黑名单直至过期）
+      responses:
+        '204': { description: 已退出 }
+        '401':
+          description: token 无效或已过期
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/deactivate:
+    post:
+      tags: [Identity]
+      summary: 注销账号（软删，不可恢复）
+      description: |
+        需登录态。账号标记 deleted=1（软删，V4），登录入口永久关闭（登录返回 401 ACCOUNT_DEACTIVATED）；
+        该用户全部活跃 token 立即失效；历史会话与报告保留（历史不可变红线）。
+        邮箱仍被唯一键占用，重新注册同邮箱将报 EMAIL_TAKEN。
+      responses:
+        '204': { description: 已注销，请前端清本地会话 }
+        '401':
+          description: token 无效或已过期
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/me:
+    get:
+      tags: [Identity]
+      summary: 当前登录人信息（前端路由守卫用）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId: { type: integer, format: int64 }
+                  email: { type: string }
+                  displayName: { type: string }
+                  role: { type: string, enum: [USER, ADMIN] }
+                  createdAt: { type: string, description: '加入时间 yyyy-MM-dd HH:mm' }
+                  lastLoginAt: { type: string, nullable: true, description: '上次登录；首次登录为 null' }
+    put:
+      tags: [Identity]
+      summary: 改显示名（个人资料页）
+      description: |
+        邮箱是登录身份，不在此接口改动。改名后同一用户的活跃 token 内缓存的
+        显示名快照会同步刷新，无需重新登录。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName: { type: string, maxLength: 20 }
+      responses:
+        '200':
+          description: 已保存，返回更新后的完整资料（同 GET /auth/me）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResp' }
+        '400':
+          description: 显示名为空或超过 20 字（PARAM_INVALID）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: token 无效或已过期 / 账号已注销
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/me/password:
+    put:
+      tags: [Identity]
+      summary: 修改登录密码
+      description: |
+        必须提交当前密码。成功后该用户**全部活跃 token 立即失效**（凭据轮换），
+        前端需清本地会话并回登录页。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 8, maxLength: 64 }
+      responses:
+        '204': { description: 已修改，请用新密码重新登录 }
+        '400':
+          description: 当前密码错误（PASSWORD_MISMATCH）/ 新旧密码相同（PASSWORD_UNCHANGED）/ 新密码长度不合规（PARAM_INVALID）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: token 无效或已过期
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ============================ Practice（11） ============================
+  /positions:
+    get:
+      tags: [Practice]
+      summary: 岗位列表（登录后可见；仅启用岗位）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Position' }
+        '503':
+          description: AI 健康检查失败（C4）——列表照常返回，但各岗位 aiAvailable=false，前端据此禁用「开始面试」
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Position' }
+
+  /sessions:
+    delete:
+      tags: [Practice]
+      summary: 清空本人全部历史场次（S10 扩展：自主清理）
+      description: |
+        仅限本人。物理删除本人所有会话及其子数据（qa_round / question_item / report）。
+        「历史不可变」红线约束的是存在期间的内容不被改写，用户主动清除自己的数据不受此限。
+        系统不做定期自动清理；「已放弃（ABANDONED）」只是状态标记，不是删除。
+      responses:
+        '204': { description: 已清空（场次数由前端刷新列表得知） }
+        '401':
+          description: token 无效或已过期
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      tags: [Practice]
+      summary: 发起模拟面试（S03；创建即生成题单并持久化，BR2）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [positionId]
+              properties:
+                positionId: { type: integer, format: int64 }
+      responses:
+        '201':
+          description: 创建成功，进入 IN_PROGRESS
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionDetail' }
+        '200':
+          description: D4 防双击——同用户同岗位 10s 时间窗内重复请求，返回已创建的会话
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionDetail' }
+        '409':
+          description: 存在进行中的同岗位会话且未超 24h——返回该会话并提示先恢复或放弃
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: 超出每日发起上限（A5：10 场/人）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: AI 服务不可用（C4），禁止发起新面试
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    get:
+      tags: [Practice]
+      summary: 历史会话列表（S12；读取时懒判定超 24h 的 IN_PROGRESS → ABANDONED，B1）
+      responses:
+        '200':
+          description: OK（按开始时间倒序）
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SessionSummary' }
+
+  /sessions/{sessionId}:
+    delete:
+      tags: [Practice]
+      summary: 删除本人的一场历史场次（S10 扩展：自主清理）
+      description: |
+        仅限本人（非本人一律 404，防枚举）。物理删除该会话及子数据（qa_round / question_item / report）。
+        与「历史不可变」红线的关系：不可变约束的是存在期间的内容，用户主动删除自己的数据不受此限。
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: 已删除 }
+        '404':
+          description: 会话不存在或不属于当前用户
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: token 无效或已过期
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    get:
+      tags: [Practice]
+      summary: 会话详情 + 全量问答回放（S08 恢复续答的数据源）
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: OK——含每道题的定稿轮次与追问链；ABANDONED 会话只读返回
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionDetail' }
+        '404':
+          description: 不存在或非本人会话（越权一律 404，不暴露存在性）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /sessions/{sessionId}/answers:
+    post:
+      tags: [Practice]
+      summary: 提交定稿答案（S04/S05；提交即定稿 BR4，随首次提交触发追问生成 D2）
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [questionItemId, content, answerToken, clientVersion]
+              properties:
+                questionItemId: { type: integer, format: int64, description: 题目作答行 ID }
+                content: { type: string, minLength: 1, maxLength: 2000 }
+                answerToken: { type: string, format: uuid, description: 客户端生成的幂等键，同 token 重复提交返回首次结果（D1） }
+                clientVersion: { type: integer, description: 会话行乐观锁版本号，冲突返回 409（D5） }
+      responses:
+        '201':
+          description: 定稿成功；followUpState=PENDING，客户端改订 SSE（下一接口）等追问
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnswerResult' }
+        '200':
+          description: 幂等命中——同 answerToken 重复提交，返回首次结果，不重复写库不重复调 LLM（D1）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnswerResult' }
+        '400':
+          description: 答案非法（空串/超 2000 字），details 定位到题号与轮次
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: |
+            三种冲突：ANSWER_ALREADY_FINAL = 该题已有不同 token 的定稿（提交即定稿，BR4）；
+            VERSION_CONFLICT = 会话被其他请求先行处理（D5）；
+            SESSION_STATE_CONFLICT = 会话不在 IN_PROGRESS（已结束/已放弃）。
+            前两者都要求前端刷新会话后继续。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /sessions/{sessionId}/questions/{itemId}/follow-up/stream:
+    get:
+      tags: [Practice]
+      summary: SSE 订阅追问生成结果（基线 A6；超时/失败由 C1 兜底，客户端 30s 未收到事件即视为失败可重试）
+      description: |
+        text/event-stream；因 EventSource 无法带请求头，token 走查询串。
+        事件：event: follow_up（data=追问全文 JSON）；event: done；event: error（data=错误码 FOLLOW_UP_FAILED）。
+        服务端生成完成后先落库再推送；客户端断线重连时先 GET 会话详情查库，避免重复生成（D2）。
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: itemId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: SSE 流建立
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '409':
+          description: FOLLOW_UP_ALREADY_READY——追问已在库中，直接返回详情即可，不需要订阅
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /sessions/{sessionId}/questions/{itemId}/follow-up/retry:
+    post:
+      tags: [Practice]
+      summary: 追问生成手动重试（C1：先查库，PENDING/READY 直接返回，仅 FAILED 才真正重新调 LLM）
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: itemId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: 已在生成中或已有结果（幂等命中）
+        '202':
+          description: 已重新触发生成，客户端重新订阅 SSE
+        '503':
+          description: LLM 仍不可用，保持 FAILED，稍后再试
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /sessions/{sessionId}/finish:
+    post:
+      tags: [Practice]
+      summary: 提前结束面试（S07/B2：未答题保持 UNANSWERED，不计分不记 0，BR3）
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: 会话转 PENDING_REPORT，返回会话详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionDetail' }
+        '409':
+          description: SESSION_STATE_CONFLICT——会话已不在 IN_PROGRESS
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /sessions/{sessionId}/report:
+    post:
+      tags: [Practice]
+      summary: 触发报告生成（S09；C3 失败可重试；D3 幂等——COMPLETED 直接返回已有报告）
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '202':
+          description: 已进入生成，客户端轮询 GET /sessions/{id}/report
+        '200':
+          description: 幂等命中——报告已存在，直接返回（D3）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '409':
+          description: 报告正在生成中（另一请求持锁）或会话未到 PENDING_REPORT
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    get:
+      tags: [Practice]
+      summary: 查询报告（S10；轮询终点——status=COMPLETED 时返回完整报告，FAILED 时前端显示「重新生成」）
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '404':
+          description: 不存在或非本人会话
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ============================ Growth（1） ============================
+  /me/quota:
+    get:
+      tags: [Growth]
+      summary: 今日发起额度（A5 口径：自然日内 startedAt 计数）
+      description: 岗位选择页右栏展示用；口径与 POST /sessions 的每日限额校验完全一致
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  used: { type: integer, description: 今日已发起场次数 }
+                  limit: { type: integer, description: 每日上限（interview.quota.daily-session-limit） }
+                  remaining: { type: integer, description: 剩余场次，下限 0 }
+
+  /me/growth:
+    get:
+      tags: [Growth]
+      summary: 能力成长曲线（S13；按岗位分线，不跨岗位平均，BR7）
+      parameters:
+        - { name: positionId, in: query, required: false, schema: { type: integer, format: int64 }, description: 不传则返回全部岗位各一条线 }
+      responses:
+        '200':
+          description: OK（仅 COMPLETED 会话计入）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    positionId: { type: integer, format: int64 }
+                    positionName: { type: string }
+                    points:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          sessionId: { type: integer, format: int64 }
+                          finishedAt: { type: string, format: date-time }
+                          totalScore: { type: number, minimum: 1, maximum: 5 }
+                          answeredCount: { type: integer, description: 实际计分题数（未作答不计入，BR3） }
+
+  /me/weaknesses:
+    get:
+      tags: [Growth]
+      summary: 错题本与薄弱点清单（聚合 COMPLETED 报告）
+      description: >
+        错题口径：perQuestion 中 score 非空且 ≤2（5 分制）；维度均值只统计有分记录。
+        题干取 question_item 快照（session_id + question_index 关联），管理端改题不影响历史。
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  weakQuestions:
+                    type: array
+                    description: 错题列表，按练习时间倒序
+                    items:
+                      type: object
+                      properties:
+                        sessionId: { type: integer, format: int64 }
+                        positionName: { type: string, description: 会话岗位快照 }
+                        startedAt: { type: string, format: date-time }
+                        questionIndex: { type: integer }
+                        stem: { type: string, nullable: true, description: 题干快照，快照缺失时为 null }
+                        category: { type: string, nullable: true }
+                        difficulty: { type: string, nullable: true }
+                        score: { type: integer, minimum: 1, maximum: 2 }
+                        comment: { type: string, nullable: true }
+                  dimensions:
+                    type: array
+                    description: 内容四维（correctness/depth/logic/match）均值，按均值升序（最弱在前）
+                    items:
+                      type: object
+                      properties:
+                        dim: { type: string }
+                        label: { type: string }
+                        avg: { type: number }
+                        count: { type: integer }
+                  summary:
+                    type: object
+                    properties:
+                      weakCount: { type: integer, description: 错题总次数（跨场次累计） }
+                      reportCount: { type: integer, description: 计入统计的报告数 }
+
+  # ============================ Admin（9） ============================
+  /admin/positions:
+    get:
+      tags: [Admin]
+      summary: 岗位全量列表（含停用）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Position' }
+    post:
+      tags: [Admin]
+      summary: 新增岗位
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PositionUpsert' }
+      responses:
+        '201': { description: 创建成功 }
+        '409': { description: 岗位名重复, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /admin/positions/{positionId}:
+    put:
+      tags: [Admin]
+      summary: 编辑 / 停用岗位（停用：进行中会话可完成，不可新发起——原型①边界规则）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PositionUpsert' }
+      responses:
+        '200': { description: 更新成功 }
+        '404': { description: 不存在, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /admin/questions:
+    get:
+      tags: [Admin]
+      summary: 题库列表（岗位 × 题型 × 难度筛选）
+      parameters:
+        - { name: positionId, in: query, schema: { type: integer, format: int64 } }
+        - { name: category, in: query, schema: { type: string, enum: [TECH, PROJECT, SCENARIO, BEHAVIOR], description: 技术知识/项目深挖/场景题/行为题 } }
+        - { name: difficulty, in: query, schema: { type: string, enum: [EASY, MEDIUM, HARD] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Question' }
+    post:
+      tags: [Admin]
+      summary: 新增题目
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuestionUpsert' }
+      responses:
+        '201': { description: 创建成功 }
+        '400': { description: 字段非法, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /admin/questions/{questionId}:
+    put:
+      tags: [Admin]
+      summary: 编辑题目（只影响后续新创建的会话；已生成题单/定稿答案/报告不动——历史不可变）
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuestionUpsert' }
+      responses:
+        '200': { description: 更新成功 }
+    delete:
+      tags: [Admin]
+      summary: 删除题目（同上：只影响未来新会话）
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: 删除成功 }
+
+  /admin/knowledge-items:
+    get:
+      tags: [Admin]
+      summary: 知识库条目列表（RAG 引用源，按岗位筛选）
+      parameters:
+        - { name: positionId, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/KnowledgeItem' }
+    post:
+      tags: [Admin]
+      summary: 新增知识条目
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KnowledgeItemUpsert' }
+      responses:
+        '201': { description: 创建成功 }
+
+  /admin/knowledge-items/{itemId}:
+    put:
+      tags: [Admin]
+      summary: 编辑知识条目（历史报告中的引用保留编辑前快照——BR6 证据不可变）
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KnowledgeItemUpsert' }
+      responses:
+        '200': { description: 更新成功 }
+    delete:
+      tags: [Admin]
+      summary: 删除知识条目（历史报告引用保留快照；未来评估不再引用）
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: 删除成功 }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    MeResp:
+      type: object
+      properties:
+        userId: { type: integer, format: int64 }
+        email: { type: string }
+        displayName: { type: string }
+        role: { type: string, enum: [USER, ADMIN] }
+        createdAt: { type: string, description: '加入时间 yyyy-MM-dd HH:mm' }
+        lastLoginAt: { type: string, nullable: true, description: '上次登录；首次登录为 null' }
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: ANSWER_ALREADY_FINAL
+          description: 机器可读错误码（ANSWER_ALREADY_FINAL / VERSION_CONFLICT / SESSION_STATE_CONFLICT / DAILY_QUOTA_EXCEEDED / AI_UNAVAILABLE / FOLLOW_UP_FAILED / FORBIDDEN 等）
+        message:
+          type: string
+          example: 第 2 题答案已定稿，不可重复提交
+        details:
+          type: array
+          description: 拒绝涉及具体数据时逐条给出——必须能定位到「哪道题、哪一轮」
+          items:
+            type: object
+            properties:
+              questionIndex: { type: integer, example: 2, description: 第几题（1 起） }
+              followUpIndex: { type: integer, nullable: true, example: 1, description: 第几轮追问（0=主问） }
+              field: { type: string, example: content }
+              reason: { type: string, example: 答案超过 2000 字上限 }
+
+    Position:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string, example: Java 后端开发工程师 }
+        description: { type: string, description: 技术栈与面试侧重点说明 }
+        questionCount: { type: integer, example: 32 }
+        kbCount: { type: integer, example: 45 }
+        enabled: { type: boolean }
+        aiAvailable: { type: boolean, description: LLM 健康检查结果（C4），false 时前端禁用「开始面试」 }
+
+    PositionUpsert:
+      type: object
+      required: [name, description]
+      properties:
+        name: { type: string, maxLength: 50 }
+        description: { type: string }
+        enabled: { type: boolean, default: true }
+
+    SessionSummary:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        positionId: { type: integer, format: int64 }
+        positionName: { type: string }
+        status: { type: string, enum: [IN_PROGRESS, PENDING_REPORT, COMPLETED, ABANDONED] }
+        startedAt: { type: string, format: date-time }
+        lastActiveAt: { type: string, format: date-time, description: 懒判定 24h 窗口的判定基准（B1） }
+        totalScore: { type: number, nullable: true, description: 仅 COMPLETED 有值 }
+
+    SessionDetail:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        positionId: { type: integer, format: int64 }
+        positionName: { type: string }
+        status: { type: string, enum: [IN_PROGRESS, PENDING_REPORT, COMPLETED, ABANDONED] }
+        version: { type: integer, description: 乐观锁版本号，提交答案/结束时回传（D5） }
+        startedAt: { type: string, format: date-time }
+        questionItems:
+          type: array
+          description: 题单（创建时一次生成，BR2），按顺序
+          items: { $ref: '#/components/schemas/QuestionItem' }
+
+    QuestionItem:
+      type: object
+      properties:
+        id: { type: integer, format: int64, description: 题目作答行 ID }
+        questionIndex: { type: integer, description: 第几题（1 起） }
+        category: { type: string, enum: [TECH, PROJECT, SCENARIO, BEHAVIOR] }
+        difficulty: { type: string, enum: [EASY, MEDIUM, HARD] }
+        status: { type: string, enum: [UNANSWERED, ANSWERED], description: UNANSWERED=未作答（BR3：不计分不记 0） }
+        followUpCount: { type: integer, maximum: 2, description: 已发生的追问轮数（B4） }
+        rounds:
+          type: array
+          description: 问答链（回放用）：主问 → 答 → 追问 → 答 …
+          items:
+            type: object
+            properties:
+              seq: { type: integer }
+              role: { type: string, enum: [INTERVIEWER, USER] }
+              content: { type: string }
+              finalizedAt: { type: string, format: date-time, nullable: true, description: USER 轮定稿时间戳（BR4） }
+              followUpState: { type: string, enum: [PENDING, READY, FAILED], nullable: true, description: 仅 INTERVIEWER 追问轮有——PENDING=生成中，FAILED=可重试（C1） }
+
+    AnswerResult:
+      type: object
+      properties:
+        questionItemId: { type: integer, format: int64 }
+        answerToken: { type: string, description: 回传幂等键，客户端保存用于比对 }
+        finalizedAt: { type: string, format: date-time }
+        followUpState: { type: string, enum: [PENDING, READY, FAILED], description: PENDING→订阅 SSE；READY→直接渲染；FAILED→显示重试按钮 }
+        followUpContent: { type: string, nullable: true, description: 仅 READY 时有值（重试幂等命中的场景） }
+        nextQuestionItemId: { type: integer, format: int64, nullable: true, description: 本题追问链关闭时指向下一题；为 null 且无下一题时会话应转 PENDING_REPORT }
+        sessionFinished: { type: boolean, description: true=5 题全部完结，会话已转 PENDING_REPORT（S09 触发点） }
+
+    Report:
+      type: object
+      description: 结构化评估报告（BR5 生成后只读；BR6 每个分数必须有评语与引用，缺失即生成失败按 C2 处理）
+      properties:
+        sessionId: { type: integer, format: int64 }
+        status: { type: string, enum: [GENERATING, COMPLETED, FAILED], description: FAILED 时前端显示「重新生成」（C3） }
+        generatedAt: { type: string, format: date-time, nullable: true }
+        totalScore: { type: number, nullable: true, minimum: 1, maximum: 5 }
+        answeredCount: { type: integer, description: 参与计分的题数；未作答题不计入分母（BR3） }
+        contentScores:
+          type: object
+          description: 内容四维（1–5）
+          properties:
+            correctness: { $ref: '#/components/schemas/ScoreWithEvidence' }
+            depth: { $ref: '#/components/schemas/ScoreWithEvidence' }
+            logic: { $ref: '#/components/schemas/ScoreWithEvidence' }
+            match: { $ref: '#/components/schemas/ScoreWithEvidence' }
+        expression:
+          type: object
+          properties:
+            speedWpm: { type: number, nullable: true, description: 语速（字/分），由 ASR 时间戳计算；纯文字作答为 null }
+            clarity: { type: number, nullable: true, description: 清晰度（参考值，报告注明） }
+            confidence: { type: number, nullable: true, description: 自信度（参考值，报告注明） }
+        perQuestion:
+          type: array
+          items:
+            type: object
+            properties:
+              questionIndex: { type: integer }
+              category: { type: string }
+              score: { type: number, nullable: true, description: null = 未作答（展示为「未作答」标签，BR3） }
+              comment: { type: string }
+              highlight: { type: string, nullable: true }
+        highlights: { type: array, items: { type: string } }
+        weaknesses: { type: array, items: { type: string } }
+        plan:
+          type: array
+          description: 练习计划（S11，按最弱两维生成，条目须可追溯到知识库）
+          items:
+            type: object
+            properties:
+              topic: { type: string, example: Redis 持久化机制 }
+              kbRef: { type: string, nullable: true, example: KB-018 }
+              suggestion: { type: string }
+
+    ScoreWithEvidence:
+      type: object
+      description: 单维度得分 + 证据（BR6：无证据的分数视为生成失败）
+      properties:
+        score: { type: number, nullable: true, minimum: 1, maximum: 5, description: null = 该维度评估失败（C2），绝不显示编造分数 }
+        comment: { type: string }
+        kbRefs: { type: array, items: { type: string }, description: 引用的知识库条目编号 }
+
+    Question:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        positionId: { type: integer, format: int64 }
+        category: { type: string, enum: [TECH, PROJECT, SCENARIO, BEHAVIOR] }
+        difficulty: { type: string, enum: [EASY, MEDIUM, HARD] }
+        stem: { type: string, description: 题干 }
+        followUpHints: { type: array, items: { type: string }, description: 追问考点提示（喂给 LLM 的追问锚点） }
+
+    QuestionUpsert:
+      type: object
+      required: [positionId, category, difficulty, stem]
+      properties:
+        positionId: { type: integer, format: int64 }
+        category: { type: string, enum: [TECH, PROJECT, SCENARIO, BEHAVIOR] }
+        difficulty: { type: string, enum: [EASY, MEDIUM, HARD] }
+        stem: { type: string, maxLength: 500 }
+        followUpHints: { type: array, items: { type: string } }
+
+    KnowledgeItem:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        kbCode: { type: string, example: KB-018, description: 对外引用编号（报告证据用） }
+        positionId: { type: integer, format: int64 }
+        topic: { type: string, example: Redis 持久化机制 }
+        content: { type: string, description: 知识正文（RAG 检索语料） }
+
+    KnowledgeItemUpsert:
+      type: object
+      required: [positionId, topic, content]
+      properties:
+        positionId: { type: integer, format: int64 }
+        topic: { type: string, maxLength: 100 }
+        content: { type: string, maxLength: 5000 }

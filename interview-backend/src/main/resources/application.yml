@@ -1,0 +1,47 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: interview-backend
+  datasource:
+    url: jdbc:mysql://localhost:3306/interview_system?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: Db19161701428   # 本地开发库，与项目一同源；发布环境改环境变量
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+interview:
+  # LLM Provider（A1 已定案 DeepSeek）：fake=本地假实现；deepseek=真实调用（OpenAI 兼容协议）
+  # 生产环境用环境变量注入：DEEPSEEK_API_KEY（勿把真实 key 提交到公共仓库）
+  llm:
+    provider: deepseek
+    base-url: https://api.deepseek.com
+    model: deepseek-chat
+    api-key: ${DEEPSEEK_API_KEY:}   # 只走环境变量，勿在 yml 留真实 key
+    connect-timeout-ms: 10000
+    read-timeout-ms: 30000      # 对话超时 C1
+    report-timeout-ms: 120000   # 报告生成超时 C1
+  quota:
+    daily-session-limit: 10     # A5：每用户每日发起上限
+  session:
+    resume-window-hours: 24     # B1：恢复窗口
+    dedup-window-seconds: 10    # D4：防双击时间窗
+    question-count: 5           # BR2：一场 5 题
+    max-follow-up: 2            # B4：每题追问上限
+
+logging:
+  level:
+    com.interview: debug

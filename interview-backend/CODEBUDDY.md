@@ -1,0 +1,65 @@
+# CODEBUDDY.md — interview-backend 后端须知
+
+> 读写本工程任何代码前必读。根目录 `CODEBUDDY.md` 仍是总纲，本文件是后端实现细则。
+
+## 一、技术栈（锁死，不讨论替换）
+
+- Java 17 + Spring Boot 3.3.5（parent 已锁）
+- MyBatis-Plus 3.5.7（`mybatis-plus-spring-boot3-starter`）；分页拦截器已配置
+- Flyway 10（`db/migration/V1__baseline.sql` + `V2__seed_data.sql`；schema.sql 是母本，改表先改设计文档再生成 Vn，**禁止改已应用的 Vn**）
+- spring-security-crypto 仅用 BCryptPasswordEncoder（无 security 过滤链，鉴权走 AuthInterceptor）
+- 端口 8081；MySQL 本地 root，库 `interview_system`（URL 带 `createDatabaseIfNotExist=true`）
+
+## 二、结构与约定
+
+```
+com.interview
+├── common/     ApiError（{code,message,details[]}）/ BizException / GlobalExceptionHandler
+│               AuthInterceptor（登录墙+/admin/** 角色拦截）/ TokenStore（内存 UUID，24h）/ LoginContext
+├── config/     WebConfig（拦截器注册）/ DataInitializer（种子管理员 admin@interview.local/admin123）
+│               InterviewProperties（限额/恢复窗/题数/追问上限，禁止散落硬编码）
+├── auth/       register / login / logout / me
+├── position/   GET /positions（aiAvailable=C4 健康检查）
+├── session/    全部实现：create（D4/限额/抽题快照）/ answers（D1/D2/D5 幂等链）/
+│               follow-up stream（SSE）+ retry（C1）/ finish（B2）/ report（D3 互斥+C3 重试）/
+│               history+detail（B1 懒判定）
+├── growth/     curve（BR7 按岗位分线）
+├── admin/      岗位/题库/知识库 CRUD（软删 deleted=自身id，KB-编号自动生成）
+├── llm/        LlmClient 接口 + FakeLlmClient（provider=fake 默认）/ DeepSeekLlmClient（provider=deepseek，OpenAI 兼容，json_object 输出）
+│               ReportRequest.knowledge = 岗位知识库引用池（RAG）：报告 kbRefs/plan.kbRef 只能从这里选，
+│               SessionService.sanitizeKbRefs 硬过滤池外编号；追问 retrieveKb 按字符二元组重合度取 top-2 语料
+├── entity/     8 表实体（与 docs/数据库设计.md 逐字段对应）
+└── mapper/     8 个 BaseMapper
+```
+
+- 统一错误体 `{code, message, details[]}`；业务失败一律抛 `BizException`（自带 HTTP 状态与错误码），错误码语义以 `openapi.yaml` 各 responses 为准
+- 当前登录人从 `LoginContext.get()` 取，**任何 Controller/Service 不得读取请求体中的 userId/role**
+
+## 三、七条领域红线（违反即返工）
+
+1. **幂等靠数据库不靠内存**：答案提交的 `answer_token` UNIQUE（D1）；报告生成的 `report.session_id` UNIQUE（D3）。任何 LLM 写操作先查库（qa_round.follow_up_state / report.status），查到直接返回
+2. **提交即定稿**（BR4）：USER 轮写入后不可改；首次提交 = 同一事务写 USER 轮 + PENDING 追问轮 + 题目行 ANSWERED + 会话 last_active_at/version
+3. **LLM 是参考引擎**（C1–C5）：超时重试 1 次上限；评分 JSON 无证据（缺评语/kbRefs）按 C2 记评估失败，**绝不造分数**；LLM 不可用 → 新会话 503，进行中会话暂停可恢复
+4. **未作答 ≠ 答错**（BR3）：UNANSWERED 无分数记录、不进分母；报告分母 = ANSWERED 数
+5. **历史不可变**：question_item 持题目快照（1.2）；report.payload 生成后只读，FAILED 重试仅 UPDATE status/payload 同一行；管理端编辑/删除只影响未来
+6. **懒判定无定时任务**（B1）：读会话/列表入口执行「IN_PROGRESS 且 last_active_at<now-24h → ABANDONED」收割
+7. **乐观锁防覆盖**（D5）：会话与题目行 version；终态迁移/定稿 UPDATE 带 version 条件，影响行数 0 → 409 VERSION_CONFLICT
+
+## 四、已知语义要点（2026-11-24 增量沉淀）
+
+- **定稿在「轮次」级，不在题目级**（BR4 实施修正）：题目最后一轮是 USER = 闭环不可再答；最后一轮是 INTERVIEWER = 追问待答；`question_item.status=ANSWERED` 只表示「已有至少一轮作答」（报告分母依据），不代表追问链结束
+- **主问也是一轮**：seq 0 = INTERVIEWER 主问，会话创建时随题单一起落库
+- **答案提交顺序约束**：只能答最早的未闭环题（ANSWER_ORDER_INVALID）
+- **报告同步生成**：FakeLLM 同步返回 → POST /report 直接 200 COMPLETED；真实 Provider 后同一段代码走 GENERATING→轮询（异常时行留 FAILED，重试 UPDATE 同一行）
+- **幂等重放重建**（D1）：同 token 重放返回「首次提交时刻」的结果（追问状态/下一题指针按当下库态推演）；AnswerResult.replay=true 时控制器返回 200，首次提交 201
+- **时间精度纪律**：定稿时间写入前截断到秒（MySQL DATETIME 对小数秒四舍五入，不截断会导致重放比对差 1 秒）
+- 待办：真实 Provider 接入时补 SSE 异步路径的实测（Fake 同步态下 SSE 只覆盖 READY/FAILED 事件）；PathVariable 类型不匹配目前 500，可补 400 handler
+
+## 五、下一增量清单（按序）
+
+1. ~~前端骨架~~ ✅（2026-11-24，`interview-frontend/`，Vue 3 + Vite 5174 端口 proxy→8081，七屏全通浏览器冒烟）
+2. ~~验收固化~~ ✅（2026-11-24，`smoke/smoke-api.mjs` 39 断言全过 + `smoke/smoke-ui.mjs` 5 步 UI 流全过；回归前先起双服务再跑两个脚本）
+3. ~~LLM 真实 Provider~~ ✅（2026-11-30，DeepSeek 定案：`DeepSeekLlmClient` OpenAI 兼容协议 + json_object 输出；`@ConditionalOnProperty` 按 yml `interview.llm.provider` 切 fake/deepseek；doGenerate 新增 BR3 归一化：perQuestion 强制覆盖全部题目，未作答/缺失行 score=null 绝不造分；回归 39/39 + UI 冒烟过）
+4. 小优化待办：~~favicon 404~~（已修，public/favicon.svg）；PathVariable 类型不匹配 500 → 补 400 handler
+5. ~~RAG 知识库引用~~ ✅（2026-12-02，报告引用池 + 追问检索 + 池外编号硬过滤；实测 kbRefs 全部落在岗位池内）
+   注意：`evaluateAnswer` 目前无调用方（评分只走报告路径）；岗位知识库若超过约 50 条需升级为向量/BM25 top-k 检索

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录页中缝渐变 · 三方案演示</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Microsoft YaHei", system-ui, sans-serif; background: #E9E9E4; padding: 20px; }
+.demo-head { max-width: 1200px; margin: 0 auto 14px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.demo-head h1 { font-size: 16px; color: #1C1C1B; }
+.demo-head p { font-size: 12px; color: #8a8a84; flex: 1; }
+.switcher { display: flex; gap: 8px; }
+.switcher button {
+  border: 2px solid #1C1C1B; background: #fff; color: #1C1C1B;
+  font-size: 13px; font-weight: 700; padding: 7px 16px; border-radius: 999px; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.switcher button.on { background: #1C1C1B; color: #FFE900; }
+
+/* ===== 复刻登录页 4:6 分屏 ===== */
+.stage { max-width: 1200px; height: 640px; margin: 0 auto; display: flex; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 40px rgba(28,28,27,0.18); }
+.hero { position: relative; flex: 4; background: #1C1C1B; color: #fff; overflow: hidden; }
+.panel { flex: 6; background: #fff; position: relative; display: flex; align-items: center; justify-content: center; }
+
+/* 左屏内容 */
+.hero-content { position: relative; z-index: 2; padding: 44px 38px; height: 100%; display: flex; flex-direction: column; }
+.brand-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #f0f0ea; margin-bottom: 40px; }
+.brand-mark { width: 30px; height: 30px; border-radius: 8px; background: #FFE900; color: #1C1C1B; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.hero-content h1 { font-size: 34px; line-height: 1.4; font-weight: 800; margin-bottom: 12px; }
+.hl { background: linear-gradient(transparent 70%, #FFE900 70%); padding: 0 3px; }
+.sub { font-size: 13px; color: #c9c9c2; margin-bottom: 34px; }
+.feats { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+.feats .icon { width: 30px; height: 30px; border-radius: 8px; background: #FFE900; color: #1C1C1B; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+.feats li { display: flex; gap: 12px; align-items: flex-start; }
+.feats b { display: block; font-size: 14px; }
+.feats small { font-size: 12px; color: #a5a59e; line-height: 1.5; display: block; margin-top: 2px; }
+.robot { position: absolute; right: 8%; bottom: 4%; font-size: 130px; opacity: 0.9; filter: drop-shadow(0 8px 24px rgba(255,233,0,0.25)); }
+
+/* 右屏内容 */
+.form-card { width: 340px; }
+.form-card .bar { width: 34px; height: 6px; background: #FFE900; border-radius: 3px; margin-bottom: 18px; }
+.form-card h2 { color: #1C1C1B; font-size: 22px; margin-bottom: 6px; }
+.form-card .desc { font-size: 12px; color: #9a9a94; margin-bottom: 26px; }
+.field { margin-bottom: 16px; }
+.field label { font-size: 13px; color: #1C1C1B; display: block; margin-bottom: 6px; }
+.field .input { height: 42px; border: 1px solid #dcdcd6; border-radius: 8px; background: #fafaf8; }
+.btn { height: 44px; background: #FFE900; color: #1C1C1B; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; margin-top: 22px; }
+
+/* ===== 渐变方案层（都盖在 .hero 上，右缘） ===== */
+.fade-layer { position: absolute; top: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; transition: opacity 0.3s; }
+
+/* 现状：垂直直边（对照用） */
+.hero.fade-current .fade-layer {
+  width: 380px;
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.10) 42%, rgba(255,255,255,0.30) 66%, rgba(255,255,255,0.62) 86%, #fff 100%);
+}
+
+/* 方案 A：斜向渐变——渐变轴倾斜，白化右下先开始，末缘为斜线 */
+.hero.fade-a .fade-layer {
+  width: 100%;
+  background: linear-gradient(103deg,
+    rgba(255,255,255,0) 52%,
+    rgba(255,255,255,0.08) 64%,
+    rgba(255,255,255,0.28) 76%,
+    rgba(255,255,255,0.60) 88%,
+    #fff 98%);
+}
+
+/* 方案 B：弧形边缘——白色大椭圆自右上叠入，末缘为大弧 */
+.hero.fade-b .fade-layer {
+  width: 100%;
+  background: radial-gradient(115% 150% at 118% 42%,
+    #fff 0%, #fff 40%,
+    rgba(255,255,255,0.85) 52%,
+    rgba(255,255,255,0.45) 62%,
+    rgba(255,255,255,0.12) 74%,
+    rgba(255,255,255,0) 82%);
+}
+
+/* 方案 C：右倾 15° 波浪曲线（顶部偏左→底部偏右，白区底部更宽） */
+.hero.fade-c .fade-layer { width: 100%; }
+.hero.fade-c .fade-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* 方案 D：反向波浪（顶部偏右→底部偏左，白区顶部更宽） */
+.hero.fade-d .fade-layer { width: 100%; }
+.hero.fade-d .fade-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* 方案 E：微波浪右倾边界 + 柔和渐变填充（基准：现行缓爬渐变，只弯末缘） */
+.hero.fade-e .fade-layer { width: 100%; }
+.hero.fade-e .fade-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* 空层（纯黑对照） */
+.hero.fade-none .fade-layer { width: 0; }
+
+.note { max-width: 1200px; margin: 12px auto 0; font-size: 12px; color: #6b6b66; line-height: 1.7; }
+.note b { color: #1C1C1B; }
+</style>
+</head>
+<body>
+
+<div class="demo-head">
+  <h1>登录页中缝渐变 · 方案演示</h1>
+  <p>同一布局切换不同过渡方案，选一个你喜欢的告诉我编号即可应用到项目</p>
+  <div class="switcher" id="sw">
+    <button data-f="fade-current">现状·直边</button>
+    <button data-f="fade-a" class="on">A · 斜向</button>
+    <button data-f="fade-b">B · 弧形</button>
+    <button data-f="fade-c" class="on">C · 右倾波浪</button>
+    <button data-f="fade-d">D · 反向波浪</button>
+    <button data-f="fade-e" class="on">E · 微波浪斜向渐变</button>
+    <button data-f="fade-none">无渐变</button>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="hero fade-c" id="hero">
+    <div class="fade-layer">
+      <svg id="wave" viewBox="0 0 500 640" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="fadeGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="40%" stop-color="#ffffff" stop-opacity="0.08"/>
+            <stop offset="68%" stop-color="#ffffff" stop-opacity="0.35"/>
+            <stop offset="88%" stop-color="#ffffff" stop-opacity="0.75"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
+          </linearGradient>
+        </defs>
+        <!-- C：右倾 15° 波浪（实心白对照） -->
+        <path class="wave-c" fill="#ffffff" style="display:none" d="M 215 0
+          C 198 90, 240 170, 222 260
+          C 208 335, 252 405, 238 480
+          C 230 540, 285 592, 385 640
+          L 500 640 L 500 0 Z"></path>
+        <!-- D：反向波浪（实心白对照） -->
+        <path class="wave-d" fill="#ffffff" style="display:none" d="M 385 0
+          C 402 90, 360 170, 378 260
+          C 392 335, 348 405, 362 480
+          C 370 540, 315 592, 215 640
+          L 500 640 L 500 0 Z"></path>
+        <!-- E：微波浪右倾边界 + 渐变填充（末缘不直，过渡柔和） -->
+        <path class="wave-e" fill="url(#fadeGrad)" style="display:block" d="M 200 0
+          C 186 100, 216 190, 204 290
+          C 194 370, 224 450, 212 530
+          C 206 585, 244 618, 385 640
+          L 500 640 L 500 0 Z"></path>
+      </svg>
+    </div>
+    <div class="hero-content">
+      <div class="brand-row"><span class="brand-mark">AI</span><span>AI 模拟面试与能力提升平台</span></div>
+      <h1>把面试，<br>练成<span class="hl">肌肉记忆</span>。</h1>
+      <p class="sub">真实追问节奏 × 证据化评分 × 可追溯成长</p>
+      <ul class="feats">
+        <li><span class="icon">?</span><div><b>真实追问链</b><small>每道主题最多 2 层追问，还原真实面试节奏</small></div></li>
+        <li><span class="icon">!</span><div><b>证据化评分</b><small>每一分附评语与知识库引用，拒绝感觉式打分</small></div></li>
+        <li><span class="icon">↗</span><div><b>成长曲线</b><small>按岗位拆记录进步，薄弱项一目了然</small></div></li>
+      </ul>
+      <div class="robot">🤖</div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="form-card">
+      <div class="bar"></div>
+      <h2>欢迎回来</h2>
+      <p class="desc">登录后继续你的练习计划</p>
+      <div class="field"><label>邮箱</label><div class="input"></div></div>
+      <div class="field"><label>密码</label><div class="input"></div></div>
+      <div class="btn">登 录</div>
+    </div>
+  </div>
+</div>
+
+<p class="note">
+  <b>A · 斜向</b>：渐变轴倾斜 13°，白色从底部先漫上来，末缘是一条斜线，摆脱「一刀切」感。实现最简单（一个 linear-gradient）。<br>
+  <b>B · 弧形</b>：白色大椭圆从右上叠入，边缘是大弧线，像舞台光晕，最柔和；弧心位置可调（可改从右下叠入）。<br>
+  <b>E · 微波浪斜向渐变</b>：以现行缓爬渐变为基准，只把末缘换成向右下倾斜的微小波浪——过渡依旧柔和，但边界不再是直线。<br>
+</p>
+
+<script>
+const hero = document.getElementById('hero');
+const sw = document.getElementById('sw');
+sw.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  sw.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+  hero.className = 'hero ' + btn.dataset.f;
+  const f = btn.dataset.f;
+  document.querySelector('.wave-c').style.display = (f === 'fade-c') ? 'block' : 'none';
+  document.querySelector('.wave-d').style.display = (f === 'fade-d') ? 'block' : 'none';
+  document.querySelector('.wave-e').style.display = (f === 'fade-e') ? 'block' : 'none';
+});
+</script>
+</body>
+</html>

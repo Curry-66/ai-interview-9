@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>命名落地 · 三个候选</title>
+<style>
+  :root {
+    --ink: #1C1C1B;
+    --paper: #FFFFFF;
+    --yellow: #FFE900;
+    --sub: #6B6B66;
+    --hair: #E4E4DE;
+    --wash: #F7F7F3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 64px 32px 88px; }
+
+  /* ---------- 页头：一句话主张 ---------- */
+  .kicker {
+    margin: 0 0 20px;
+    font-size: 11px; font-weight: 400;
+    letter-spacing: .22em;
+    color: var(--sub);
+  }
+  h1 {
+    margin: 0 0 22px;
+    font-size: clamp(26px, 3.4vw, 42px);
+    font-weight: 900;
+    letter-spacing: -.02em;
+    line-height: 1.18;
+    max-width: 760px;
+  }
+  .lede {
+    margin: 0 0 60px;
+    max-width: 62ch;
+    font-size: 15px;
+    color: #3A3A37;
+  }
+  .lede mark {
+    background: linear-gradient(transparent 60%, var(--yellow) 60%);
+    color: inherit;
+  }
+
+  /* ---------- 样张行 ---------- */
+  .row {
+    display: grid;
+    grid-template-columns: 190px 220px minmax(0, 1fr) 280px;
+    gap: 32px;
+    align-items: start;
+    padding: 34px 0;
+    border-bottom: 1px solid var(--hair);
+  }
+  .row--base { border-top: 2px solid var(--ink); }
+  .row--base .wordmark { color: var(--sub); }
+
+  /* 大样张 */
+  .specimen { display: flex; align-items: center; gap: 14px; }
+  .mark-lg {
+    width: 82px; height: 82px;
+    border-radius: 18px;
+    background: var(--yellow); color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; font-weight: 900; letter-spacing: -.03em;
+    flex-shrink: 0;
+  }
+  .wordmark {
+    font-size: 26px; font-weight: 900;
+    letter-spacing: -.02em; line-height: 1;
+  }
+  .wordmark small {
+    display: block;
+    margin-top: 8px;
+    font-size: 10px; font-weight: 400;
+    letter-spacing: .16em;
+    color: var(--sub);
+  }
+
+  /* 白底侧栏场景（真实 220px 宽、34px 方块、15px 字标） */
+  .scene { border-radius: 14px; overflow: hidden; border: 1px solid var(--hair); }
+  .scene-light { width: 220px; background: var(--paper); }
+  .scene-light .bar { display: flex; align-items: center; gap: 10px; padding: 15px 18px; }
+  .mark-sm {
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    background: var(--yellow); color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 800;
+    flex-shrink: 0;
+  }
+  .bar-text { font-size: 15px; font-weight: 700; line-height: 1.25; }
+  .bar-text small {
+    display: block;
+    font-size: 11px; font-weight: 400;
+    color: var(--sub);
+    margin-top: 1px;
+    letter-spacing: .04em;
+  }
+
+  /* 黑底登录页场景 */
+  .scene-dark { background: var(--ink); border-color: var(--ink); }
+  .scene-dark .bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 20px 22px;
+    color: #F0F0EA;
+    font-size: 13px;
+  }
+  .scene-dark .lockup {
+    font-size: 14px; font-weight: 900; letter-spacing: -.01em;
+  }
+  .scene-dark .dot { color: #55554F; padding: 0 2px; }
+  .scene-dark .full { color: #A8A8A0; font-weight: 400; font-size: 12.5px; letter-spacing: .02em; }
+
+  /* 判词列 */
+  .note { font-size: 13px; line-height: 1.7; color: #3A3A37; margin: 0 0 14px; }
+  .note b { font-weight: 500; color: var(--ink); }
+
+  .favs { display: flex; gap: 18px; margin-bottom: 14px; }
+  .favs figure { margin: 0; }
+  .favs figcaption { margin-top: 6px; font-size: 10px; color: var(--sub); letter-spacing: .04em; }
+  .fav {
+    width: 16px; height: 16px;
+    border-radius: 3px;
+    background: var(--yellow); color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; overflow: hidden;
+  }
+  .fav-4 { font-size: 5px; letter-spacing: -.02em; }
+  .fav-1 { font-size: 10px; }
+
+  .tabstrip { display: flex; align-items: flex-end; border-bottom: 1px solid var(--hair); }
+  .tab {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 14px 6px 8px;
+    background: var(--wash);
+    border: 1px solid var(--hair);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    max-width: 100%;
+  }
+  .tab span.t { font-size: 11px; color: #3A3A37; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- 页脚 ---------- */
+  .verdict { margin: 64px 0 0; padding-top: 32px; border-top: 2px solid var(--ink); }
+  .verdict h2 {
+    margin: 0 0 16px;
+    font-size: 20px; font-weight: 900; letter-spacing: -.01em;
+  }
+  .verdict p { margin: 0 0 14px; max-width: 64ch; font-size: 14px; color: #3A3A37; }
+  .todo { margin: 26px 0 0; padding: 0; list-style: none; max-width: 64ch; }
+  .todo li {
+    display: flex; gap: 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--hair);
+    font-size: 13px;
+  }
+  .todo code {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12px; color: var(--ink);
+    flex: 0 0 210px;
+  }
+  .todo span { color: #3A3A37; }
+
+  /* 键盘焦点可见 */
+  a:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  @media (max-width: 1080px) {
+    .row { grid-template-columns: 190px minmax(0, 1fr); gap: 28px 24px; }
+    .note-cell { grid-column: 1 / -1; }
+  }
+  @media (max-width: 620px) {
+    .wrap { padding: 40px 20px 64px; }
+    .row { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .scene-light { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="kicker">命名落地 · 三个候选</p>
+  <h1>一个 34px 的方块，<br />能装下几个字？</h1>
+  <p class="lede">
+    现在装的是「AI」——两个通用字母，等于把全项目唯一的品牌标记位空着。
+    下面是三条候选放进真实界面尺寸后的样子：白底侧栏 220px、黑底登录页、以及 <mark>16px 的浏览器标签</mark>。
+    不是看色卡好不好看，是看换个底色还立不立得住。
+  </p>
+
+  <!-- 现状 -->
+  <section class="row row--base" aria-label="现状">
+    <div class="specimen">
+      <div class="mark-lg" aria-hidden="true">AI</div>
+      <div class="wordmark">现状<small>赛题原名</small></div>
+    </div>
+
+    <div class="scene scene-light">
+      <div class="bar">
+        <span class="mark-sm" aria-hidden="true">AI</span>
+        <span class="bar-text">AI 模拟面试<small>与能力提升平台</small></span>
+      </div>
+    </div>
+
+    <div class="scene scene-dark">
+      <div class="bar">
+        <span class="mark-sm" aria-hidden="true">AI</span>
+        <span class="full">AI 模拟面试与能力提升平台</span>
+      </div>
+    </div>
+
+    <div class="note-cell">
+      <p class="note">
+        副标第二行以「与」开头——<b>读起来是断的</b>，像没写完的句子。
+        标签页里被截成「AI 模拟面试与能力提…」。
+      </p>
+    </div>
+  </section>
+
+  <!-- MOCK -->
+  <section class="row" aria-label="候选 MOCK">
+    <div class="specimen">
+      <div class="mark-lg" aria-hidden="true">M</div>
+      <div class="wordmark">MOCK<small>模面</small></div>
+    </div>
+
+    <div class="scene scene-light">
+      <div class="bar">
+        <span class="mark-sm" aria-hidden="true">M</span>
+        <span class="bar-text">MOCK<small>模拟面试与能力提升平台</small></span>
+      </div>
+    </div>
+
+    <div class="scene scene-dark">
+      <div class="bar">
+        <span class="mark-sm" aria-hidden="true">M</span>
+        <span class="lockup">MOCK</span>
+        <span class="dot">·</span>
+        <span class="full">模拟面试与能力提升平台</span>
+      </div>
+    </div>
+
+    <div class="note-cell">
+      <p class="note">
+        mock interview 的行话，面试圈不用解释。<b>术语而非形容词</b>——评委一眼知道这软件干什么。
+      </p>
+      <div class="favs">
+        <figure aria-hidden="true"><span class="fav fav-4">MOCK</span><figcaption>16px 四字母</figcaption></figure>
+        <figure aria-hidden="true"><span class="fav fav-1">M</span><figcaption>16px 单字母</figcaption></figure>
+      </div>
+      <div class="tabstrip" aria-hidden="true">
+      <div class="tab">
+        <span class="fav fav-1">M</span>
+        <span class="t">MOCK · 模拟面试</span>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- PITCH -->
+  <section class="row" aria-label="候选 PITCH">
+    <div class="specimen">
+      <div class="mark-lg" aria-hidden="true">P</div>
+      <div class="wordmark">PITCH<small>自我陈述</small></div>
+    </div>
+
+    <div class="scene scene-light">
+      <div class="bar">
+        <span class="mark-sm" aria-hidden="true">P</span>
+        <span class="bar-text">PITCH<small>模拟面试与能力提升平台</small></span>
+      </div>
+    </div>
+
+    <div class="scene scene-dark">
+      <div class="bar">
+        <span class="mark-sm" aria-hidden="true">P</span>
+        <span class="lockup">PITCH</span>
+        <span class="dot">·</span>
+        <span class="full">模拟面试与能力提升平台</span>
+      </div>
+    </div>
+
+    <div class="note-cell">
+      <p class="note">
+        运动品牌感最强，和黑黄这套街头气质同源。但 PITCH 偏「表达/推销」，<b>和复盘成长的关系弱</b>，只讲了一半。
+      </p>
+      <div class="favs">
+        <figure aria-hidden="true"><span class="fav fav-4">PITCH</span><figcaption>16px 五字母</figcaption></figure>
+        <figure aria-hidden="true"><span class="fav fav-1">P</span><figcaption>16px 单字母</figcaption></figure>
+      </div>
+      <div class="tabstrip" aria-hidden="true">
+      <div class="tab">
+        <span class="fav fav-1">P</span>
+        <span class="t">PITCH · 模拟面试</span>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- REPS -->
+  <section class="row" aria-label="候选 REPS">
+    <div class="specimen">
+      <div class="mark-lg" aria-hidden="true">R</div>
+      <div class="wordmark">REPS<small>组数</small></div>
+    </div>
+
+    <div class="scene scene-light">
+      <div class="bar">
+        <span class="mark-sm" aria-hidden="true">R</span>
+        <span class="bar-text">REPS<small>模拟面试与能力提升平台</small></span>
+      </div>
+    </div>
+
+    <div class="scene scene-dark">
+      <div class="bar">
+        <span class="mark-sm" aria-hidden="true">R</span>
+        <span class="lockup">REPS</span>
+        <span class="dot">·</span>
+        <span class="full">模拟面试与能力提升平台</span>
+      </div>
+    </div>
+
+    <div class="note-cell">
+      <p class="note">
+        健身术语「组数」，和「把面试练成肌肉记忆」直接闭环。意境最贴，但<b>需要一句解释</b>才能懂。
+      </p>
+      <div class="favs">
+        <figure aria-hidden="true"><span class="fav fav-4">REPS</span><figcaption>16px 四字母</figcaption></figure>
+        <figure aria-hidden="true"><span class="fav fav-1">R</span><figcaption>16px 单字母</figcaption></figure>
+      </div>
+      <div class="tabstrip" aria-hidden="true">
+      <div class="tab">
+        <span class="fav fav-1">R</span>
+        <span class="t">REPS · 模拟面试</span>
+      </div></div>
+    </div>
+  </section>
+
+  <div class="verdict">
+    <h2>我推 MOCK，理由不是好不好听</h2>
+    <p>
+      三条候选在 34px 方块里都只剩一个字母，所以真正的差别在<b>解释成本</b>：MOCK 是招聘行业的通用词，不需要解释；
+      REPS 要解释一句（而赛题材料的版面没有位置解释）；PITCH 只覆盖了「说」的一半，漏掉了「复盘涨分」。
+    </p>
+    <p>
+      另外从样张能直接看出一件事：<b>四字母在 16px 里必然糊掉</b>。所以标记系统必须是「方块＝单字母」，词标另置。
+      这也顺便把现状那个「AI」的价值说清了——它同样是两个字母，但没有任何指向性。
+    </p>
+
+    <p style="margin-top:26px"><b>落地清单</b>（改 4 处，不动后端）</p>
+    <ul class="todo">
+      <li><code>interview-frontend/index.html</code><span>title 改为「MOCK · 模拟面试与能力提升平台」</span></li>
+      <li><code>src/App.vue</code><span>侧栏 .brand：方块字母 M，字标 MOCK，副标保留全称</span></li>
+      <li><code>src/views/LoginView.vue</code><span>hero-brand 改为 MOCK · 全称 的锁定组合</span></li>
+      <li><code>public/favicon.svg</code><span>新建：黄方块 + 单字母 M（16px 可辨）</span></li>
+    </ul>
+    <p style="margin-top:22px;font-size:13px;color:var(--sub)">
+      顺带修掉一处不达标：侧栏副标原色 #9A9A94 对白底仅 3.0:1，样张里已换成 #6B6B66（5.1:1）。
+    </p>
+  </div>
+
+</div>
+</body>
+</html>

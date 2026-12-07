@@ -1,0 +1,245 @@
+package com.interview.admin;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.interview.common.BizException;
+import com.interview.entity.KnowledgeItem;
+import com.interview.entity.Position;
+import com.interview.entity.Question;
+import com.interview.mapper.KnowledgeItemMapper;
+import com.interview.mapper.PositionMapper;
+import com.interview.mapper.QuestionMapper;
+import lombok.Data;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 管理端最小范围（基线 9.2）：岗位 + 题库 + 知识库三项 CRUD。
+ * 边界纪律：软删除（deleted=自身id）；停用岗位只挡新会话；编辑/删除不影响历史快照与报告。
+ */
+@Service
+@RequiredArgsConstructor
+public class AdminService {
+
+    private final PositionMapper positionMapper;
+    private final QuestionMapper questionMapper;
+    private final KnowledgeItemMapper knowledgeItemMapper;
+
+    // ---------- 岗位 ----------
+
+    public List<Position> listPositions() {
+        return positionMapper.selectList(new LambdaQueryWrapper<Position>()
+                .orderByAsc(Position::getId));
+    }
+
+    public Position createPosition(String name, String description) {
+        requireName(name);
+        Long dup = positionMapper.selectCount(new LambdaQueryWrapper<Position>()
+                .eq(Position::getName, name));
+        if (dup > 0) throw BizException.conflict("POSITION_NAME_TAKEN", "岗位名已存在");
+        Position p = new Position();
+        p.setName(name);
+        p.setDescription(description == null ? "" : description);
+        p.setEnabled(true);
+        p.setCreatedAt(LocalDateTime.now());
+        positionMapper.insert(p);
+        return p;
+    }
+
+    public Position updatePosition(Long id, String name, String description, Boolean enabled) {
+        Position p = positionMapper.selectById(id);
+        if (p == null) throw BizException.notFound("岗位不存在");
+        if (name != null) {
+            requireName(name);
+            Long dup = positionMapper.selectCount(new LambdaQueryWrapper<Position>()
+                    .eq(Position::getName, name).ne(Position::getId, id));
+            if (dup > 0) throw BizException.conflict("POSITION_NAME_TAKEN", "岗位名已存在");
+            p.setName(name);
+        }
+        if (description != null) p.setDescription(description);
+        if (enabled != null) p.setEnabled(enabled);
+        positionMapper.updateById(p);
+        return p;
+    }
+
+    // ---------- 题库 ----------
+
+    public List<Question> listQuestions(Long positionId, String category, String difficulty) {
+        return questionMapper.selectList(new LambdaQueryWrapper<Question>()
+                .eq(Question::getDeleted, 0L)
+                .eq(positionId != null, Question::getPositionId, positionId)
+                .eq(category != null, Question::getCategory, category)
+                .eq(difficulty != null, Question::getDifficulty, difficulty)
+                .orderByAsc(Question::getPositionId).orderByAsc(Question::getId));
+    }
+
+    public Question createQuestion(Long positionId, String category, String difficulty,
+                                   String stem, List<String> followUpHints) {
+        validateQuestion(positionId, category, difficulty, stem);
+        Question q = new Question();
+        q.setPositionId(positionId);
+        q.setCategory(category);
+        q.setDifficulty(difficulty);
+        q.setStem(stem);
+        q.setFollowUpHints(toJson(followUpHints));
+        q.setDeleted(0L);
+        q.setCreatedAt(LocalDateTime.now());
+        questionMapper.insert(q);
+        return q;
+    }
+
+    public Question updateQuestion(Long id, Long positionId, String category, String difficulty,
+                                   String stem, List<String> followUpHints) {
+        Question q = questionMapper.selectOne(new LambdaQueryWrapper<Question>()
+                .eq(Question::getId, id).eq(Question::getDeleted, 0L));
+        if (q == null) throw BizException.notFound("题目不存在");
+        if (positionId != null || category != null || difficulty != null || stem != null) {
+            validateQuestion(
+                    positionId != null ? positionId : q.getPositionId(),
+                    category != null ? category : q.getCategory(),
+                    difficulty != null ? difficulty : q.getDifficulty(),
+                    stem != null ? stem : q.getStem());
+        }
+        if (positionId != null) q.setPositionId(positionId);
+        if (category != null) q.setCategory(category);
+        if (difficulty != null) q.setDifficulty(difficulty);
+        if (stem != null) q.setStem(stem);
+        if (followUpHints != null) q.setFollowUpHints(toJson(followUpHints));
+        questionMapper.updateById(q);
+        return q;
+    }
+
+    public void deleteQuestion(Long id) {
+        Question q = questionMapper.selectOne(new LambdaQueryWrapper<Question>()
+                .eq(Question::getId, id).eq(Question::getDeleted, 0L));
+        if (q == null) throw BizException.notFound("题目不存在");
+        // 软删除（设计 1.5）：deleted=自身 id，释放唯一键；历史会话按快照不受影响
+        questionMapper.update(null, new LambdaUpdateWrapper<Question>()
+                .eq(Question::getId, id)
+                .set(Question::getDeleted, id));
+    }
+
+    // ---------- 知识库 ----------
+
+    public List<KnowledgeItem> listKnowledgeItems(Long positionId) {
+        return knowledgeItemMapper.selectList(new LambdaQueryWrapper<KnowledgeItem>()
+                .eq(KnowledgeItem::getDeleted, 0L)
+                .eq(positionId != null, KnowledgeItem::getPositionId, positionId)
+                .orderByAsc(KnowledgeItem::getKbCode));
+    }
+
+    public KnowledgeItem createKnowledgeItem(Long positionId, String topic, String content) {
+        validateKnowledge(positionId, topic, content);
+        KnowledgeItem k = new KnowledgeItem();
+        k.setKbCode(nextKbCode());
+        k.setPositionId(positionId);
+        k.setTopic(topic);
+        k.setContent(content);
+        k.setDeleted(0L);
+        k.setCreatedAt(LocalDateTime.now());
+        knowledgeItemMapper.insert(k);
+        return k;
+    }
+
+    public KnowledgeItem updateKnowledgeItem(Long id, Long positionId, String topic, String content) {
+        KnowledgeItem k = knowledgeItemMapper.selectOne(new LambdaQueryWrapper<KnowledgeItem>()
+                .eq(KnowledgeItem::getId, id).eq(KnowledgeItem::getDeleted, 0L));
+        if (k == null) throw BizException.notFound("知识条目不存在");
+        if (positionId != null) k.setPositionId(positionId);
+        if (topic != null) {
+            if (topic.isBlank() || topic.length() > 100) throw BizException.badRequest("topic 长度须在 1–100 字符");
+            k.setTopic(topic);
+        }
+        if (content != null) {
+            if (content.isBlank() || content.length() > 5000) throw BizException.badRequest("content 长度须在 1–5000 字符");
+            k.setContent(content);
+        }
+        knowledgeItemMapper.updateById(k);
+        // 历史报告引用的是 payload 快照（设计 1.7），此处修改不影响已出报告
+        return k;
+    }
+
+    public void deleteKnowledgeItem(Long id) {
+        KnowledgeItem k = knowledgeItemMapper.selectOne(new LambdaQueryWrapper<KnowledgeItem>()
+                .eq(KnowledgeItem::getId, id).eq(KnowledgeItem::getDeleted, 0L));
+        if (k == null) throw BizException.notFound("知识条目不存在");
+        knowledgeItemMapper.update(null, new LambdaUpdateWrapper<KnowledgeItem>()
+                .eq(KnowledgeItem::getId, id)
+                .set(KnowledgeItem::getDeleted, id));
+    }
+
+    // ---------- 私有 ----------
+
+    private void requireName(String name) {
+        if (name == null || name.isBlank() || name.length() > 50) {
+            throw BizException.badRequest("岗位名长度须在 1–50 字符");
+        }
+    }
+
+    private void validateQuestion(Long positionId, String category, String difficulty, String stem) {
+        if (positionMapper.selectById(positionId) == null) throw BizException.badRequest("岗位不存在");
+        if (!List.of("TECH", "PROJECT", "SCENARIO", "BEHAVIOR").contains(category)) {
+            throw BizException.badRequest("category 必须是 TECH/PROJECT/SCENARIO/BEHAVIOR");
+        }
+        if (!List.of("EASY", "MEDIUM", "HARD").contains(difficulty)) {
+            throw BizException.badRequest("difficulty 必须是 EASY/MEDIUM/HARD");
+        }
+        if (stem == null || stem.isBlank() || stem.length() > 500) {
+            throw BizException.badRequest("stem 长度须在 1–500 字符");
+        }
+    }
+
+    private void validateKnowledge(Long positionId, String topic, String content) {
+        if (positionMapper.selectById(positionId) == null) throw BizException.badRequest("岗位不存在");
+        if (topic == null || topic.isBlank() || topic.length() > 100) throw BizException.badRequest("topic 长度须在 1–100 字符");
+        if (content == null || content.isBlank() || content.length() > 5000) throw BizException.badRequest("content 长度须在 1–5000 字符");
+    }
+
+    private String toJson(List<String> hints) {
+        if (hints == null || hints.isEmpty()) return null;
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < hints.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append('"').append(hints.get(i).replace("\"", "\\\"")).append('"');
+        }
+        return sb.append(']').toString();
+    }
+
+    private String nextKbCode() {
+        Long max = knowledgeItemMapper.selectList(new LambdaQueryWrapper<KnowledgeItem>()
+                        .orderByDesc(KnowledgeItem::getId).last("LIMIT 1")).stream()
+                .findFirst()
+                .map(KnowledgeItem::getKbCode)
+                .map(c -> c.replace("KB-", ""))
+                .map(Integer::valueOf)
+                .map(i -> (long) i)
+                .orElse(0L);
+        return String.format("KB-%03d", max + 1);
+    }
+
+    @Data
+    public static class PositionUpsert {
+        private String name;
+        private String description;
+        private Boolean enabled;
+    }
+
+    @Data
+    public static class QuestionUpsert {
+        private Long positionId;
+        private String category;
+        private String difficulty;
+        private String stem;
+        private List<String> followUpHints;
+    }
+
+    @Data
+    public static class KnowledgeUpsert {
+        private Long positionId;
+        private String topic;
+        private String content;
+    }
+}
