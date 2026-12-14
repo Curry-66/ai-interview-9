@@ -38,4 +38,4 @@ application-local.yml
 # 系统文件与历史误产生的异常条目
 .DS_Store
 Thumbs.db
-{
+/\{
