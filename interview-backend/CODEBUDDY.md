@@ -53,13 +53,13 @@ com.interview
 - **报告同步生成**：FakeLLM 同步返回 → POST /report 直接 200 COMPLETED；真实 Provider 后同一段代码走 GENERATING→轮询（异常时行留 FAILED，重试 UPDATE 同一行）
 - **幂等重放重建**（D1）：同 token 重放返回「首次提交时刻」的结果（追问状态/下一题指针按当下库态推演）；AnswerResult.replay=true 时控制器返回 200，首次提交 201
 - **时间精度纪律**：定稿时间写入前截断到秒（MySQL DATETIME 对小数秒四舍五入，不截断会导致重放比对差 1 秒）
-- 待办：真实 Provider 接入时补 SSE 异步路径的实测（Fake 同步态下 SSE 只覆盖 READY/FAILED 事件）；PathVariable 类型不匹配目前 500，可补 400 handler
+- 待办：真实 Provider 接入时补 SSE 异步路径的实测（Fake 同步态下 SSE 只覆盖 READY/FAILED 事件）。~~PathVariable 类型不匹配 500~~（已修：GlobalExceptionHandler 有 MethodArgumentTypeMismatch / HttpMessageNotReadable / NoResourceFound / MethodNotSupported 四个 handler，实测 `/sessions/abc` 返回 400）
 
 ## 五、下一增量清单（按序）
 
 1. ~~前端骨架~~ ✅（2026-11-24，`interview-frontend/`，Vue 3 + Vite 5174 端口 proxy→8081，七屏全通浏览器冒烟）
 2. ~~验收固化~~ ✅（2026-11-24，`smoke/smoke-api.mjs` 39 断言全过 + `smoke/smoke-ui.mjs` 5 步 UI 流全过；回归前先起双服务再跑两个脚本）
 3. ~~LLM 真实 Provider~~ ✅（2026-11-30，DeepSeek 定案：`DeepSeekLlmClient` OpenAI 兼容协议 + json_object 输出；`@ConditionalOnProperty` 按 yml `interview.llm.provider` 切 fake/deepseek；doGenerate 新增 BR3 归一化：perQuestion 强制覆盖全部题目，未作答/缺失行 score=null 绝不造分；回归 39/39 + UI 冒烟过）
-4. 小优化待办：~~favicon 404~~（已修，public/favicon.svg）；PathVariable 类型不匹配 500 → 补 400 handler
+4. 小优化待办：~~favicon 404~~（已修，public/favicon.svg）；~~PathVariable 类型不匹配 500 → 400 handler~~（已修，见「四、已知语义要点」待办说明）
 5. ~~RAG 知识库引用~~ ✅（2026-12-02，报告引用池 + 追问检索 + 池外编号硬过滤；实测 kbRefs 全部落在岗位池内）
    注意：`evaluateAnswer` 目前无调用方（评分只走报告路径）；岗位知识库若超过约 50 条需升级为向量/BM25 top-k 检索
