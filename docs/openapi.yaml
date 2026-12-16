@@ -1,6 +1,6 @@
 # =============================================================================
 # AI 模拟面试与能力提升平台 — 接口契约（OpenAPI 3.0.3）
-# 全项目唯一契约来源；接口总数 34 = Identity 7 + Practice 12 + Growth 4 + Admin 11
+# 全项目唯一契约来源；接口总数 35 = Identity 7 + Practice 13 + Growth 4 + Admin 11（按 HTTP 操作计；路径数 25）
 # 依据：docs/需求基线.md v1.1 ／ docs/原型/prototype-v1.html
 # 纪律：
 #   - 登录墙：除 auth/register、auth/login 外所有接口需 Bearer Token
