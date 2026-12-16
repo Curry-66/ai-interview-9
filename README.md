@@ -59,6 +59,7 @@ node smoke/smoke-api.mjs     # 49 断言：注册登录/抽题/追问/评分/幂
 node smoke/smoke-ui.mjs      # 5 步 UI 流：注册→岗位→答题→结束→报告页
 node smoke/llm-probe.mjs     # 真实 DeepSeek 追问探针
 node smoke/llm-full.mjs      # 真实 LLM 全链路演练
+node smoke/consistency-check.mjs # 23 断言：同题双样本/追问原话/历史重开/多轮趋势
 ```
 
 ## 目录结构

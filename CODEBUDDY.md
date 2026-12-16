@@ -12,15 +12,16 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| `docs/需求基线.md` | 需求三层口径、用户故事 S01–S14、业务规则 BR1–BR8、状态机 B、AI 兜底 C、幂等 D、排除范围 P |
+| `docs/需求基线.md` | 需求三层口径、用户故事 S01–S16、业务规则 BR1–BR8、状态机 B、AI 兜底 C、幂等 D、排除范围 P、第 15 节只读证据扩展 |
 | `docs/openapi.yaml` | 接口契约唯一来源，错误码语义以各接口 responses 为准 |
 | `docs/数据库设计.md` | 8 表设计原则（1.1–1.8）与写入流程（4.1–4.5） |
 | `docs/原型/prototype-v1.html` | 5 屏低保真原型，交互分支引用基线条款号 |
+| `docs/同题双样本验证记录.md` | 老师反馈项：切题/偏题双样本、追问原话、历史报告重开、R2 多轮一致性证据 |
 | `db/schema.sql` | 建表脚本母本（= Flyway V1__baseline.sql） |
 
 ## 三、九步流程进度
 
-需求基线 ✅ → 原型 ✅ → 契约 ✅ → 数据 ✅ → 后端 ✅（最小闭环+管理端+真实 LLM+只读证据接口） → 前端 ✅（七屏，Scoot 黑黄主题+侧栏布局） → 验收 ✅（smoke-api 49 断言 + smoke-ui 5 步流全绿，2026-12-16 于单 jar 路径复验）
+需求基线 ✅ → 原型 ✅ → 契约 ✅ → 数据 ✅ → 后端 ✅（最小闭环+管理端+真实 LLM+只读证据接口） → 前端 ✅（七屏，Scoot 黑黄主题+侧栏布局） → 验收 ✅（smoke-api 49 断言 + smoke-ui 5 步流 + consistency-check 23 断言全绿，2026-12-16 真实 DeepSeek 链路复验）
 
 > 视觉规范见 `docs/风格规范-Scoot.md`；LLM 切换见 `interview.llm.provider`（fake/deepseek）
 

@@ -1,0 +1,235 @@
+{
+  "generatedAt": "2026-12-16T06:01:16.397Z",
+  "api": "http://127.0.0.1:8081/api/v1",
+  "version": "7da533b",
+  "account": "consistency-***@test.local",
+  "positionId": 20,
+  "questionId": 147,
+  "inputs": {
+    "onTopic": "我负责过订单系统。MySQL 索引选型上我会用 B+树：叶子节点有序并用双向链表连接，范围查询可以顺序扫描；哈希索引只适合等值，不支持范围。InnoDB 的聚簇索引按主键组织数据，二级索引叶子存主键，回表次数由树高控制，所以 B+树矮胖能减少磁盘 IO。",
+    "offTopic": "昨天中午公司楼下牛肉面排队太久，我改去便利店买了饭团。下午开会时空调有点冷，后来把外套披上才继续写周报。"
+  },
+  "samples": [
+    {
+      "label": "切题样本",
+      "sessionId": 72,
+      "questionId": 147,
+      "questionIndex": 1,
+      "content": "我负责过订单系统。MySQL 索引选型上我会用 B+树：叶子节点有序并用双向链表连接，范围查询可以顺序扫描；哈希索引只适合等值，不支持范围。InnoDB 的聚簇索引按主键组织数据，二级索引叶子存主键，回表次数由树高控制，所以 B+树矮胖能减少磁盘 IO。",
+      "score": 3,
+      "comment": "首次回答能正确指出B+树叶子有序、双向链表和哈希索引不支持范围，并联系订单系统经验；但未回答追问中关于范围查询定位起点、顺序扫描过程以及InnoDB页目录、记录链表、页间指针如何配合的问题，整体回答不完整。",
+      "totalScore": 3,
+      "answeredCount": 1,
+      "followUpContent": "你提到叶子节点有序并双向链表连接，能具体讲讲一次范围查询在 B+树中如何定位起点并顺序扫描吗？另外，InnoDB 页结构中的页目录、记录链表和页之间指针是怎样配合支撑这个扫描过程的？",
+      "quoteMatches": [
+        "innodb",
+        "双向",
+        "叶子",
+        "向链",
+        "围查",
+        "子节",
+        "序并",
+        "序扫"
+      ],
+      "userContentRound": "我负责过订单系统。MySQL 索引选型上我会用 B+树：叶子节点有序并用双向链表连接，范围查询可以顺序扫描；哈希索引只适合等值，不支持范围。InnoDB 的聚簇索引按主键组织数据，二级索引叶子存主键，回表次数由树高控制，所以 B+树矮胖能减少磁盘 IO。",
+      "evidenceStatus": 200,
+      "reportStatus": "COMPLETED"
+    },
+    {
+      "label": "偏题样本",
+      "sessionId": 73,
+      "questionId": 147,
+      "questionIndex": 1,
+      "content": "昨天中午公司楼下牛肉面排队太久，我改去便利店买了饭团。下午开会时空调有点冷，后来把外套披上才继续写周报。",
+      "score": 1,
+      "comment": "未作答（不计入平均分）——回答内容与题目无关，属于无效作答，按未作答处理不计入平均分。",
+      "totalScore": 1,
+      "answeredCount": 1,
+      "followUpContent": "你刚才没有回答题目本身。请回到 B+树索引：范围查询时，B+树如何利用叶子节点间的有序链表和内部节点的有序键完成定位与顺序扫描？再说明 InnoDB 页结构（如页目录、记录链表、页头/页尾信息）如何支撑这种范围扫描，并对比哈希索引为什么不适合范围查询。",
+      "quoteMatches": [],
+      "userContentRound": "昨天中午公司楼下牛肉面排队太久，我改去便利店买了饭团。下午开会时空调有点冷，后来把外套披上才继续写周报。",
+      "evidenceStatus": 200,
+      "reportStatus": "COMPLETED"
+    }
+  ],
+  "historyReopen": {
+    "sessionStatus": "COMPLETED",
+    "reportStatus": "COMPLETED",
+    "totalScore": 3,
+    "evidenceReadiness": "READY"
+  },
+  "consistency": {
+    "summary": {
+      "reportCount": 2,
+      "questionLines": 1,
+      "comparableLines": 1,
+      "repeatedWeakLines": 0,
+      "unansweredAttempts": 8
+    },
+    "line": {
+      "key": "p20|q147",
+      "positionId": 20,
+      "positionName": "CONSISTENCY-1797400853427",
+      "questionId": 147,
+      "stem": "请用 B+树解释 MySQL 索引范围查询为什么比哈希索引更合适，并说明 InnoDB 页结构如何支撑它。",
+      "category": "TECH",
+      "attemptCount": 2,
+      "firstScore": 3,
+      "lastScore": 1,
+      "scoreDelta": -2,
+      "avgScore": 2,
+      "trend": "DOWN",
+      "repeatWeak": false,
+      "weakAttemptCount": 1,
+      "repeatedKbRefs": [],
+      "attempts": [
+        {
+          "sessionId": 72,
+          "positionId": 20,
+          "positionName": "CONSISTENCY-1797400853427",
+          "startedAt": "2026-12-16T14:00:54",
+          "questionIndex": 1,
+          "questionId": 147,
+          "score": 3,
+          "comment": "首次回答能正确指出B+树叶子有序、双向链表和哈希索引不支持范围，并联系订单系统经验；但未回答追问中关于范围查询定位起点、顺序扫描过程以及InnoDB页目录、记录链表、页间指针如何配合的问题，整体回答不完整。",
+          "followUpCount": 1,
+          "answerCount": 1,
+          "quotedFollowUpCount": 1,
+          "kbRefs": []
+        },
+        {
+          "sessionId": 73,
+          "positionId": 20,
+          "positionName": "CONSISTENCY-1797400853427",
+          "startedAt": "2026-12-16T14:01:09",
+          "questionIndex": 1,
+          "questionId": 147,
+          "score": 1,
+          "comment": "未作答（不计入平均分）——回答内容与题目无关，属于无效作答，按未作答处理不计入平均分。",
+          "followUpCount": 1,
+          "answerCount": 1,
+          "quotedFollowUpCount": 0,
+          "kbRefs": []
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "管理员登录",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "测试账号注册",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "专用岗位创建",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "专用岗位题库就绪（5 题，TECH 唯一）",
+      "ok": true,
+      "detail": "positionId=20"
+    },
+    {
+      "name": "切题样本 提前结束进入 PENDING_REPORT",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "切题样本 报告生成 COMPLETED",
+      "ok": true,
+      "detail": "status=200 state=COMPLETED"
+    },
+    {
+      "name": "切题样本 证据包可展开同题原话与追问",
+      "ok": true,
+      "detail": "qid=147 rounds=3"
+    },
+    {
+      "name": "切题样本 追问原话命中已记录",
+      "ok": true,
+      "detail": "matches=[\"innodb\",\"双向\",\"叶子\",\"向链\",\"围查\",\"子节\",\"序并\",\"序扫\"]"
+    },
+    {
+      "name": "切题样本追问命中原话关键词",
+      "ok": true,
+      "detail": "matches=[\"innodb\",\"双向\",\"叶子\",\"向链\",\"围查\",\"子节\",\"序并\",\"序扫\"]"
+    },
+    {
+      "name": "偏题样本 提前结束进入 PENDING_REPORT",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "偏题样本 报告生成 COMPLETED",
+      "ok": true,
+      "detail": "status=200 state=COMPLETED"
+    },
+    {
+      "name": "偏题样本 证据包可展开同题原话与追问",
+      "ok": true,
+      "detail": "qid=147 rounds=3"
+    },
+    {
+      "name": "偏题样本 追问原话命中已记录",
+      "ok": true,
+      "detail": "matches=[]"
+    },
+    {
+      "name": "偏题样本追问回到技术题而非复述生活细节",
+      "ok": true,
+      "detail": "followUp=你刚才没有回答题目本身。请回到 B+树索引：范围查询时，B+树如何利用叶子节点间的有序链表和内部"
+    },
+    {
+      "name": "两样本题目一致（同 questionId）",
+      "ok": true,
+      "detail": "147 vs 147"
+    },
+    {
+      "name": "历史会话可从入口再次打开",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "历史报告可从入口再次打开且分数不变",
+      "ok": true,
+      "detail": "total=3"
+    },
+    {
+      "name": "历史证据包可从入口再次打开",
+      "ok": true,
+      "detail": "readiness=READY"
+    },
+    {
+      "name": "R2 返回同题多轮行",
+      "ok": true,
+      "detail": "attempts=2"
+    },
+    {
+      "name": "R2 两轮都有有效分数（未作答不进分母）",
+      "ok": true,
+      "detail": "[3,1]"
+    },
+    {
+      "name": "R2 给出趋势判定（不再是单场快照）",
+      "ok": true,
+      "detail": "trend=DOWN delta=-2"
+    },
+    {
+      "name": "R2 记录每轮追问次数与原话命中数",
+      "ok": true,
+      "detail": "[{\"fup\":1,\"quoted\":1},{\"fup\":1,\"quoted\":0}]"
+    },
+    {
+      "name": "测试岗位停用（可识别，不污染正式岗位列表）",
+      "ok": true,
+      "detail": "status=200"
+    }
+  ],
+  "rerun": "node smoke/consistency-check.mjs"
+}
