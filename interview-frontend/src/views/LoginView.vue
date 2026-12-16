@@ -21,7 +21,7 @@
       <div class="hero-brand">
         <span class="brand-mark">M</span>
         <span class="brand-name">MOCK</span>
-        <span class="brand-full">模拟面试与能力提升平台</span>
+        <span class="brand-full">AI 模拟面试与能力提升平台</span>
       </div>
       <div class="hero-body">
         <!-- 标语逐行落定：两行各自入场，荧光笔最后划过「肌肉记忆」收尾 -->

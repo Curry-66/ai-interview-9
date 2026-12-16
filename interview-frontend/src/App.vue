@@ -4,7 +4,7 @@
       <aside class="sidebar">
         <div class="brand">
           <span class="brand-mark">M</span>
-          <span class="brand-text">MOCK<small>模拟面试与能力提升平台</small></span>
+          <span class="brand-text">MOCK<small>AI 模拟面试与能力提升平台</small></span>
         </div>
         <nav class="nav">
           <router-link v-for="item in navItems" :key="item.to" :to="item.to" class="nav-item"
@@ -295,7 +295,7 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
 }
 /* 方块只放单字母（16px 下四字母不可辨），词标另置 */
 .brand-text { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; color: var(--scoot-black); line-height: 1.25; }
-.brand-text small { display: block; font-size: 11px; font-weight: 400; letter-spacing: 0.02em; color: var(--scoot-ink-nav); }
+.brand-text small { display: block; font-size: 10px; font-weight: 400; letter-spacing: 0; color: var(--scoot-ink-nav); white-space: nowrap; }
 /* 导航分区标签：离自己下面的项更近，离上方品牌区更远 */
 .nav { display: flex; flex-direction: column; gap: 8px; }
 /* 未选中项：文字与图标同色，都提深一档。
