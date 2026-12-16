@@ -21,7 +21,7 @@
 
 ## 三、九步流程进度
 
-需求基线 ✅ → 原型 ✅ → 契约 ✅ → 数据 ✅ → 后端 ✅（最小闭环+管理端+真实 LLM+只读证据接口） → 前端 ✅（七屏，Scoot 黑黄主题+侧栏布局） → 验收 ✅（smoke-api 49 断言 + smoke-ui 5 步流 + consistency-check 23 断言全绿，2026-12-16 真实 DeepSeek 链路复验）
+需求基线 ✅ → 原型 ✅ → 契约 ✅ → 数据 ✅ → 后端 ✅（最小闭环+管理端+真实 LLM+只读证据接口） → 前端 ✅（七屏，Scoot 黑黄主题+侧栏布局） → 验收 ✅（13 单元 + smoke-api 49 断言 + smoke-ui dev/单 jar 两套 5 步流 + consistency-check 23 断言 + tips-swipe 全绿，2026-12-16 真实 DeepSeek 链路复验）
 
 > 视觉规范见 `docs/风格规范-Scoot.md`；LLM 切换见 `interview.llm.provider`（fake/deepseek）
 

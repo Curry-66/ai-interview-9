@@ -73,16 +73,17 @@
 
 ---
 
-## Sprint 5：剩余收尾（未开始）
+## Sprint 5：小贴士验证与最终回归（按当前定稿状态完成）
 
 | 项 | 内容 |
 |---|---|
-| 目标 | 完成用户最终诉求与最后回归 |
-| 分工 | 前端/视觉：杜彬（登录页最终优化，等用户给诉求）；前端：杜彬（小贴士拖拽滑动）；测试/发布：杜彬（最终回归与 GitHub 同步） |
-| 依赖 | 用户给出登录页具体诉求；Sprint 4 材料已固定 |
-| 验收结果 | **未完成**：`#34 登录页优化`、`#12 小贴士拖拽`、`#35 最终回归与同步` 仍在待办 |
+| 周期 | 2026-12-16 14:09–14:12 |
+| 目标 | 关掉 #12 与 #35：验证小贴士手势、跑全量回归并同步 |
+| 分工 | 前端/测试：杜彬（确认拖拽实现已在仓库与单 jar，补 `smoke/tips-swipe.mjs`）；测试/发布：杜彬（API、UI、单 jar UI、双样本、最终同步） |
+| 依赖 | 前端 5174 + 后端 8081 已启动；Sprint 4 材料已固定 |
+| 验收结果 | 13 单元 + 49 API + dev UI 5 步 + 单 jar UI 5 步 + 23 双样本 + 小贴士拖拽全绿；`smoke/tips-swipe.mjs` 输出 `TIPS-SWIPE-OK` |
 
-**不写成已完成的项**：登录页后续优化、小贴士拖拽、最终全量回归。
+**不写成已完成的项**：`#34 登录页最终优化` 仍等用户给诉求；若后续改动，需做增量回归，不覆盖本次结论。
 
 ---
 
@@ -91,8 +92,10 @@
 ```bash
 git log --date=short --format='%h %ad %s' --no-merges
 node smoke/smoke-api.mjs            # 49 断言
-node smoke/smoke-ui.mjs             # 5 步 UI
+node smoke/smoke-ui.mjs             # 5 步 UI（dev 5174）
+UI_BASE=http://127.0.0.1:8081 node smoke/smoke-ui.mjs  # 5 步 UI（单 jar）
 node smoke/consistency-check.mjs    # 23 断言，真实 DeepSeek 双样本
+node smoke/tips-swipe.mjs           # 小贴士拖拽/点击/右滑
 ```
 
 材料顺序与来源见 `docs/提交材料索引.md`；待办来源与优先级见 `docs/产品待办列表.md`。
