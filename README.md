@@ -55,7 +55,7 @@ DEEPSEEK_API_KEY=sk-你的key java -jar interview-backend/target/interview-backe
 
 ```bash
 # 需后端 8081 + 前端 5174 均已启动
-node smoke/smoke-api.mjs     # 39 断言：注册登录/抽题/追问/评分/幂等/异常码
+node smoke/smoke-api.mjs     # 49 断言：注册登录/抽题/追问/评分/幂等/异常码/证据包/一致性
 node smoke/smoke-ui.mjs      # 5 步 UI 流：注册→岗位→答题→结束→报告页
 node smoke/llm-probe.mjs     # 真实 DeepSeek 追问探针
 node smoke/llm-full.mjs      # 真实 LLM 全链路演练
@@ -75,7 +75,7 @@ node smoke/llm-full.mjs      # 真实 LLM 全链路演练
 │       ├── entity/ mapper/
 │       └── resources/db/migration/   # V1 基线 / V2 种子 / V3 题库扩容
 ├── interview-frontend/    # Vue 3 七屏（登录/岗位/面试/复盘/历史/成长/管理后台）
-├── smoke/                 # API 39 断言 + UI 5 步流 + LLM 探针
+├── smoke/                 # API 49 断言 + UI 5 步流 + LLM 探针
 └── scripts/deploy.mjs     # 一键生产打包
 ```
 

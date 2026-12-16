@@ -193,6 +193,55 @@ async function main() {
     check('GET 报告 COMPLETED', get.status === 200 && get.data?.status === 'COMPLETED', `status=${get.status}`)
   }
 
+  // ---------- 新增只读接口：证据包 / 多轮一致性 ----------
+  section('只读扩展：R1 证据包 / R2 多轮一致性')
+  {
+    const noAuthEvidence = await api('GET', `/sessions/${sessionId}/evidence`)
+    check('证据包无凭据 401（登录墙）', noAuthEvidence.status === 401, `status=${noAuthEvidence.status}`)
+
+    const otherEvidence = await api('GET', '/sessions/999999/evidence', { token: userToken })
+    check('证据包越权/不存在 404', otherEvidence.status === 404, `status=${otherEvidence.status}`)
+
+    const evidence = await api('GET', `/sessions/${sessionId}/evidence`, { token: userToken })
+    const eq = evidence.data?.questions || []
+    const q1 = eq.find(q => q.questionIndex === 1)
+    const q3 = eq.find(q => q.questionIndex === 3)
+    check('R1 证据包返回 5 题且 READY',
+      evidence.status === 200 && evidence.data?.readiness === 'READY' && eq.length === 5,
+      `status=${evidence.status} readiness=${evidence.data?.readiness} n=${eq.length}`)
+    check('R1 Q1 含主问/定稿答案/追问原话',
+      q1?.rounds?.length === 6 && q1.rounds.some(r => r.role === 'INTERVIEWER' && r.followUpIndex > 0)
+        && q1.rounds.some(r => r.role === 'USER' && r.finalizedAt),
+      `rounds=${q1?.rounds?.length}`)
+    check('R1 未作答题 score=null 且无 USER 轮（BR3）',
+      q3?.score === null && q3.status === 'UNANSWERED' && !q3.rounds.some(r => r.role === 'USER'),
+      `q3=${JSON.stringify({ score: q3?.score, status: q3?.status })}`)
+    check('R1 四维证据均带 kbRefs 字段',
+      evidence.data?.contentScores?.length === 4
+        && evidence.data.contentScores.every(d => Array.isArray(d.kbRefs)),
+      `n=${evidence.data?.contentScores?.length}`)
+    check('R1 追问引用标记为文本命中且不虚构',
+      q1?.rounds?.every(r => typeof r.quotedInNextFollowUp === 'boolean' && Array.isArray(r.quoteMatches)),
+      `q1=${q1?.questionIndex}`)
+
+    const noAuthConsistency = await api('GET', '/me/consistency')
+    check('一致性接口无凭据 401（登录墙）', noAuthConsistency.status === 401, `status=${noAuthConsistency.status}`)
+
+    const consistency = await api('GET', '/me/consistency?positionId=1', { token: userToken })
+    check('R2 一致性可解析且只统计本人 COMPLETED',
+      consistency.status === 200 && Array.isArray(consistency.data?.lines)
+        && consistency.data?.summary?.reportCount >= 1,
+      `status=${consistency.status} reports=${consistency.data?.summary?.reportCount}`)
+
+    const qid = q1?.questionId
+    if (qid != null) {
+      const byQuestion = await api('GET', `/me/consistency?questionId=${qid}`, { token: userToken })
+      check('R2 按 questionId 过滤不混入其他题',
+        byQuestion.status === 200 && byQuestion.data?.lines?.every(l => l.questionId === qid),
+        `lines=${byQuestion.data?.lines?.length}`)
+    }
+  }
+
   // ---------- 历史 / 成长 ----------
   section('历史与成长曲线')
   {

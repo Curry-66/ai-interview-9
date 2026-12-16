@@ -1,6 +1,6 @@
 # =============================================================================
 # AI 模拟面试与能力提升平台 — 接口契约（OpenAPI 3.0.3）
-# 全项目唯一契约来源；接口总数 25 = Identity 4 + Practice 11 + Growth 1 + Admin 9
+# 全项目唯一契约来源；接口总数 34 = Identity 7 + Practice 12 + Growth 4 + Admin 11
 # 依据：docs/需求基线.md v1.1 ／ docs/原型/prototype-v1.html
 # 纪律：
 #   - 登录墙：除 auth/register、auth/login 外所有接口需 Bearer Token
@@ -11,7 +11,7 @@
 openapi: 3.0.3
 info:
   title: AI 模拟面试与能力提升平台 API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     统一约定：
     - 所有业务接口需 Bearer Token（register/login 除外）；管理员另有 /admin/** 前缀，服务端按凭据中的 role 拦截。
@@ -464,7 +464,34 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
-  # ============================ Growth（1） ============================
+  /sessions/{sessionId}/evidence:
+    get:
+      tags: [Practice]
+      summary: 历史会话证据包（S15；只读展开问答原话 + 报告评语 + KB 引用）
+      description: |
+        仅本人会话，越权与不存在一律 404。报告尚未完成时仍返回问答原话，评分/评语字段按实为 null，绝不编造。
+        quotedInNextFollowUp 是关键词文本命中标记，供人工复核「追问是否引用原话」，不代表 LLM 内部自证。
+        本接口不触发状态写入；进行中会话的懒判定仍由 GET /sessions/{sessionId} 承担。
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EvidenceBundle' }
+        '401':
+          description: 未登录或 token 失效
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: 不存在或非本人会话
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ============================ Growth（4） ============================
   /me/quota:
     get:
       tags: [Growth]
@@ -556,7 +583,34 @@ paths:
                       weakCount: { type: integer, description: 错题总次数（跨场次累计） }
                       reportCount: { type: integer, description: 计入统计的报告数 }
 
-  # ============================ Admin（9） ============================
+  /me/consistency:
+    get:
+      tags: [Growth]
+      summary: 同题多轮一致性（S16；只读聚合 COMPLETED 报告）
+      description: |
+        仅聚合本人 COMPLETED 报告。按「岗位快照 + 题目 ID」分组，题目 ID 缺失时降级为「岗位快照 + 题干归一化文本」，不跨岗位合并（BR7）。
+        未作答题不进入分数趋势分母；repeatWeak 表示该题至少两次得分 ≤2，用于重复错误复核。
+      parameters:
+        - { name: positionId, in: query, required: false, schema: { type: integer, format: int64 }, description: 只看指定岗位快照 }
+        - { name: questionId, in: query, required: false, schema: { type: integer, format: int64 }, description: 只看指定题目快照；历史缺题目 ID 时不会用同题干误配 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConsistencyView' }
+        '400':
+          description: 查询参数类型非法
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: 未登录或 token 失效
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ============================ Admin（11） ============================
   /admin/positions:
     get:
       tags: [Admin]
@@ -858,6 +912,142 @@ components:
         score: { type: number, nullable: true, minimum: 1, maximum: 5, description: null = 该维度评估失败（C2），绝不显示编造分数 }
         comment: { type: string }
         kbRefs: { type: array, items: { type: string }, description: 引用的知识库条目编号 }
+
+    EvidenceBundle:
+      type: object
+      description: 历史会话证据包，只读展开；未作答保持 score=null（BR3）
+      properties:
+        sessionId: { type: integer, format: int64 }
+        positionId: { type: integer, format: int64, nullable: true }
+        positionName: { type: string, nullable: true }
+        status: { type: string, enum: [IN_PROGRESS, PENDING_REPORT, COMPLETED, ABANDONED] }
+        startedAt: { type: string, format: date-time, nullable: true }
+        finishedAt: { type: string, format: date-time, nullable: true }
+        readiness: { type: string, enum: [READY, REPORT_NOT_READY], description: REPORT_NOT_READY 时评分字段按实为 null }
+        report:
+          type: object
+          properties:
+            status: { type: string, enum: [GENERATING, COMPLETED, FAILED], nullable: true }
+            generatedAt: { type: string, format: date-time, nullable: true }
+            totalScore: { type: number, nullable: true }
+            answeredCount: { type: integer, nullable: true }
+        contentScores:
+          type: array
+          items: { $ref: '#/components/schemas/EvidenceDimension' }
+        questions:
+          type: array
+          items: { $ref: '#/components/schemas/EvidenceQuestion' }
+        summary:
+          type: object
+          properties:
+            questionCount: { type: integer }
+            answeredCount: { type: integer }
+            unansweredCount: { type: integer }
+            roundCount: { type: integer }
+            quotedFollowUpCount: { type: integer, description: 至少命中一个原话关键词的追问轮数 }
+            kbRefCount: { type: integer }
+
+    EvidenceDimension:
+      type: object
+      properties:
+        dim: { type: string, example: correctness }
+        label: { type: string, example: 准确性 }
+        score: { type: number, nullable: true }
+        comment: { type: string, nullable: true }
+        kbRefs: { type: array, items: { type: string } }
+
+    EvidenceRound:
+      type: object
+      properties:
+        seq: { type: integer, description: 题内序号：0=主问，1=主答，2=追问1… }
+        role: { type: string, enum: [INTERVIEWER, USER] }
+        followUpIndex: { type: integer, description: 0=主问/主答；>0 为第几轮追问 }
+        content: { type: string }
+        finalizedAt: { type: string, format: date-time, nullable: true }
+        followUpState: { type: string, enum: [PENDING, READY, FAILED], nullable: true }
+        quotedInNextFollowUp: { type: boolean, description: 该 USER 轮原话是否在紧随的追问中被文本命中；仅 INTERVIEWER 追问轮为 true }
+        quoteMatches: { type: array, items: { type: string }, description: 命中的关键词，最多 8 个；用于人工复核 }
+
+    EvidenceQuestion:
+      type: object
+      properties:
+        questionItemId: { type: integer, format: int64 }
+        questionId: { type: integer, format: int64, nullable: true }
+        questionIndex: { type: integer }
+        stem: { type: string, nullable: true }
+        category: { type: string, nullable: true }
+        difficulty: { type: string, nullable: true }
+        status: { type: string, enum: [UNANSWERED, ANSWERED] }
+        followUpCount: { type: integer }
+        score: { type: number, nullable: true, description: null = 未作答或评估失败，不记 0 分 }
+        comment: { type: string, nullable: true }
+        highlight: { type: string, nullable: true }
+        kbRefs: { type: array, items: { type: string } }
+        quotedInFollowUp: { type: boolean, description: 本题是否至少有一轮 USER 原话被追问文本命中 }
+        evidenceComplete: { type: boolean, description: 报告已完成后该分数/评语/轮次是否自洽 }
+        rounds:
+          type: array
+          items: { $ref: '#/components/schemas/EvidenceRound' }
+
+    ConsistencyView:
+      type: object
+      properties:
+        filters:
+          type: object
+          properties:
+            positionId: { type: integer, format: int64, nullable: true }
+            questionId: { type: integer, format: int64, nullable: true }
+        summary:
+          type: object
+          properties:
+            reportCount: { type: integer }
+            questionLines: { type: integer }
+            comparableLines: { type: integer, description: 至少两次有效得分的题目数 }
+            repeatedWeakLines: { type: integer }
+            unansweredAttempts: { type: integer, description: 被排除出趋势分母的未作答次数 }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/ConsistencyLine' }
+
+    ConsistencyLine:
+      type: object
+      description: 同一岗位同一道题的多轮结果；不跨岗位合并
+      properties:
+        key: { type: string }
+        positionId: { type: integer, format: int64 }
+        positionName: { type: string, nullable: true }
+        questionId: { type: integer, format: int64, nullable: true }
+        stem: { type: string, nullable: true }
+        category: { type: string, nullable: true }
+        attemptCount: { type: integer }
+        firstScore: { type: number, nullable: true }
+        lastScore: { type: number, nullable: true }
+        scoreDelta: { type: number, nullable: true }
+        avgScore: { type: number, nullable: true }
+        trend: { type: string, enum: [UP, DOWN, STABLE, INSUFFICIENT] }
+        repeatWeak: { type: boolean }
+        weakAttemptCount: { type: integer }
+        repeatedKbRefs: { type: array, items: { type: string } }
+        attempts:
+          type: array
+          description: 按练习时间从旧到新
+          items: { $ref: '#/components/schemas/ConsistencyAttempt' }
+
+    ConsistencyAttempt:
+      type: object
+      properties:
+        sessionId: { type: integer, format: int64 }
+        positionId: { type: integer, format: int64, nullable: true }
+        positionName: { type: string, nullable: true }
+        startedAt: { type: string, format: date-time, nullable: true }
+        questionIndex: { type: integer }
+        questionId: { type: integer, format: int64, nullable: true }
+        score: { type: number }
+        comment: { type: string, nullable: true }
+        followUpCount: { type: integer }
+        answerCount: { type: integer }
+        quotedFollowUpCount: { type: integer }
+        kbRefs: { type: array, items: { type: string } }
 
     Question:
       type: object

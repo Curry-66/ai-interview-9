@@ -58,7 +58,7 @@ com.interview
 ## 五、下一增量清单（按序）
 
 1. ~~前端骨架~~ ✅（2026-11-24，`interview-frontend/`，Vue 3 + Vite 5174 端口 proxy→8081，七屏全通浏览器冒烟）
-2. ~~验收固化~~ ✅（2026-11-24，`smoke/smoke-api.mjs` 39 断言全过 + `smoke/smoke-ui.mjs` 5 步 UI 流全过；回归前先起双服务再跑两个脚本）
+2. ~~验收固化~~ ✅（2026-12-16，`smoke/smoke-api.mjs` 49 断言全过 + `smoke/smoke-ui.mjs` 5 步 UI 流全过；新增 R1 证据包 / R2 一致性只读接口；回归前先起服务再跑两个脚本）
 3. ~~LLM 真实 Provider~~ ✅（2026-11-30，DeepSeek 定案：`DeepSeekLlmClient` OpenAI 兼容协议 + json_object 输出；`@ConditionalOnProperty` 按 yml `interview.llm.provider` 切 fake/deepseek；doGenerate 新增 BR3 归一化：perQuestion 强制覆盖全部题目，未作答/缺失行 score=null 绝不造分；回归 39/39 + UI 冒烟过）
 4. 小优化待办：~~favicon 404~~（已修，public/favicon.svg）；~~PathVariable 类型不匹配 500 → 400 handler~~（已修，见「四、已知语义要点」待办说明）
 5. ~~RAG 知识库引用~~ ✅（2026-12-02，报告引用池 + 追问检索 + 池外编号硬过滤；实测 kbRefs 全部落在岗位池内）
