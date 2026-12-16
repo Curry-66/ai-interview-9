@@ -79,25 +79,25 @@ const fmt = (t) => (t || '').slice(0, 16).replace('T', ' ')
 <style scoped>
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 12px; }
 .rcard {
-  background: #fff; border: 1px solid #E6E3D8; border-radius: 12px;
+  background: #fff; border: 1px solid var(--scoot-line-card); border-radius: 12px;
   padding: 16px; display: flex; flex-direction: column; gap: 8px;
   transition: border-color 0.15s, transform 0.15s;
 }
 .rcard:hover { border-color: #cfcbc0; transform: translateY(-2px); }
 .rcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rcard-pos { font-size: 14px; font-weight: 600; color: #1C1C1B; }
-.rcard-status { font-size: 11px; color: #6b6b66; white-space: nowrap; }
-.rcard-status.st-COMPLETED { color: #2e7d32; }
-.rcard-status.st-PENDING_REPORT { color: #8a6d1a; }
-.rcard-status.st-IN_PROGRESS { color: #1C1C1B; }
-.rcard-time { font-size: 12px; color: #8a8a84; font-variant-numeric: tabular-nums; }
+.rcard-pos { font-size: 14px; font-weight: 600; color: var(--scoot-black); }
+.rcard-status { font-size: 11px; color: var(--scoot-ink-body); white-space: nowrap; }
+.rcard-status.st-COMPLETED { color: var(--scoot-ok-text); }
+.rcard-status.st-PENDING_REPORT { color: var(--scoot-warn-text); }
+.rcard-status.st-IN_PROGRESS { color: var(--scoot-black); }
+.rcard-time { font-size: 12px; color: var(--scoot-ink-muted); font-variant-numeric: tabular-nums; }
 .rcard-bottom {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
   margin-top: 4px; padding-top: 12px; border-top: 1px solid #F0EEE7;
 }
-.rcard-score { font-size: 22px; font-weight: 600; color: #1C1C1B; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.rcard-score { font-size: 22px; font-weight: 600; color: var(--scoot-black); font-variant-numeric: tabular-nums; line-height: 1.1; }
 .rcard-score.muted { font-size: 13px; font-weight: 400; color: #a5a49d; }
-.rcard-score .of { font-size: 12px; font-weight: 400; color: #8a8a84; }
+.rcard-score .of { font-size: 12px; font-weight: 400; color: var(--scoot-ink-muted); }
 /* 右栏里的岗位名是长文本，用常规字号而不是 26px 大数字 */
-.rail-name { font-size: 15px; font-weight: 600; color: #1C1C1B; line-height: 1.35; margin-top: 4px; }
+.rail-name { font-size: 15px; font-weight: 600; color: var(--scoot-black); line-height: 1.35; margin-top: 4px; }
 </style>

@@ -190,9 +190,9 @@ async function clearAll() {
 </script>
 
 <style scoped>
-.dim { color: #8a8a84; font-size: 12px; }
+.dim { color: var(--scoot-ink-muted); font-size: 12px; }
 .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
-.count-note { font-size: 12px; color: #8a8a84; }
+.count-note { font-size: 12px; color: var(--scoot-ink-muted); }
 .ops {
   display: grid;
   grid-template-columns: 88px 58px 80px 58px;

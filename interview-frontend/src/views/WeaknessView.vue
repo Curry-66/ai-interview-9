@@ -128,35 +128,35 @@ const fmt = (t) => (t || '').slice(0, 16).replace('T', ' ')
 .dim-row + .dim-row { border-top: 1px solid #E9E6DA; }
 .dim-name { width: 76px; flex: none; font-size: 13px; font-weight: 600; }
 .dim-track { flex: 1; height: 10px; background: #E9E6DA; border-radius: 5px; overflow: hidden; }
-.dim-bar { height: 100%; background: #1C1C1B; border-radius: 5px; }
+.dim-bar { height: 100%; background: var(--scoot-black); border-radius: 5px; }
 .dim-worst { background: #c9a900; }
 .dim-avg { width: 36px; flex: none; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-.dim-count { width: 40px; flex: none; font-size: 12px; color: #8a8a84; text-align: right; }
+.dim-count { width: 40px; flex: none; font-size: 12px; color: var(--scoot-ink-muted); text-align: right; }
 
 /* 错题条目 */
 .q-item { display: flex; gap: 14px; padding: 14px 0; align-items: flex-start; }
 .q-item + .q-item { border-top: 1px solid #E9E6DA; }
 .q-score {
   flex: none; width: 34px; height: 34px; border-radius: 8px;
-  background: #FFE900; color: #1C1C1B;
+  background: var(--scoot-yellow); color: var(--scoot-black);
   display: flex; align-items: center; justify-content: center;
   font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.q-score-low { background: #1C1C1B; color: #FFE900; }
+.q-score-low { background: var(--scoot-black); color: var(--scoot-yellow); }
 .q-main { flex: 1; min-width: 0; }
 .q-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .q-tag {
   font-size: 11px; font-weight: 600; padding: 1px 8px;
-  border: 1px solid #c9c9c3; border-radius: 999px; color: #4a4a45;
+  border: 1px solid var(--scoot-line-mid); border-radius: 999px; color: var(--scoot-ink-strong);
 }
-.diff-easy { border-color: #b5d6b0; color: #2e7d32; }
-.diff-medium { border-color: #e3cf96; color: #8a6d1a; }
+.diff-easy { border-color: #b5d6b0; color: var(--scoot-ok-text); }
+.diff-medium { border-color: #e3cf96; color: var(--scoot-warn-text); }
 .diff-hard { border-color: #e0b4ae; color: #b04a3a; }
-.q-pos { font-size: 12px; color: #8a8a84; }
-.q-stem { font-size: 13.5px; line-height: 1.55; color: #1C1C1B; }
+.q-pos { font-size: 12px; color: var(--scoot-ink-muted); }
+.q-stem { font-size: 13.5px; line-height: 1.55; color: var(--scoot-black); }
 .q-comment {
-  margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: #6b6b66;
-  padding-left: 10px; border-left: 3px solid #FFE900;
+  margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: var(--scoot-ink-body);
+  padding-left: 10px; border-left: 3px solid var(--scoot-yellow);
 }
 .q-action { flex: none; }
 

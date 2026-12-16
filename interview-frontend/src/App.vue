@@ -261,7 +261,7 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
 
 /* ---------- 侧边栏 ---------- */
 /* 四档暖中性色阶，从左到右逐级提亮：
-   外壳 #F1EFE8 → 侧栏 #E4E1D4 → 主区 #F8F7F3 → 卡片纯白。
+   外壳 #F1EFE8 → 侧栏 var(--scoot-surface-rail) → 主区 var(--scoot-surface-canvas) → 卡片纯白。
    侧栏比主区深一档（不是同色块的微差），跟外壳也不是同一档，
    靠明度差自然分开，不画边框。 */
 /* padding-top 38px：让 logo 徽标中心与右侧页头标题文字中心落在同一水平线上
@@ -270,7 +270,7 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
   width: 220px; flex-shrink: 0;
   display: flex; flex-direction: column;
   padding: 38px 0 20px;
-  background: #E4E1D4;
+  background: var(--scoot-surface-rail);
 }
 /* 品牌区：独立成块，通栏发丝线把 logo 与下方选项卡切开 */
 .brand {
@@ -279,29 +279,29 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
   margin-bottom: 22px;
 }
 /* logo 与下方选项卡的分隔：2px + 压深。
-   原来 1px #D2CEBE 在侧栏底 #E4E1D4 上对比只有 1.2:1，几乎看不见。
-   现在 #B4AF9B 对比 1.76:1，配合 2px 厚度才真的切得开 */
+   原来 1px #D2CEBE 在侧栏底 var(--scoot-surface-rail) 上对比只有 1.2:1，几乎看不见。
+   现在 var(--scoot-line-strong) 对比 1.76:1，配合 2px 厚度才真的切得开 */
 .brand::after {
   content: '';
   position: absolute; left: 0; right: 0; bottom: 0;
-  height: 2px; background: #B4AF9B;
+  height: 2px; background: var(--scoot-line-strong);
 }
 .brand-mark {
   width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
-  background: #FFE900; color: #1C1C1B;
-  border: 2px solid #1C1C1B;
+  background: var(--scoot-yellow); color: var(--scoot-black);
+  border: 2px solid var(--scoot-black);
   font-size: 16px; font-weight: 900;
   display: flex; align-items: center; justify-content: center;
 }
 /* 方块只放单字母（16px 下四字母不可辨），词标另置 */
-.brand-text { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; color: #1C1C1B; line-height: 1.25; }
-.brand-text small { display: block; font-size: 11px; font-weight: 400; letter-spacing: 0.02em; color: #55554F; }
+.brand-text { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; color: var(--scoot-black); line-height: 1.25; }
+.brand-text small { display: block; font-size: 11px; font-weight: 400; letter-spacing: 0.02em; color: var(--scoot-ink-nav); }
 /* 导航分区标签：离自己下面的项更近，离上方品牌区更远 */
 .nav { display: flex; flex-direction: column; gap: 8px; }
 /* 未选中项：文字与图标同色，都提深一档。
-   #55554F 在侧栏底 #E4E1D4 上虽然有 5.7:1，但两者都是低饱和暖灰，
+   var(--scoot-ink-nav) 在侧栏底 var(--scoot-surface-rail) 上虽然有 5.7:1，但两者都是低饱和暖灰，
    色相贴太近 → 看起来"糊"。压到 #2E2E2A（对比 ~11:1）后一眼可辨，
-   且仍与选中态的纯黑 #1C1C1B 留一级差，选中黄块不失去重量 */
+   且仍与选中态的纯黑 var(--scoot-black) 留一级差，选中黄块不失去重量 */
 .nav-item {
   display: flex; align-items: center; gap: 10px;
   margin: 0 14px; padding: 10px 14px;
@@ -313,34 +313,34 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
    el-icon 的 size 是内联样式，窄屏要缩回去只能靠 CSS 变量覆盖 */
 .nav-item .el-icon { color: #2E2E2A; }
 .nav-item .nav-ic { font-size: 18px !important; }
-.nav-item:hover { background: #EFEDE3; color: #1C1C1B; }
-.nav-item:hover .el-icon { color: #1C1C1B; }
+.nav-item:hover { background: var(--scoot-surface-hover); color: var(--scoot-black); }
+.nav-item:hover .el-icon { color: var(--scoot-black); }
 .nav-item.router-link-active {
-  background: #FFE900; color: #1C1C1B; font-weight: 600;
+  background: var(--scoot-yellow); color: var(--scoot-black); font-weight: 600;
   /* 左侧黑条标出「当前位置」——黄块之外再加一层结构定位 */
-  box-shadow: inset 3px 0 0 #1C1C1B;
+  box-shadow: inset 3px 0 0 var(--scoot-black);
 }
-.nav-item.router-link-active .el-icon { color: #1C1C1B; }
+.nav-item.router-link-active .el-icon { color: var(--scoot-black); }
 /* 回放详情页 /review/:id 是独立路由，router-link-active 不认子路径，手动补激活态 */
 .nav-item.is-sub-active {
-  background: #FFE900; color: #1C1C1B; font-weight: 600;
-  box-shadow: inset 3px 0 0 #1C1C1B;
+  background: var(--scoot-yellow); color: var(--scoot-black); font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--scoot-black);
 }
-.nav-item.is-sub-active .el-icon { color: #1C1C1B; }
+.nav-item.is-sub-active .el-icon { color: var(--scoot-black); }
 .tip-card {
   margin: 14px 14px 12px;
   padding: 12px 14px 10px;
-  background: #1C1C1B; border-radius: 10px;
+  background: var(--scoot-black); border-radius: 10px;
   display: flex; flex-direction: column; gap: 8px;
 }
 .tip-head { display: flex; align-items: center; justify-content: space-between; }
 .tip-badge {
-  font-size: 11px; font-weight: 600; color: #1C1C1B;
-  background: #FFE900; padding: 1px 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; color: var(--scoot-black);
+  background: var(--scoot-yellow); padding: 1px 7px; border-radius: 999px;
 }
 .tip-close {
   border: none; background: none; cursor: pointer;
-  color: #8a8a84; padding: 2px; border-radius: 4px;
+  color: var(--scoot-ink-muted); padding: 2px; border-radius: 4px;
   display: flex; align-items: center;
   transition: color 0.15s, background 0.15s;
 }
@@ -356,19 +356,19 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
 .tip-foot { display: flex; align-items: center; justify-content: space-between; }
 .tip-arrow {
   border: none; background: none; cursor: pointer;
-  color: #8a8a84; font-size: 16px; line-height: 1;
+  color: var(--scoot-ink-muted); font-size: 16px; line-height: 1;
   padding: 0 4px; border-radius: 4px;
   transition: color 0.15s;
 }
-.tip-arrow:hover { color: #FFE900; }
+.tip-arrow:hover { color: var(--scoot-yellow); }
 .tip-dots { display: flex; gap: 5px; }
 .dot {
   width: 5px; height: 5px; border-radius: 50%;
   border: none; padding: 0; cursor: pointer;
-  background: #55554f;
+  background: var(--scoot-ink-nav);
   transition: background 0.2s, width 0.2s;
 }
-.dot.on { background: #FFE900; width: 12px; border-radius: 999px; }
+.dot.on { background: var(--scoot-yellow); width: 12px; border-radius: 999px; }
 
 /* 贴士切换动效：左进（前进） / 右进（后退） */
 .tip-left-enter-active, .tip-left-leave-active,
@@ -387,9 +387,9 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
 .sidebar-bottom { margin-top: auto; }
 .sidebar-foot {
   margin-top: 0; padding: 16px 14px 0;
-  /* 用户区分隔线：与 logo 分隔线同规格（2px + #B4AF9B）。
+  /* 用户区分隔线：与 logo 分隔线同规格（2px + var(--scoot-line-strong)）。
      原来 1px #D8D4C4 对比只有 1.13:1，比 logo 那条还淡 */
-  border-top: 2px solid #B4AF9B;
+  border-top: 2px solid var(--scoot-line-strong);
   display: flex; align-items: center; gap: 6px;
 }
 .who-btn {
@@ -400,31 +400,31 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
   cursor: pointer; text-align: left;
   transition: background 0.15s, color 0.15s;
 }
-.who-btn:hover { background: #EFEDE3; }
+.who-btn:hover { background: var(--scoot-surface-hover); }
 .who-btn:hover .who-edit { opacity: 1; transform: none; }
-.who-btn:focus-visible { outline: 2px solid #1C1C1B; outline-offset: 1px; }
+.who-btn:focus-visible { outline: 2px solid var(--scoot-black); outline-offset: 1px; }
 .who-edit {
   color: #9a9a94; flex-shrink: 0;
   opacity: 0; transform: translateX(-3px);
   transition: opacity 0.15s, transform 0.15s, color 0.15s;
 }
-.who-btn:hover .who-edit { color: #1C1C1B; }
+.who-btn:hover .who-edit { color: var(--scoot-black); }
 .avatar {
   width: 30px; height: 30px; border-radius: 50%;
-  background: #FFE900; color: #1C1C1B;
+  background: var(--scoot-yellow); color: var(--scoot-black);
   font-size: 13px; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.who { font-size: 13px; color: #1C1C1B; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who { font-size: 13px; color: var(--scoot-black); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .logout-btn { color: #b0b0aa; --el-button-hover-text-color: #1C1C1B; }
-.logout-btn:hover { color: #1C1C1B; }
+.logout-btn:hover { color: var(--scoot-black); }
 .danger-item { color: #d03050; }
 
 /* ---------- 主区 ---------- */
 /* 主区是浅暖白画布：比侧栏亮一档，白色卡片浮在上面，层次靠明度差而不是线。
    padding-top 24px：比侧栏 logo 更靠上一点，让两侧的标题块中心对齐 */
-.main { padding: 24px 32px; background: #F8F7F3; overflow-y: auto; }
+.main { padding: 24px 32px; background: var(--scoot-surface-canvas); overflow-y: auto; }
 .page { max-width: 960px; margin: 0 auto; }
 
 /* 页面切换：新页淡入+上移，旧页瞬间让位——只做一次入场，180ms 不拖泥带水 */

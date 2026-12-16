@@ -12,13 +12,13 @@
         <el-card v-for="(line, idx) in lines" :key="line.positionId" class="mb chart-card">
           <h3>{{ line.positionName }}</h3>
           <svg :data-idx="idx" :viewBox="`0 0 ${wOf(idx)} ${h}`" class="chart">
-            <line x1="30" :y1="h - 24" :x2="wOf(idx) - 10" :y2="h - 24" stroke="#D6D2C4" />
-            <line x1="30" y1="10" x2="30" :y2="h - 24" stroke="#D6D2C4" />
-            <text v-for="g in 5" :key="g" x="8" :y="yOf(g)" font-size="10" fill="#8a8a84">{{ g }}</text>
-            <polyline class="chart-line" pathLength="1" :points="pointsOf(idx, line.points)" fill="none" stroke="#1C1C1B" stroke-width="2" />
-            <circle class="chart-dot" v-for="(p, i) in line.points" :key="i" :cx="xOf(idx, i, line.points.length)" :cy="yOf(p.totalScore)" r="4" fill="#FFE900" stroke="#1C1C1B" stroke-width="1.5" />
+            <line x1="30" :y1="h - 24" :x2="wOf(idx) - 10" :y2="h - 24" stroke="var(--scoot-line-soft)" />
+            <line x1="30" y1="10" x2="30" :y2="h - 24" stroke="var(--scoot-line-soft)" />
+            <text v-for="g in 5" :key="g" x="8" :y="yOf(g)" font-size="10" fill="var(--scoot-ink-muted)">{{ g }}</text>
+            <polyline class="chart-line" pathLength="1" :points="pointsOf(idx, line.points)" fill="none" stroke="var(--scoot-black)" stroke-width="2" />
+            <circle class="chart-dot" v-for="(p, i) in line.points" :key="i" :cx="xOf(idx, i, line.points.length)" :cy="yOf(p.totalScore)" r="4" fill="var(--scoot-yellow)" stroke="var(--scoot-black)" stroke-width="1.5" />
             <text class="chart-dot" v-for="(p, i) in line.points" :key="'t' + i" :cx="xOf(idx, i, line.points.length)" :y="yOf(p.totalScore) - 8"
-                  font-size="10" text-anchor="middle" fill="#4a4a45">{{ p.totalScore }}</text>
+                  font-size="10" text-anchor="middle" fill="var(--scoot-ink-strong)">{{ p.totalScore }}</text>
           </svg>
           <el-table :data="line.points" size="small">
             <el-table-column label="完成时间" width="160">
@@ -133,6 +133,6 @@ const weakest = computed(() => {
 @keyframes draw-line { to { stroke-dashoffset: 0; } }
 @keyframes dot-in { to { opacity: 1; } }
 .chart-card h3 { margin: 0 0 8px; }
-.rail-up { color: #2e7d32; }
+.rail-up { color: var(--scoot-ok-text); }
 .rail-down { color: #c0392b; }
 </style>

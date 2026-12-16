@@ -172,7 +172,7 @@ async function start(p) {
 <style scoped>
 /* 搜索与计数 */
 .search { max-width: 460px; }
-.count-note { margin: 10px 2px 0; font-size: 12px; color: #8a8a84; font-variant-numeric: tabular-nums; }
+.count-note { margin: 10px 2px 0; font-size: 12px; color: var(--scoot-ink-muted); font-variant-numeric: tabular-nums; }
 .mb { margin-bottom: 16px; }
 
 /* 横向岗位卡：一行一岗，信息左、动作右；7+ 岗位时扫读效率远高于等宽网格 */
@@ -181,7 +181,7 @@ async function start(p) {
 .pos-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 18px rgba(28, 28, 27, 0.10);
-  border-top-color: #FFE900;
+  border-top-color: var(--scoot-yellow);
 }
 .pos-row { display: flex; align-items: center; gap: 20px; }
 .pos-info { flex: 1; min-width: 0; }
@@ -198,7 +198,7 @@ async function start(p) {
   border-top-color: transparent;
   cursor: default;
 }
-.card-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: #6b6b66; }
+.card-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--scoot-ink-body); }
 
 /* 窄屏横向卡改纵向堆叠，动作区换到信息下方 */
 @media (max-width: 640px) {

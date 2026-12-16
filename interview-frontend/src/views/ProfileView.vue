@@ -200,7 +200,7 @@ async function savePassword() {
 </script>
 
 <style scoped>
-.lede { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: #6b6b66; }
+.lede { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--scoot-ink-body); }
 
 .grid {
   display: grid;
@@ -212,14 +212,14 @@ async function savePassword() {
 /* ---------- 身份卡：黑底 + 黄色字母，全页唯一的重音 ---------- */
 .id-card {
   padding: 24px 22px 20px;
-  background: #1C1C1B;
+  background: var(--scoot-black);
   border-radius: 14px;
   color: #fff;
 }
 .id-mark {
   width: 68px; height: 68px;
   display: flex; align-items: center; justify-content: center;
-  background: #FFE900; color: #1C1C1B;
+  background: var(--scoot-yellow); color: var(--scoot-black);
   border-radius: 18px;
   font-size: 30px; font-weight: 900; line-height: 1;
   letter-spacing: -0.02em;
@@ -233,20 +233,20 @@ async function savePassword() {
 .id-mail {
   margin: 0;
   font-size: 12px; line-height: 1.5;
-  color: #a5a59e;
+  color: var(--scoot-ink-faint);
   overflow-wrap: anywhere;
 }
 .id-meta {
   margin: 20px 0 0; padding-top: 16px;
-  border-top: 1px solid #33332f;
+  border-top: 1px solid var(--scoot-track);
   display: flex; flex-direction: column; gap: 11px;
 }
 .meta-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.meta-row dt { font-size: 12px; color: #8a8a84; flex-shrink: 0; }
+.meta-row dt { font-size: 12px; color: var(--scoot-ink-muted); flex-shrink: 0; }
 .meta-row dd { margin: 0; font-size: 12px; color: #e8e8e2; text-align: right; font-variant-numeric: tabular-nums; }
 .role-chip {
   display: inline-block; padding: 1px 8px; border-radius: 999px;
-  background: #FFE900; color: #1C1C1B;
+  background: var(--scoot-yellow); color: var(--scoot-black);
   font-size: 11px; font-weight: 600;
 }
 
@@ -258,22 +258,22 @@ async function savePassword() {
   border: 1px solid #ececeb;
   border-radius: 12px;
 }
-.card-title { margin: 0 0 5px; font-size: 15px; font-weight: 600; color: #1C1C1B; }
-.card-hint { margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: #6b6b66; }
+.card-title { margin: 0 0 5px; font-size: 15px; font-weight: 600; color: var(--scoot-black); }
+.card-hint { margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: var(--scoot-ink-body); }
 
 .field { max-width: 420px; }
 
 .card-foot { margin-top: 16px; display: flex; align-items: center; gap: 12px; }
-.saved-tick { font-size: 13px; color: #4a4a45; }
+.saved-tick { font-size: 13px; color: var(--scoot-ink-strong); }
 
 .field-err {
   margin: 12px 0 0; padding: 8px 11px;
-  font-size: 13px; line-height: 1.55; color: #1C1C1B;
-  background: #EFEDE3; border-left: 3px solid #1C1C1B; border-radius: 4px;
+  font-size: 13px; line-height: 1.55; color: var(--scoot-black);
+  background: var(--scoot-surface-hover); border-left: 3px solid var(--scoot-black); border-radius: 4px;
 }
 
 :deep(.el-form-item) { margin-bottom: 16px; max-width: 420px; }
-:deep(.el-form-item__label) { font-size: 13px; color: #4a4a45; padding-bottom: 6px; }
+:deep(.el-form-item__label) { font-size: 13px; color: var(--scoot-ink-strong); padding-bottom: 6px; }
 
 @media (max-width: 900px) {
   .grid { grid-template-columns: 1fr; }
