@@ -75,12 +75,14 @@
       <p v-else class="dim feed-empty">本场没有明显短板。</p>
 
       <h4><span class="marker-title">提升建议与练习计划</span></h4>
-      <ul>
-        <li v-for="(p, i) in r.payload?.plan || []" :key="i">
-          <b>{{ p.topic }}</b><span v-if="p.kbRef" class="kb-ref">（{{ p.kbRef }}）</span> — {{ p.suggestion }}
+      <!-- 与「亮点与不足」同一套逐条格式：13px 行高、图标前缀；仅主题名加粗 -->
+      <ul class="feed feed-plan" v-if="(r.payload?.plan || []).length">
+        <li v-for="(p, i) in r.payload.plan" :key="'p' + i">
+          <el-icon class="feed-ic"><Reading /></el-icon>
+          <span><b>{{ p.topic }}</b><span v-if="p.kbRef" class="kb-ref">（{{ p.kbRef }}）</span> — {{ p.suggestion }}</span>
         </li>
-        <li v-if="!(r.payload?.plan || []).length" class="dim">本次报告未生成练习计划</li>
       </ul>
+      <p v-else class="dim feed-empty">本次报告未生成练习计划</p>
     </el-card>
 
     <el-card v-else-if="r && r.status === 'FAILED'">
@@ -104,7 +106,7 @@
 import { computed, onMounted, ref, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { CircleCheck, Warning } from '@element-plus/icons-vue'
+import { CircleCheck, Warning, Reading } from '@element-plus/icons-vue'
 import * as echarts from 'echarts/core'
 import { RadarChart } from 'echarts/charts'
 import { CanvasRenderer } from 'echarts/renderers'
@@ -290,6 +292,9 @@ function again() {
 .feed-down .feed-ic { color: #b88230; }
 .feed-down { margin-top: 12px; }
 .feed-empty { margin: 8px 0 0; font-size: 13px; color: var(--scoot-ink-body); }
+/* 建议条目复用同一套逐条格式，图标取中性灰，避免与语义色混淆 */
+.feed-plan .feed-ic { color: #5f5f59; }
+.feed-plan b { font-weight: 600; color: var(--scoot-black); }
 .expr-note {
   margin: 0; padding: 12px;
   font-size: 13px; line-height: 1.65; color: var(--scoot-ink-strong);
