@@ -28,12 +28,17 @@ com.interview
 ├── llm/        LlmClient 接口 + FakeLlmClient（provider=fake 默认）/ DeepSeekLlmClient（provider=deepseek，OpenAI 兼容，json_object 输出）
 │               ReportRequest.knowledge = 岗位知识库引用池（RAG）：报告 kbRefs/plan.kbRef 只能从这里选，
 │               SessionService.sanitizeKbRefs 硬过滤池外编号；追问 retrieveKb 按字符二元组重合度取 top-2 语料
-├── entity/     8 表实体（与 docs/数据库设计.md 逐字段对应）
-└── mapper/     8 个 BaseMapper
+├── plan/       第二条业务流程：练习计划生成 / 每日打卡 / 统计（V7）
+├── audit/      审计日志旁路写入 + 只读查询
+├── entity/     12 表实体（与 docs/数据库设计.md 逐字段对应）
+└── mapper/     12 个 BaseMapper
 ```
 
 - 统一错误体 `{code, message, details[]}`；业务失败一律抛 `BizException`（自带 HTTP 状态与错误码），错误码语义以 `openapi.yaml` 各 responses 为准
 - 当前登录人从 `LoginContext.get()` 取，**任何 Controller/Service 不得读取请求体中的 userId/role**
+- 多表写操作（会话创建/定稿/报告/删除、计划生成与打卡、管理端 CRUD）统一 `@Transactional`；审计用 `@Autowired(required=false)` 旁路注入，写失败不回滚业务
+- 只读缓存：`positions` / `knowledgeItems` 走 Caffeine（60s）；管理端任何题目/知识/岗位写操作都要 `@CacheEvict`，否则岗位列表里的 questionCount/kbCount 会读旧值（2026-12-21 已踩坑并修复）
+- 列表接口兼容：不传 `page/size` 返回数组，传了返回 `{records,total,page,size}`；单测直接构造 Service 时不走 AOP/缓存代理
 
 ## 三、七条领域红线（违反即返工）
 
@@ -63,3 +68,4 @@ com.interview
 4. 小优化待办：~~favicon 404~~（已修，public/favicon.svg）；~~PathVariable 类型不匹配 500 → 400 handler~~（已修，见「四、已知语义要点」待办说明）
 5. ~~RAG 知识库引用~~ ✅（2026-12-02，报告引用池 + 追问检索 + 池外编号硬过滤；实测 kbRefs 全部落在岗位池内）
    注意：`evaluateAnswer` 目前无调用方（评分只走报告路径）；岗位知识库若超过约 50 条需升级为向量/BM25 top-k 检索
+6. ~~第二条业务流程与后端工程增强~~ ✅（2026-12-21，V7 三表 + 审计表；6 个计划接口 + 报告导出；事务/分页/缓存；单元 64 + API 99 + 页面 53 全绿）
