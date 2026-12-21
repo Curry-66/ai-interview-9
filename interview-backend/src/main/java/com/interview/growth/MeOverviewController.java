@@ -120,6 +120,7 @@ public class MeOverviewController {
                 QuestionItem item = findItem(r.getSessionId(), qIdx);
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("sessionId", r.getSessionId());
+                row.put("positionId", s.getPositionId());
                 row.put("positionName", s.getPositionName());
                 row.put("startedAt", s.getStartedAt() == null ? null : s.getStartedAt().toString());
                 row.put("questionIndex", qIdx);

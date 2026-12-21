@@ -87,12 +87,25 @@
 
 ---
 
+## Sprint 6：流程扩展与测试补齐（2026-12-21）
+
+| 项 | 内容 |
+|---|---|
+| 日期 | 2026-12-21 |
+| 目标 | 登录页渐变左移；四页面删右栏铺满；成长页表格铺满且操作靠右；补齐测试；新增开场模式与专项加练 |
+| 分工 | 产品：用户选流程方向（专项加练 + 开场选模式）；后端：模式组卷/专项分类/V6 迁移/弱题带岗位 id；前端：模式弹层/错题专项按钮/历史模式标签；测试：53 单元 + 82 API + 41 页面巡检 + UI 5 步 + 双样本 23 + 拖拽 |
+| 依赖 | 用户 5 条诉求与选项确认；V1–V5 已应用（新增 V6 不改旧迁移） |
+| 验收结果 | `mvn test` 53/53；`smoke-api` 82/82；`smoke-pages` 41/41；`smoke-ui` dev 与单 jar 均通过；`consistency-check` 23/23；`tips-swipe` 通过 |
+
+---
+
 ## 复核路径
 
 ```bash
 git log --date=short --format='%h %ad %s' --no-merges
-node smoke/smoke-api.mjs            # 49 断言
+node smoke/smoke-api.mjs            # 82 断言
 node smoke/smoke-ui.mjs             # 5 步 UI（dev 5174）
+node smoke/smoke-pages.mjs          # 41 断言页面布局巡检
 UI_BASE=http://127.0.0.1:8081 node smoke/smoke-ui.mjs  # 5 步 UI（单 jar）
 node smoke/consistency-check.mjs    # 23 断言，真实 DeepSeek 双样本
 node smoke/tips-swipe.mjs           # 小贴士拖拽/点击/右滑

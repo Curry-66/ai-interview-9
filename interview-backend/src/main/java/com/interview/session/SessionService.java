@@ -74,8 +74,28 @@ public class SessionService {
 
     /** @param created 输出参数：false = D4 防双击幂等命中（HTTP 200），true = 新建（201） */
     public SessionDto.SessionView create(Long userId, Long positionId, boolean[] created) {
+        SessionDto.CreateReq req = new SessionDto.CreateReq();
+        req.setPositionId(positionId);
+        return create(userId, req, created);
+    }
+
+    /**
+     * 发起会话（S03 + 2026-12-21 模式扩展）：
+     * STANDARD 标准 5 题（四类各≥1）/ QUICK 快速 3 题 / STRESS 压力面（难题优先，按难度降序取 5 题）/
+     * SPECIAL 专项加练（只取 focusCategory 分类题，可不足 5 题；至少 1 题）。
+     */
+    public SessionDto.SessionView create(Long userId, SessionDto.CreateReq req, boolean[] created) {
         if (!llmClient.isAvailable()) {
             throw BizException.aiUnavailable("AI 服务暂不可用，暂无法发起新面试");
+        }
+        Long positionId = req.getPositionId();
+        String mode = normalizeMode(req.getMode());
+        String focusCategory = null;
+        if (InterviewSession.MODE_SPECIAL.equals(mode)) {
+            focusCategory = req.getFocusCategory();
+            if (focusCategory == null || !CATEGORIES.contains(focusCategory)) {
+                throw BizException.badRequest("PARAM_INVALID", "专项加练需指定题型分类（TECH/PROJECT/SCENARIO/BEHAVIOR）");
+            }
         }
         Position p = positionMapper.selectById(positionId);
         if (p == null || !Boolean.TRUE.equals(p.getEnabled())) {
@@ -83,13 +103,16 @@ public class SessionService {
         }
         LocalDateTime now = LocalDateTime.now();
 
-        // D4：同用户同岗位时间窗去重——返回已创建的会话
-        InterviewSession dedup = sessionMapper.selectOne(new LambdaQueryWrapper<InterviewSession>()
+        // D4：同用户同岗位 + 同模式（专项还要同分类）时间窗去重——返回已创建的会话
+        LambdaQueryWrapper<InterviewSession> dedupW = new LambdaQueryWrapper<InterviewSession>()
                 .eq(InterviewSession::getUserId, userId)
                 .eq(InterviewSession::getPositionId, positionId)
+                .eq(InterviewSession::getMode, mode)
                 .gt(InterviewSession::getStartedAt, now.minusSeconds(props.getSession().getDedupWindowSeconds()))
                 .orderByDesc(InterviewSession::getId)
-                .last("LIMIT 1"));
+                .last("LIMIT 1");
+        if (focusCategory != null) dedupW.eq(InterviewSession::getFocusCategory, focusCategory);
+        InterviewSession dedup = sessionMapper.selectOne(dedupW);
         if (dedup != null) {
             created[0] = false;
             return detailOf(dedup.getId());
@@ -115,16 +138,31 @@ public class SessionService {
                     "已有进行中的同岗位会话（24 小时内），请先在历史列表恢复或放弃");
         }
 
-        List<Question> picked = pickQuestions(positionId, props.getSession().getQuestionCount());
-        if (picked.size() < props.getSession().getQuestionCount()) {
-            throw BizException.badRequest("该岗位题库题目不足 "
-                    + props.getSession().getQuestionCount() + " 道，请联系管理员补充");
+        int count = InterviewSession.MODE_QUICK.equals(mode) ? 3 : props.getSession().getQuestionCount();
+        List<Question> picked;
+        if (InterviewSession.MODE_SPECIAL.equals(mode)) {
+            picked = pickByCategory(positionId, focusCategory, count);
+            if (picked.isEmpty()) {
+                throw BizException.badRequest("该专项分类暂无可用题目，请换一类或联系管理员补充题库");
+            }
+        } else if (InterviewSession.MODE_STRESS.equals(mode)) {
+            picked = pickStress(positionId, count);
+            if (picked.size() < count) {
+                throw BizException.badRequest("该岗位题库题目不足 " + count + " 道，请联系管理员补充");
+            }
+        } else {
+            picked = pickQuestions(positionId, count);
+            if (picked.size() < count) {
+                throw BizException.badRequest("该岗位题库题目不足 " + count + " 道，请联系管理员补充");
+            }
         }
 
         InterviewSession s = new InterviewSession();
         s.setUserId(userId);
         s.setPositionId(positionId);
         s.setPositionName(p.getName());
+        s.setMode(mode);
+        s.setFocusCategory(focusCategory);
         s.setStatus(InterviewSession.STATUS_IN_PROGRESS);
         s.setVersion(1);
         s.setStartedAt(now);
@@ -159,7 +197,17 @@ public class SessionService {
         return detailOf(s.getId());
     }
 
-    /** BR2：四类题型各 ≥1，其余随机补足，共 questionCount 道 */
+    private static String normalizeMode(String raw) {
+        if (raw == null || raw.isBlank()) return InterviewSession.MODE_STANDARD;
+        String m = raw.trim().toUpperCase();
+        if (!List.of(InterviewSession.MODE_STANDARD, InterviewSession.MODE_QUICK,
+                InterviewSession.MODE_STRESS, InterviewSession.MODE_SPECIAL).contains(m)) {
+            throw BizException.badRequest("PARAM_INVALID", "mode 必须是 STANDARD/QUICK/STRESS/SPECIAL");
+        }
+        return m;
+    }
+
+    /** BR2：四类题型各 ≥1，其余随机补足，共 count 道（QUICK 取 3 道时按分类顺序截断前 3 类） */
     private List<Question> pickQuestions(Long positionId, int count) {
         List<Question> all = questionMapper.selectList(new LambdaQueryWrapper<Question>()
                 .eq(Question::getPositionId, positionId)
@@ -169,6 +217,7 @@ public class SessionService {
                 .collect(Collectors.groupingBy(Question::getCategory));
         List<Question> picked = new ArrayList<>();
         for (String cat : CATEGORIES) {
+            if (picked.size() >= count) break;
             List<Question> pool = byCat.getOrDefault(cat, List.of());
             if (!pool.isEmpty()) {
                 picked.add(pool.get(new Random().nextInt(pool.size())));
@@ -179,6 +228,30 @@ public class SessionService {
             if (picked.stream().noneMatch(x -> x.getId().equals(q.getId()))) picked.add(q);
         }
         return picked;
+    }
+
+    /** 压力面：难题优先（HARD → MEDIUM → EASY），同难度按 id 稳定选取 */
+    private List<Question> pickStress(Long positionId, int count) {
+        List<Question> all = questionMapper.selectList(new LambdaQueryWrapper<Question>()
+                .eq(Question::getPositionId, positionId)
+                .eq(Question::getDeleted, 0L));
+        if (all.size() < count) return List.of();
+        Map<String, Integer> rank = Map.of("HARD", 0, "MEDIUM", 1, "EASY", 2);
+        return all.stream()
+                .sorted(Comparator.comparingInt((Question q) -> rank.getOrDefault(q.getDifficulty(), 9))
+                        .thenComparing(Question::getId))
+                .limit(count)
+                .toList();
+    }
+
+    /** 专项加练：只取指定分类题，取满 count 或分类题用尽为止（可不足 5 题） */
+    private List<Question> pickByCategory(Long positionId, String category, int count) {
+        List<Question> pool = questionMapper.selectList(new LambdaQueryWrapper<Question>()
+                .eq(Question::getPositionId, positionId)
+                .eq(Question::getCategory, category)
+                .eq(Question::getDeleted, 0L)
+                .orderByAsc(Question::getId));
+        return pool.stream().limit(count).toList();
     }
 
     // ==================== 提交答案（S04/S05，D1/D2/D5） ====================
@@ -693,6 +766,8 @@ public class SessionService {
             v.setId(s.getId());
             v.setPositionId(s.getPositionId());
             v.setPositionName(s.getPositionName());
+            v.setMode(s.getMode());
+            v.setFocusCategory(s.getFocusCategory());
             v.setStatus(s.getStatus());
             v.setStartedAt(s.getStartedAt());
             v.setLastActiveAt(s.getLastActiveAt());
@@ -917,6 +992,8 @@ public class SessionService {
         v.setId(s.getId());
         v.setPositionId(s.getPositionId());
         v.setPositionName(s.getPositionName());
+        v.setMode(s.getMode());
+        v.setFocusCategory(s.getFocusCategory());
         v.setStatus(s.getStatus());
         v.setVersion(s.getVersion());
         v.setStartedAt(s.getStartedAt());

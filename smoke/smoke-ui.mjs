@@ -48,6 +48,9 @@ const script = `async page => {
   await page.getByRole('button', { name: '开始模拟面试' }).first().waitFor({ timeout: 15000 })
   await page.screenshot({ path: '.playwright-ui/ui-1-positions.png', fullPage: true })
   await page.getByRole('button', { name: '开始模拟面试' }).first().click()
+  // 2026-12-21 起开场前先选模式（标准 5 题 / 快速 3 题 / 压力面），默认标准直接开始
+  await page.getByRole('button', { name: '开始面试', exact: true }).waitFor({ timeout: 8000 })
+  await page.getByRole('button', { name: '开始面试', exact: true }).click()
   await page.waitForURL('**/interview/**', { timeout: 20000 })
   await page.getByRole('button', { name: '提交定稿' }).waitFor({ timeout: 10000 })
   await page.waitForTimeout(800)

@@ -16,6 +16,8 @@ public class InterviewSession {
     private Long userId;
     private Long positionId;
     private String positionName;   // 快照
+    private String mode;          // STANDARD / QUICK / STRESS / SPECIAL（V6）
+    private String focusCategory; // SPECIAL 专项加练的分类（TECH/PROJECT/SCENARIO/BEHAVIOR）
     private String status;
     private Integer version;       // 乐观锁（D5）
     private LocalDateTime startedAt;
@@ -28,4 +30,9 @@ public class InterviewSession {
     public static final String STATUS_PENDING_REPORT = "PENDING_REPORT";
     public static final String STATUS_COMPLETED = "COMPLETED";
     public static final String STATUS_ABANDONED = "ABANDONED";
+
+    public static final String MODE_STANDARD = "STANDARD";
+    public static final String MODE_QUICK = "QUICK";
+    public static final String MODE_STRESS = "STRESS";
+    public static final String MODE_SPECIAL = "SPECIAL";
 }

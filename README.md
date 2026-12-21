@@ -12,6 +12,7 @@
 - **LLM 是参考引擎**：先查库再调用，评分缺证据（评语）即判生成失败（BR6/C2），可用性探测降级（C4）
 - **幂等靠数据库**：answer_token UNIQUE（D1）、report.session_id UNIQUE（D3）、防双击时间窗（D4）
 - **历史不可变**：题目快照进 question_item，管理端编辑只影响未来
+- **按需组卷**：开场可选标准 5 题 / 快速 3 题 / 压力面（难题优先）；错题本可按错题分类一键「专项加练」（同类题型 1–5 题）
 - **Provider 可切换**：`fake`（离线确定性）/ `deepseek`（OpenAI 兼容）按配置热切，自动化验收不依赖外部服务
 
 ## 技术栈
@@ -20,7 +21,7 @@
 |---|---|
 | 后端 | Java 17 · Spring Boot 3.3.5 · MyBatis-Plus 3.5.7 · Flyway 10 |
 | 前端 | Vue 3.5 · Vite 5 · Element Plus（Scoot 黑黄主题） |
-| 数据库 | MySQL 8（库 `interview_system`，迁移 V1–V3） |
+| 数据库 | MySQL 8（库 `interview_system`，迁移 V1–V6） |
 | 大模型 | DeepSeek `deepseek-chat`（OpenAI 兼容协议，json_object 结构化输出） |
 | 部署 | 前端产物内嵌后端 → 单可执行 jar，SPA 回退控制器 |
 
@@ -55,8 +56,9 @@ DEEPSEEK_API_KEY=sk-你的key java -jar interview-backend/target/interview-backe
 
 ```bash
 # 需后端 8081 + 前端 5174 均已启动
-node smoke/smoke-api.mjs     # 49 断言：注册登录/抽题/追问/评分/幂等/异常码/证据包/一致性
-node smoke/smoke-ui.mjs      # 5 步 UI 流：注册→岗位→答题→结束→报告页
+node smoke/smoke-api.mjs     # 82 断言：注册登录/改密注销/抽题/追问/评分/幂等/异常码/证据包/一致性/模式与专项加练
+node smoke/smoke-ui.mjs      # 5 步 UI 流：注册→岗位→选模式→答题→结束→报告页
+node smoke/smoke-pages.mjs   # 41 断言：全站页面布局/无右栏铺满/表格对齐/模式弹层/移动端无溢出/管理端
 node smoke/llm-probe.mjs     # 真实 DeepSeek 追问探针
 node smoke/llm-full.mjs      # 真实 LLM 全链路演练
 node smoke/consistency-check.mjs # 23 断言：同题双样本/追问原话/历史重开/多轮趋势
@@ -75,9 +77,9 @@ node smoke/tips-swipe.mjs    # 小贴士拖拽/点击/右滑切换
 │       ├── auth|position|session|growth|admin/
 │       ├── llm/           # LlmClient 接口 + fake/deepseek 双 Provider
 │       ├── entity/ mapper/
-│       └── resources/db/migration/   # V1 基线 / V2 种子 / V3 题库扩容
-├── interview-frontend/    # Vue 3 七屏（登录/岗位/面试/复盘/历史/成长/管理后台）
-├── smoke/                 # API 49 断言 + UI 5 步流 + LLM 探针
+│       └── resources/db/migration/   # V1 基线 … V6 会话模式/专项分类
+├── interview-frontend/    # Vue 3 多屏（登录/岗位/面试/报告/历史/回放/成长/错题本/资料/管理后台）
+├── smoke/                 # API 82 断言 + 页面巡检 41 断言 + UI 5 步流 + 双样本 + LLM 探针
 └── scripts/deploy.mjs     # 一键生产打包
 ```
 
@@ -85,7 +87,8 @@ node smoke/tips-swipe.mjs    # 小贴士拖拽/点击/右滑切换
 
 ```bash
 cd interview-backend
-mvn test     # SessionServiceTest 13 用例：BR2 抽题不变量 / BR3 归一化 / BR6 证据校验 / D1·D3·D4 幂等 / B2 状态机
+mvn test     # 53 用例：SessionService 13 / SessionMode 8 / AuthService 13 / AdminService 11 / GrowthService 3 / TokenStore 5
+             # 覆盖 BR2 抽题与模式组卷 / BR3 归一化 / BR6 证据校验 / D1·D3·D4 幂等 / B2 状态机 / 改密注销 / 软删语义
 ```
 
 ## 更多文档

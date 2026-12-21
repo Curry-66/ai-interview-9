@@ -22,7 +22,7 @@ public class SessionController {
     @PostMapping
     public ResponseEntity<SessionDto.SessionView> create(@Valid @RequestBody SessionDto.CreateReq req) {
         boolean[] created = new boolean[1];
-        SessionDto.SessionView view = sessionService.create(LoginContext.userId(), req.getPositionId(), created);
+        SessionDto.SessionView view = sessionService.create(LoginContext.userId(), req, created);
         return ResponseEntity.status(created[0] ? HttpStatus.CREATED : HttpStatus.OK).body(view);
     }
 

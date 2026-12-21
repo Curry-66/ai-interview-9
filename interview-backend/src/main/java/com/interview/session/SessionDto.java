@@ -15,6 +15,10 @@ public class SessionDto {
     public static class CreateReq {
         @NotNull
         private Long positionId;
+        /** 面试模式：STANDARD（默认）/ QUICK / STRESS / SPECIAL */
+        private String mode;
+        /** 仅 SPECIAL 必填：专项加练的题型分类 TECH/PROJECT/SCENARIO/BEHAVIOR */
+        private String focusCategory;
     }
 
     @Data
@@ -48,6 +52,8 @@ public class SessionDto {
         private Long id;
         private Long positionId;
         private String positionName;
+        private String mode;
+        private String focusCategory;
         private String status;
         private Integer version;
         private LocalDateTime startedAt;
@@ -80,6 +86,8 @@ public class SessionDto {
         private Long id;
         private Long positionId;
         private String positionName;
+        private String mode;
+        private String focusCategory;
         private String status;
         private LocalDateTime startedAt;
         private LocalDateTime lastActiveAt;

@@ -254,6 +254,72 @@ async function main() {
       growth.data?.length === 1 && growth.data[0].points.length === 1, JSON.stringify(growth.data?.length))
   }
 
+  // ---------- 账户资料 / 密码 / 注销 / 额度 / 错题本 / 会话详情 ----------
+  section('账户资料 / 改密 / 注销 / 额度 / 错题本 / 会话详情')
+  {
+    // 会话详情：本人可读，结构完整
+    const detail = await api('GET', `/sessions/${sessionId}`, { token: userToken })
+    check('会话详情 200，题单 5 题',
+      detail.status === 200 && detail.data?.id === sessionId && detail.data?.questionItems?.length === 5,
+      `status=${detail.status} n=${detail.data?.questionItems?.length}`)
+
+    // 额度：自然日已用与 limit 一致
+    const quota = await api('GET', '/me/quota', { token: userToken })
+    check('额度接口：used≥1 且 remaining = limit - used',
+      quota.status === 200 && quota.data?.used >= 1 && quota.data?.limit > 0
+        && quota.data?.remaining === quota.data.limit - quota.data.used,
+      JSON.stringify(quota.data))
+
+    // 错题本：聚合结构（弱题数组 + 四维均值 + summary）
+    const weak = await api('GET', '/me/weaknesses', { token: userToken })
+    const dims = weak.data?.dimensions || []
+    check('错题本：返回弱题/维度/汇总，维度带 label/avg/count',
+      weak.status === 200 && Array.isArray(weak.data?.weakQuestions)
+        && weak.data?.summary?.reportCount >= 1
+        && dims.length > 0 && dims.every(d => d.label && typeof d.avg === 'number' && d.count >= 1),
+      `status=${weak.status} dims=${dims.length} weak=${weak.data?.weakQuestions?.length}`)
+
+    // 个人资料：改显示名去空格生效、过长 400
+    const renamed = await api('PUT', '/auth/me', { body: { displayName: '  冒烟改名  ' }, token: userToken })
+    check('改显示名：返回去空格后的新名',
+      renamed.status === 200 && renamed.data?.displayName === '冒烟改名', `status=${renamed.status}`)
+    const tooLongName = await api('PUT', '/auth/me', { body: { displayName: '名'.repeat(21) }, token: userToken })
+    check('显示名 21 字 → 400 校验', tooLongName.status === 400, `status=${tooLongName.status}`)
+    const meAfter = await api('GET', '/auth/me', { token: userToken })
+    check('改名后 me 同步新名', meAfter.status === 200 && meAfter.data?.displayName === '冒烟改名', `name=${meAfter.data?.displayName}`)
+
+    // 用独立账号验证改密 / 登出 / 注销，避免影响主流程 token
+    const EMAIL_B = `smoke-b-${ts}@test.local`
+    const regB = await api('POST', '/auth/register', { body: { email: EMAIL_B, password: 'smoke12345', displayName: '改密账号' } })
+    let tokenB = regB.data?.token
+    const wrongCur = await api('PUT', '/auth/me/password', { body: { currentPassword: 'wrong-pass', newPassword: 'newpass12345' }, token: tokenB })
+    check('改密：当前密码错误 400 PASSWORD_MISMATCH',
+      wrongCur.status === 400 && wrongCur.data?.code === 'PASSWORD_MISMATCH', `status=${wrongCur.status} code=${wrongCur.data?.code}`)
+    const sameNew = await api('PUT', '/auth/me/password', { body: { currentPassword: 'smoke12345', newPassword: 'smoke12345' }, token: tokenB })
+    check('改密：新旧相同 400 PASSWORD_UNCHANGED',
+      sameNew.status === 400 && sameNew.data?.code === 'PASSWORD_UNCHANGED', `status=${sameNew.status} code=${sameNew.data?.code}`)
+    const changed = await api('PUT', '/auth/me/password', { body: { currentPassword: 'smoke12345', newPassword: 'newpass12345' }, token: tokenB })
+    check('改密成功 204', changed.status === 204, `status=${changed.status}`)
+    const oldTokenMe = await api('GET', '/auth/me', { token: tokenB })
+    check('改密后旧 token 立即失效 401', oldTokenMe.status === 401, `status=${oldTokenMe.status}`)
+    const relogin = await api('POST', '/auth/login', { body: { email: EMAIL_B, password: 'newpass12345' } })
+    check('新密码可登录', relogin.status === 200 && !!relogin.data?.token, `status=${relogin.status}`)
+    tokenB = relogin.data?.token
+    const logout = await api('POST', '/auth/logout', { token: tokenB })
+    check('退出登录 204', logout.status === 204, `status=${logout.status}`)
+    const afterLogout = await api('GET', '/auth/me', { token: tokenB })
+    check('退出后旧 token 401', afterLogout.status === 401, `status=${afterLogout.status}`)
+    const loginAgain = await api('POST', '/auth/login', { body: { email: EMAIL_B, password: 'newpass12345' } })
+    tokenB = loginAgain.data?.token
+    const deact = await api('POST', '/auth/deactivate', { token: tokenB })
+    check('注销账号 204', deact.status === 204, `status=${deact.status}`)
+    const afterDeact = await api('GET', '/auth/me', { token: tokenB })
+    check('注销后 token 立即失效 401', afterDeact.status === 401, `status=${afterDeact.status}`)
+    const deactLogin = await api('POST', '/auth/login', { body: { email: EMAIL_B, password: 'newpass12345' } })
+    check('注销后无法再登录 401 且提示已注销',
+      deactLogin.status === 401 && /注销/.test(deactLogin.data?.message || ''), `status=${deactLogin.status} msg=${deactLogin.data?.message}`)
+  }
+
   // ---------- 管理端 ----------
   section('管理端 CRUD / 停用边界 / 软删')
   {
@@ -274,6 +340,25 @@ async function main() {
       body: { positionId: posId, topic: 'SMOKE 知识', content: '冒烟测试知识条目' }, token: adminToken
     })
     check('新增知识条目，KB 编号自动生成', (kb.status === 200 || kb.status === 201) && /^KB-\d{3}$/.test(kb.data?.kbCode || ''), `code=${kb.data?.kbCode}`)
+
+    const updQ = await api('PUT', `/admin/questions/${q.data?.id}`, {
+      body: { difficulty: 'HARD', stem: 'SMOKE 题目：1+1=?（已修改）' }, token: adminToken
+    })
+    check('编辑题目：返回更新后的难度与题干',
+      updQ.status === 200 && updQ.data?.difficulty === 'HARD' && updQ.data?.stem === 'SMOKE 题目：1+1=?（已修改）',
+      `status=${updQ.status}`)
+    const badQ = await api('POST', '/admin/questions', {
+      body: { positionId: posId, category: 'NOT_A_CAT', difficulty: 'EASY', stem: '非法分类' }, token: adminToken
+    })
+    check('新增题目非法分类 400', badQ.status === 400, `status=${badQ.status}`)
+    const updKb = await api('PUT', `/admin/knowledge-items/${kb.data?.id}`, {
+      body: { topic: 'SMOKE 知识（已修改）' }, token: adminToken
+    })
+    check('编辑知识条目：topic 更新、content 保留',
+      updKb.status === 200 && updKb.data?.topic === 'SMOKE 知识（已修改）' && updKb.data?.content === '冒烟测试知识条目',
+      `status=${updKb.status} topic=${updKb.data?.topic}`)
+    const updMissing = await api('PUT', '/admin/positions/999999', { body: { name: '不存在的岗位' }, token: adminToken })
+    check('编辑不存在岗位 404', updMissing.status === 404, `status=${updMissing.status}`)
 
     // 0 题库岗位开新面试被拒？——该岗位现有 1 题 < 5
     const notEnough = await api('POST', '/sessions', { body: { positionId: posId }, token: userToken })
@@ -302,6 +387,80 @@ async function main() {
     await api('DELETE', `/admin/knowledge-items/${kb.data?.id}`, { token: adminToken })
     const kbList = await api('GET', `/admin/knowledge-items?positionId=${posId}`, { token: adminToken })
     check('软删知识条目后列表为空', kbList.status === 200 && kbList.data?.length === 0, `n=${kbList.data?.length}`)
+  }
+
+  // ---------- 面试模式 / 专项加练（2026-12-21 新增业务流程） ----------
+  section('面试模式 / 专项加练')
+  {
+    // 快速面试：3 题
+    const quick = await api('POST', '/sessions', { body: { positionId: 2, mode: 'QUICK' }, token: userToken })
+    check('QUICK 开场：200/201 且 3 题、mode=QUICK',
+      (quick.status === 200 || quick.status === 201) && quick.data?.mode === 'QUICK' && quick.data?.questionItems?.length === 3,
+      `status=${quick.status} n=${quick.data?.questionItems?.length} mode=${quick.data?.mode}`)
+    const quickId = quick.data?.id
+
+    // D4 防双击按模式去重：同模式 10s 内重复 → 200 同一会话
+    const quickDup = await api('POST', '/sessions', { body: { positionId: 2, mode: 'QUICK' }, token: userToken })
+    check('QUICK 10s 内重复请求 → 200 同一会话（D4 按模式去重）',
+      quickDup.status === 200 && quickDup.data?.id === quickId, `status=${quickDup.status} id=${quickDup.data?.id}`)
+
+    const histQuick = await api('GET', '/sessions', { token: userToken })
+    const quickRow = histQuick.data?.find(x => x.id === quickId)
+    check('历史列表带 mode 字段', quickRow?.mode === 'QUICK', `mode=${quickRow?.mode}`)
+
+    await api('POST', `/sessions/${quickId}/finish`, { token: userToken })
+    await api('DELETE', `/sessions/${quickId}`, { token: userToken })
+
+    // 压力面：5 题且优先难题
+    const stress = await api('POST', '/sessions', { body: { positionId: 1, mode: 'STRESS' }, token: userToken })
+    const sdiff = (stress.data?.questionItems || []).map(i => i.difficulty)
+    check('STRESS 开场：5 题、mode=STRESS 且难题优先（HARD 排最前）',
+      (stress.status === 200 || stress.status === 201) && stress.data?.mode === 'STRESS'
+        && stress.data?.questionItems?.length === 5 && sdiff[0] === 'HARD',
+      `status=${stress.status} diffs=${JSON.stringify(sdiff)}`)
+    const hardCount = sdiff.filter(d => d === 'HARD').length
+    check('STRESS 难题占满可用额度（岗位 1 现有 HARD 题全部入选）',
+      hardCount === Math.min(5, sdiff.filter(d => d !== 'EASY').length) || hardCount >= 3,
+      `hard=${hardCount} diffs=${JSON.stringify(sdiff)}`)
+    await api('POST', `/sessions/${stress.data?.id}/finish`, { token: userToken })
+    await api('DELETE', `/sessions/${stress.data?.id}`, { token: userToken })
+
+    // 专项加练：只取指定分类，允许不足 5 题
+    const special = await api('POST', '/sessions', {
+      body: { positionId: 1, mode: 'SPECIAL', focusCategory: 'BEHAVIOR' }, token: userToken
+    })
+    const scats = (special.data?.questionItems || []).map(i => i.category)
+    check('SPECIAL 开场：只含指定分类题（BEHAVIOR），可不足 5 题',
+      (special.status === 200 || special.status === 201) && special.data?.mode === 'SPECIAL'
+        && special.data?.focusCategory === 'BEHAVIOR'
+        && scats.length >= 1 && scats.length <= 5 && scats.every(c => c === 'BEHAVIOR'),
+      `status=${special.status} n=${scats.length} cats=${JSON.stringify(scats)}`)
+    await api('POST', `/sessions/${special.data?.id}/finish`, { token: userToken })
+    await api('DELETE', `/sessions/${special.data?.id}`, { token: userToken })
+
+    // 参数校验
+    const badMode = await api('POST', '/sessions', { body: { positionId: 1, mode: 'TURBO' }, token: userToken })
+    check('非法 mode → 400 PARAM_INVALID', badMode.status === 400 && badMode.data?.code === 'PARAM_INVALID', `status=${badMode.status}`)
+    const noCat = await api('POST', '/sessions', { body: { positionId: 1, mode: 'SPECIAL' }, token: userToken })
+    check('SPECIAL 缺 focusCategory → 400', noCat.status === 400, `status=${noCat.status}`)
+    const badCat = await api('POST', '/sessions', {
+      body: { positionId: 1, mode: 'SPECIAL', focusCategory: 'UNKNOWN' }, token: userToken
+    })
+    check('SPECIAL 非法 focusCategory → 400', badCat.status === 400, `status=${badCat.status}`)
+  }
+
+  // ---------- 会话删除 / 清空（回归收尾，同时清理冒烟账号数据） ----------
+  section('会话删除 / 清空历史')
+  {
+    const del = await api('DELETE', `/sessions/${sessionId}`, { token: userToken })
+    check('删除本人会话 204', del.status === 204, `status=${del.status}`)
+    const gone = await api('GET', `/sessions/${sessionId}`, { token: userToken })
+    check('删除后查看会话 404', gone.status === 404, `status=${gone.status}`)
+    const delAgain = await api('DELETE', `/sessions/${sessionId}`, { token: userToken })
+    check('重复删除 404', delAgain.status === 404, `status=${delAgain.status}`)
+    const clear = await api('DELETE', '/sessions', { token: userToken })
+    const histAfter = await api('GET', '/sessions', { token: userToken })
+    check('清空历史 204 且列表为空', clear.status === 204 && histAfter.data?.length === 0, `status=${clear.status} n=${histAfter.data?.length}`)
   }
 
   // ---------- 汇总 ----------

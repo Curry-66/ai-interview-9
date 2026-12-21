@@ -239,6 +239,10 @@ paths:
     post:
       tags: [Practice]
       summary: 发起模拟面试（S03；创建即生成题单并持久化，BR2）
+      description: >
+        模式（2026-12-21）：STANDARD=标准 5 题（四类各≥1）；QUICK=快速 3 题；STRESS=压力面 5 题（难题优先）；
+        SPECIAL=专项加练，只抽 focusCategory 分类题（1–5 题，可不足 5 题，至少 1 题）。
+        专项加练按错题本中某道错题的题型分类发起；D4 防双击按「岗位 + 模式（+ 专项分类）」去重。
       requestBody:
         required: true
         content:
@@ -248,6 +252,10 @@ paths:
               required: [positionId]
               properties:
                 positionId: { type: integer, format: int64 }
+                mode: { type: string, enum: [STANDARD, QUICK, STRESS, SPECIAL], default: STANDARD }
+                focusCategory:
+                  type: string, enum: [TECH, PROJECT, SCENARIO, BEHAVIOR]
+                  description: 仅 mode=SPECIAL 必填；专项加练的题型分类
       responses:
         '201':
           description: 创建成功，进入 IN_PROGRESS
@@ -261,6 +269,11 @@ paths:
               schema: { $ref: '#/components/schemas/SessionDetail' }
         '409':
           description: 存在进行中的同岗位会话且未超 24h——返回该会话并提示先恢复或放弃
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '400':
+          description: 岗位停用/不存在；mode 或 focusCategory 非法；SPECIAL 分类无题；题库不足标准/压力面题数
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -559,6 +572,7 @@ paths:
                       type: object
                       properties:
                         sessionId: { type: integer, format: int64 }
+                        positionId: { type: integer, format: int64, description: 会话岗位 id（专项加练发起用） }
                         positionName: { type: string, description: 会话岗位快照 }
                         startedAt: { type: string, format: date-time }
                         questionIndex: { type: integer }
@@ -809,6 +823,8 @@ components:
         id: { type: integer, format: int64 }
         positionId: { type: integer, format: int64 }
         positionName: { type: string }
+        mode: { type: string, enum: [STANDARD, QUICK, STRESS, SPECIAL] }
+        focusCategory: { type: string, enum: [TECH, PROJECT, SCENARIO, BEHAVIOR], nullable: true, description: 仅 SPECIAL 有值 }
         status: { type: string, enum: [IN_PROGRESS, PENDING_REPORT, COMPLETED, ABANDONED] }
         startedAt: { type: string, format: date-time }
         lastActiveAt: { type: string, format: date-time, description: 懒判定 24h 窗口的判定基准（B1） }
@@ -820,6 +836,8 @@ components:
         id: { type: integer, format: int64 }
         positionId: { type: integer, format: int64 }
         positionName: { type: string }
+        mode: { type: string, enum: [STANDARD, QUICK, STRESS, SPECIAL] }
+        focusCategory: { type: string, enum: [TECH, PROJECT, SCENARIO, BEHAVIOR], nullable: true }
         status: { type: string, enum: [IN_PROGRESS, PENDING_REPORT, COMPLETED, ABANDONED] }
         version: { type: integer, description: 乐观锁版本号，提交答案/结束时回传（D5） }
         startedAt: { type: string, format: date-time }

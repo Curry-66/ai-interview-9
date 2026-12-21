@@ -33,7 +33,7 @@
                 </div>
               </div>
               <div class="pos-action">
-                <el-button type="primary" :disabled="!p.enabled || !p.aiAvailable" :loading="starting" @click="start(p)">
+                <el-button type="primary" :disabled="!p.enabled || !p.aiAvailable" @click="openMode(p)">
                   开始模拟面试
                 </el-button>
                 <p v-if="!p.enabled" class="card-note">岗位已停用，管理员开放后才能练</p>
@@ -79,6 +79,32 @@
         </div>
       </aside>
     </div>
+
+    <!-- 开场前选模式：标准 5 题 / 快速 3 题 / 压力面（难题优先） -->
+    <el-dialog v-model="modeOpen" width="520px" class="mode-dialog" :close-on-click-modal="false" append-to-body>
+      <template #header>
+        <div class="mode-head">
+          <h3>选择面试模式</h3>
+          <p>{{ modeTarget?.name }} · 进入面试后模式不可更改</p>
+        </div>
+      </template>
+      <div class="mode-list" role="radiogroup" aria-label="面试模式">
+        <button
+          v-for="m in MODES" :key="m.value" type="button" class="mode-item"
+          :class="{ on: mode === m.value }" role="radio" :aria-checked="mode === m.value" @click="mode = m.value"
+        >
+          <span class="mode-radio"></span>
+          <span class="mode-main">
+            <span class="mode-name">{{ m.label }}<span class="mode-tag">{{ m.tag }}</span></span>
+            <span class="mode-desc">{{ m.desc }}</span>
+          </span>
+        </button>
+      </div>
+      <template #footer>
+        <el-button @click="modeOpen = false">取消</el-button>
+        <el-button type="primary" :loading="starting" @click="confirmStart">开始面试</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -93,6 +119,14 @@ import { ApiError, ERROR_TEXT } from '../api/error'
 const router = useRouter()
 const positions = ref([])
 const starting = ref(false)
+const modeOpen = ref(false)
+const modeTarget = ref(null)
+const mode = ref('STANDARD')
+const MODES = [
+  { value: 'STANDARD', label: '标准面试', tag: '5 题', desc: '四类题型各至少 1 题，完整复盘并生成证据化报告' },
+  { value: 'QUICK', label: '快速面试', tag: '3 题', desc: '技术 / 项目 / 场景各 1 题，碎片时间快速练手' },
+  { value: 'STRESS', label: '压力面', tag: '难题优先', desc: '优先抽取困难题，追问照常拉满，适合冲刺' },
+]
 const quota = ref({})
 const history = ref([])
 const keyword = ref('')
@@ -150,15 +184,24 @@ function goSession(s) {
   else router.push('/history')
 }
 
-async function start(p) {
+function openMode(p) {
+  modeTarget.value = p
+  mode.value = 'STANDARD'
+  modeOpen.value = true
+}
+
+async function confirmStart() {
+  if (!modeTarget.value) return
   starting.value = true
   try {
     // 201 新建 / 200 防双击返回已有会话——两种都直接进入面试页
-    const s = await apiCreateSession(p.id)
+    const s = await apiCreateSession({ positionId: modeTarget.value.id, mode: mode.value })
+    modeOpen.value = false
     router.push(`/interview/${s.id}`)
   } catch (e) {
     if (e instanceof ApiError) {
       if (e.code === 'SESSION_EXISTS') {
+        modeOpen.value = false
         ElMessage.warning(ERROR_TEXT.SESSION_EXISTS)
         router.push('/history')
       } else {
@@ -199,6 +242,31 @@ async function start(p) {
   cursor: default;
 }
 .card-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--scoot-ink-body); }
+
+/* 面试模式选择弹层：黑白黄同一套语言，选项卡整行可点 */
+.mode-head h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--scoot-black); }
+.mode-head p { margin: 6px 0 0; font-size: 12px; color: var(--scoot-ink-muted); }
+.mode-list { display: flex; flex-direction: column; gap: 10px; }
+.mode-item {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left;
+  padding: 14px 14px; border: 1px solid var(--scoot-line-mid); border-radius: 12px;
+  background: #fff; cursor: pointer; font: inherit; color: inherit;
+  transition: border-color 0.15s, background 0.15s;
+}
+.mode-item:hover { border-color: #c9c6ba; }
+.mode-item.on { border-color: var(--scoot-black); background: #FBFAF5; }
+.mode-radio {
+  flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%;
+  border: 1.5px solid #b9b7ae; position: relative; box-sizing: border-box;
+}
+.mode-item.on .mode-radio { border-color: var(--scoot-black); background: var(--scoot-yellow); }
+.mode-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mode-name { font-size: 14px; font-weight: 600; color: var(--scoot-black); display: flex; align-items: center; gap: 8px; }
+.mode-tag {
+  font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+  background: var(--scoot-yellow); color: var(--scoot-black);
+}
+.mode-desc { font-size: 12.5px; line-height: 1.5; color: var(--scoot-ink-body); }
 
 /* 窄屏横向卡改纵向堆叠，动作区换到信息下方 */
 @media (max-width: 640px) {

@@ -7,8 +7,7 @@
       </div>
     </div>
 
-    <div class="layout-two">
-      <div class="main-col">
+    <div class="main-col">
         <div class="head-row">
           <span class="count-note">{{ list.length ? `共 ${list.length} 条记录` : '' }}</span>
           <el-button v-if="list.length" type="danger" plain size="small" @click="clearAll">清空全部</el-button>
@@ -21,7 +20,14 @@
             <el-table-column label="时间" width="150">
               <template #default="{ row }">{{ fmt(row.startedAt) }}</template>
             </el-table-column>
-            <el-table-column prop="positionName" label="岗位" min-width="176" show-overflow-tooltip />
+            <el-table-column prop="positionName" label="岗位" min-width="176" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span class="pos-cell">
+                  <span class="pos-name">{{ row.positionName }}</span>
+                  <span v-if="modeText(row)" class="mode-tag">{{ modeText(row) }}</span>
+                </span>
+              </template>
+            </el-table-column>
             <el-table-column label="状态" width="110" align="center">
               <template #default="{ row }">
                 <el-tag :type="tagType(row.status)" class="status-tag">{{ tagText(row.status) }}</el-tag>
@@ -54,47 +60,12 @@
             </el-table-column>
           </el-table>
         </div>
-      </div>
-
-      <!-- 右栏信息位：从本页数据聚合出的活数据，不是装饰 -->
-      <aside class="rail">
-        <div class="rail-card" v-if="list.length">
-          <div class="rail-title">场次构成</div>
-          <div class="mini-grid">
-            <div class="mini"><div class="mini-label">已完成</div><div class="mini-num">{{ stat.completed }}</div></div>
-            <div class="mini"><div class="mini-label">进行中</div><div class="mini-num">{{ stat.inProgress }}</div></div>
-            <div class="mini"><div class="mini-label">待报告</div><div class="mini-num">{{ stat.pending }}</div></div>
-            <div class="mini"><div class="mini-label">已放弃</div><div class="mini-num">{{ stat.abandoned }}</div></div>
-          </div>
-        </div>
-
-        <div class="rail-card" v-if="best">
-          <div class="rail-title">最佳单场</div>
-          <div class="rail-big">{{ best.totalScore }} <span class="rail-sub">/ 5</span></div>
-          <div class="rail-hint">{{ best.positionName }} · {{ fmt(best.finishedAt || best.startedAt) }}</div>
-        </div>
-
-        <div class="rail-card">
-          <div class="rail-title">最近练习</div>
-          <div v-if="recent.length" class="recent-list">
-            <div v-for="s in recent" :key="s.id" class="recent-row" @click="goSession(s)">
-              <span class="dot" :class="dotClass(s.status)"></span>
-              <span class="recent-main">
-                <span class="recent-name">{{ s.positionName }}</span>
-                <span class="recent-meta">{{ fmt(s.startedAt) }}</span>
-              </span>
-            </div>
-          </div>
-          <p v-else class="rail-empty">还没有练习记录，去岗位页开始第一场吧。</p>
-          <router-link v-if="list.length > 3" to="/positions" class="rail-more">去开一场新的 →</router-link>
-        </div>
-      </aside>
     </div>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { apiHistory, apiCreateSession, apiDeleteSession, apiClearHistory } from '../api/http'
@@ -102,6 +73,14 @@ import { ApiError, ERROR_TEXT } from '../api/error'
 
 const router = useRouter()
 const list = ref([])
+
+/* 面试模式标签：标准不标，其余在岗位名后跟一枚小标签 */
+const CAT_TEXT = { TECH: '技术', PROJECT: '项目', SCENARIO: '场景', BEHAVIOR: '行为' }
+const MODE_TEXT = { QUICK: '快速 3 题', STRESS: '压力面' }
+const modeText = (row) => {
+  if (row.mode === 'SPECIAL') return `专项加练·${CAT_TEXT[row.focusCategory] || row.focusCategory || ''}`
+  return MODE_TEXT[row.mode] || ''
+}
 const loading = ref(false)
 
 onMounted(load)
@@ -116,28 +95,13 @@ const tagType = (s) => ({ IN_PROGRESS: 'primary', PENDING_REPORT: 'warning', COM
 const tagText = (s) => ({ IN_PROGRESS: '进行中', PENDING_REPORT: '待生成报告', COMPLETED: '已完成', ABANDONED: '已放弃' }[s])
 const fmt = (t) => (t || '').slice(0, 16).replace('T', ' ')
 
-/* ---- 右栏聚合，全部由 list 派生 ---- */
-const stat = computed(() => ({
-  completed: list.value.filter(s => s.status === 'COMPLETED').length,
-  inProgress: list.value.filter(s => s.status === 'IN_PROGRESS').length,
-  pending: list.value.filter(s => s.status === 'PENDING_REPORT').length,
-  abandoned: list.value.filter(s => s.status === 'ABANDONED').length,
-}))
-const best = computed(() => {
-  const done = list.value.filter(s => s.status === 'COMPLETED' && s.totalScore != null)
-  return done.length ? done.reduce((a, b) => (Number(b.totalScore) > Number(a.totalScore) ? b : a)) : null
-})
-const recent = computed(() => list.value.slice(0, 3))
-
-const dotClass = (s) => ({ COMPLETED: 'ok', IN_PROGRESS: 'run', PENDING_REPORT: 'wait', ABANDONED: 'gone' }[s] || 'gone')
-function goSession(s) {
-  if (s.status === 'IN_PROGRESS') router.push(`/interview/${s.id}`)
-  else if (s.status === 'COMPLETED') router.push(`/report/${s.id}`)
-}
-
 async function again(row) {
   try {
-    await apiCreateSession(row.positionId)
+    await apiCreateSession({
+      positionId: row.positionId,
+      mode: row.mode || 'STANDARD',
+      focusCategory: row.focusCategory || undefined,
+    })
     router.push('/history')   // 新会话创建后刷新列表，由用户从列表进入
     ElMessage.success('已创建新场次，可在列表中看到「进行中」记录')
   } catch (e) {
@@ -201,6 +165,12 @@ async function clearAll() {
 }
 .ops :deep(.el-button) { margin-left: 0; width: 100%; }
 .slot-main .dim { display: block; }
+.pos-cell { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; }
+.pos-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mode-tag {
+  flex: none; font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 4px;
+  border: 1px solid var(--scoot-line-mid); color: var(--scoot-ink-body); background: #FAF9F4; white-space: nowrap;
+}
 /* 状态标签定宽：状态文案长短不一（已完成 / 待生成报告），
    纯居中会让每行的左右边缘错开；定宽后每行标签两边都在同一条线上 */
 .status-tag { min-width: 84px; justify-content: center; }

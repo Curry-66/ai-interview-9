@@ -50,7 +50,7 @@ export const apiChangePassword = (body) => request({ method: 'put', url: '/auth/
 
 // ---------- Practice ----------
 export const apiPositions = () => request({ url: '/positions' })
-export const apiCreateSession = (positionId) => request({ method: 'post', url: '/sessions', data: { positionId } })
+export const apiCreateSession = (payload) => request({ method: 'post', url: '/sessions', data: typeof payload === 'number' ? { positionId: payload } : payload })
 export const apiHistory = () => request({ url: '/sessions' })
 export const apiSessionDetail = (id) => request({ url: `/sessions/${id}` })
 export const apiSubmitAnswer = (id, body) =>

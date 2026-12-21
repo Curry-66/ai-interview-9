@@ -6,8 +6,7 @@
       </div>
     </div>
 
-    <div class="layout-two">
-      <div class="main-col">
+    <div class="main-col">
         <div class="cards" v-if="replayable.length">
           <article class="rcard" v-for="s in replayable" :key="s.id">
             <div class="rcard-top">
@@ -25,25 +24,6 @@
           </article>
         </div>
         <el-empty v-else description="还没有可以回放的练习记录，先去完成一场面试" />
-      </div>
-
-      <aside class="rail" v-if="replayable.length">
-        <div class="rail-card">
-          <div class="rail-title">可回放场次</div>
-          <div class="rail-big">{{ replayable.length }}</div>
-          <div class="rail-hint">每场都保留完整的提问与作答记录</div>
-        </div>
-        <div class="rail-card" v-if="latest">
-          <div class="rail-title">最近一场</div>
-          <div class="rail-name">{{ latest.positionName }}</div>
-          <div class="rail-hint">{{ fmt(latest.startedAt) }}</div>
-        </div>
-        <div class="rail-card" v-if="best">
-          <div class="rail-title">最高分</div>
-          <div class="rail-big">{{ best.totalScore }} <span class="rail-sub">/ 5</span></div>
-          <div class="rail-hint">{{ best.positionName }} · {{ fmt(best.startedAt) }}</div>
-        </div>
-      </aside>
     </div>
   </div>
 </template>
@@ -64,12 +44,6 @@ onMounted(async () => {
 /* 已放弃的会话没有完整问答，回放没有意义 */
 const replayable = computed(() => list.value.filter(s => s.status !== 'ABANDONED'))
 
-const latest = computed(() => replayable.value[0] || null)
-
-const best = computed(() => {
-  const done = replayable.value.filter(s => s.totalScore != null)
-  return done.length ? done.reduce((a, b) => (Number(b.totalScore) > Number(a.totalScore) ? b : a)) : null
-})
 
 const STATUS = { COMPLETED: '已完成', PENDING_REPORT: '待生成报告', IN_PROGRESS: '进行中' }
 const statusText = (s) => STATUS[s] || s
@@ -98,6 +72,4 @@ const fmt = (t) => (t || '').slice(0, 16).replace('T', ' ')
 .rcard-score { font-size: 22px; font-weight: 600; color: var(--scoot-black); font-variant-numeric: tabular-nums; line-height: 1.1; }
 .rcard-score.muted { font-size: 13px; font-weight: 400; color: #a5a49d; }
 .rcard-score .of { font-size: 12px; font-weight: 400; color: var(--scoot-ink-muted); }
-/* 右栏里的岗位名是长文本，用常规字号而不是 26px 大数字 */
-.rail-name { font-size: 15px; font-weight: 600; color: var(--scoot-black); line-height: 1.35; margin-top: 4px; }
 </style>
