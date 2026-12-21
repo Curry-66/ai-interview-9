@@ -70,6 +70,30 @@ export const apiGrowth = (positionId) =>
 export const apiQuota = () => request({ url: '/me/quota' })
 export const apiWeaknesses = () => request({ url: '/me/weaknesses' })
 
+// ---------- Practice plan / audit (V7) ----------
+export const apiPlans = () => request({ url: '/me/plans' })
+export const apiPlanStats = () => request({ url: '/me/plans/stats' })
+export const apiCreatePlan = (body = {}) => request({ method: 'post', url: '/me/plans', data: body })
+export const apiPlanDetail = (id) => request({ url: `/me/plans/${id}` })
+export const apiPlanCheckin = (id, body) => request({ method: 'post', url: `/me/plans/${id}/check-in`, data: body })
+export const apiArchivePlan = (id) => request({ method: 'delete', url: `/me/plans/${id}` })
+export const apiAuditLog = (params) => request({ url: '/me/audit-log', params })
+
+/** 报告导出走 fetch：响应是二进制 blob，不能过 axios 的 JSON 拦截器 */
+export async function apiExportReport(sessionId, format = 'json') {
+  const token = getToken()
+  const res = await fetch(
+    `${API_BASE}/sessions/${sessionId}/report/export?format=${encodeURIComponent(format)}`,
+    { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+  )
+  if (!res.ok) {
+    let payload = {}
+    try { payload = await res.json() } catch { /* 非 JSON 错误体 */ }
+    throw new ApiError(res.status, payload)
+  }
+  return res.blob()
+}
+
 // ---------- Admin ----------
 export const apiAdminPositions = () => request({ url: '/admin/positions' })
 export const apiAdminCreatePosition = (body) => request({ method: 'post', url: '/admin/positions', data: body })

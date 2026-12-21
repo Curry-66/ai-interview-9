@@ -31,6 +31,15 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
+    <!-- 只读缓存：岗位列表 / 知识库列表，管理端写入时失效 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-cache</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.github.ben-manes.caffeine</groupId>
+      <artifactId>caffeine</artifactId>
+    </dependency>
     <!-- 仅用 BCryptPasswordEncoder，不引入完整 security 过滤链（鉴权走自定义拦截器） -->
     <dependency>
       <groupId>org.springframework.security</groupId>

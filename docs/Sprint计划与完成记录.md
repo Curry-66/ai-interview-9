@@ -83,7 +83,7 @@
 | 依赖 | 前端 5174 + 后端 8081 已启动；Sprint 4 材料已固定 |
 | 验收结果 | 13 单元 + 49 API + dev UI 5 步 + 单 jar UI 5 步 + 23 双样本 + 小贴士拖拽全绿；`smoke/tips-swipe.mjs` 输出 `TIPS-SWIPE-OK` |
 
-**不写成已完成的项**：`#34 登录页最终优化` 仍等用户给诉求；若后续改动，需做增量回归，不覆盖本次结论。
+**后续状态**：`#34 登录页最终优化` 已于 2026-12-21 上午随渐变/遮罩左移关闭；若后续再改视觉，需做增量回归，不覆盖本次结论。
 
 ---
 
@@ -99,14 +99,27 @@
 
 ---
 
+## Sprint 7：后端加深与第二条业务流程（2026-12-21 下午）
+
+| 项 | 内容 |
+|---|---|
+| 日期 | 2026-12-21 |
+| 目标 | 回应老师「前端比后端重、接口数量不多、业务流程只有一条」：新增有独立资源的业务流程，并补后端工程能力 |
+| 分工 | 产品：用户选「标准包」（练习计划与打卡 + 工程增强 + 报告导出）；后端：V7 三表+审计表、6 个计划接口、导出接口、事务/分页/缓存/审计；前端：`/plans` 页、报告导出按钮、侧栏入口；测试：11 个新单测、API 17 条新断言、页面 12 条新断言 |
+| 依赖 | Sprint 6 已上线；V6 已应用，新增 V7 不改旧迁移；Caffeine 新依赖 |
+| 验收结果 | 接口 35→43（31 路径）；`mvn test` 64/64；`smoke-api` 99/99；`smoke-pages` 53/53（dev 与单 jar）；`smoke-ui` dev/单 jar 通过；`consistency-check` 23/23；`tips-swipe` 通过 |
+
+---
+
 ## 复核路径
 
 ```bash
 git log --date=short --format='%h %ad %s' --no-merges
-node smoke/smoke-api.mjs            # 82 断言
+node smoke/smoke-api.mjs            # 99 断言
 node smoke/smoke-ui.mjs             # 5 步 UI（dev 5174）
-node smoke/smoke-pages.mjs          # 41 断言页面布局巡检
+node smoke/smoke-pages.mjs          # 53 断言页面布局巡检
 UI_BASE=http://127.0.0.1:8081 node smoke/smoke-ui.mjs  # 5 步 UI（单 jar）
+UI_BASE=http://127.0.0.1:8081 node smoke/smoke-pages.mjs  # 53 断言页面巡检（单 jar）
 node smoke/consistency-check.mjs    # 23 断言，真实 DeepSeek 双样本
 node smoke/tips-swipe.mjs           # 小贴士拖拽/点击/右滑
 ```

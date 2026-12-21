@@ -2,7 +2,9 @@ package com.interview.session;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.interview.audit.AuditService;
 import com.interview.common.ApiError;
 import com.interview.common.BizException;
 import com.interview.config.InterviewProperties;
@@ -12,9 +14,11 @@ import com.interview.llm.LlmProperties;
 import com.interview.mapper.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -46,6 +50,10 @@ public class SessionService {
     private final InterviewProperties props;
     private final TransactionTemplate tx;
     private final ObjectMapper objectMapper;
+
+    /** 审计旁路：单测直接构造服务时为 null */
+    @Autowired(required = false)
+    private AuditService auditService;
 
     private static final List<String> CATEGORIES = List.of("TECH", "PROJECT", "SCENARIO", "BEHAVIOR");
 
@@ -84,6 +92,7 @@ public class SessionService {
      * STANDARD 标准 5 题（四类各≥1）/ QUICK 快速 3 题 / STRESS 压力面（难题优先，按难度降序取 5 题）/
      * SPECIAL 专项加练（只取 focusCategory 分类题，可不足 5 题；至少 1 题）。
      */
+    @Transactional
     public SessionDto.SessionView create(Long userId, SessionDto.CreateReq req, boolean[] created) {
         if (!llmClient.isAvailable()) {
             throw BizException.aiUnavailable("AI 服务暂不可用，暂无法发起新面试");
@@ -193,6 +202,7 @@ public class SessionService {
             main.setCreatedAt(now);
             qaRoundMapper.insert(main);
         }
+        audit(userId, "CREATE_SESSION", "INTERVIEW_SESSION", s.getId(), mode);
         created[0] = true;
         return detailOf(s.getId());
     }
@@ -256,6 +266,7 @@ public class SessionService {
 
     // ==================== 提交答案（S04/S05，D1/D2/D5） ====================
 
+    @Transactional
     public SessionDto.AnswerResult submitAnswer(Long userId, Long sessionId, SessionDto.AnswerReq req) {
         InterviewSession s = ownedSession(userId, sessionId);
         if (!InterviewSession.STATUS_IN_PROGRESS.equals(s.getStatus())) {
@@ -499,6 +510,7 @@ public class SessionService {
     }
 
     /** 追问手动重试（C1）：先查库，PENDING/READY 直接返回，仅 FAILED 才真调 LLM */
+    @Transactional
     public SessionDto.AnswerResult retryFollowUp(Long userId, Long sessionId, Long itemId) {
         ownedSession(userId, sessionId);
         QuestionItem item = questionItemMapper.selectById(itemId);
@@ -568,6 +580,7 @@ public class SessionService {
 
     // ==================== 提前结束（S07/B2/BR3） ====================
 
+    @Transactional
     public SessionDto.SessionView finish(Long userId, Long sessionId) {
         ownedSession(userId, sessionId);
         int updated = sessionMapper.update(null, new LambdaUpdateWrapper<InterviewSession>()
@@ -579,12 +592,14 @@ public class SessionService {
         if (updated == 0) {
             throw BizException.conflict("SESSION_STATE_CONFLICT", "会话已不在进行中");
         }
+        audit(userId, "FINISH_SESSION", "INTERVIEW_SESSION", sessionId, null);
         return detailOf(sessionId);   // 未答题保持 UNANSWERED（BR3：不计分不记 0）
     }
 
     // ==================== 报告（S09/S10，D3/C3/BR6） ====================
 
     /** 触发报告生成。FakeLLM 同步完成返回 COMPLETED 视图；失败返回 FAILED 视图（C3 前端显示重试） */
+    @Transactional
     public SessionDto.ReportView generateReport(Long userId, Long sessionId) {
         InterviewSession s = ownedSession(userId, sessionId);
         Report row = reportMapper.selectOne(new LambdaQueryWrapper<Report>()
@@ -708,6 +723,7 @@ public class SessionService {
                     .eq(InterviewSession::getStatus, InterviewSession.STATUS_PENDING_REPORT)
                     .set(InterviewSession::getStatus, InterviewSession.STATUS_COMPLETED)
                     .setSql("version = version + 1"));
+            audit(s.getUserId(), "GENERATE_REPORT", "REPORT", row.getId(), "会话=" + s.getId());
             return buildReportView(reportMapper.selectById(row.getId()));
         } catch (Exception e) {
             log.warn("report generation failed for session {}: {}", s.getId(), e.getMessage());
@@ -761,22 +777,45 @@ public class SessionService {
                 .orderByDesc(InterviewSession::getStartedAt));
         Map<Long, Report> reports = reportsBySessionIds(
                 sessions.stream().map(InterviewSession::getId).toList());
-        return sessions.stream().map(s -> {
-            SessionDto.SummaryView v = new SessionDto.SummaryView();
-            v.setId(s.getId());
-            v.setPositionId(s.getPositionId());
-            v.setPositionName(s.getPositionName());
-            v.setMode(s.getMode());
-            v.setFocusCategory(s.getFocusCategory());
-            v.setStatus(s.getStatus());
-            v.setStartedAt(s.getStartedAt());
-            v.setLastActiveAt(s.getLastActiveAt());
-            Report r = reports.get(s.getId());
-            if (r != null && Report.STATUS_COMPLETED.equals(r.getStatus())) {
-                v.setTotalScore(r.getTotalScore());
-            }
-            return v;
-        }).toList();
+        return sessions.stream().map(s -> toSummary(s, reports)).toList();
+    }
+
+    /** 可选分页：不传 page/size 时保持原 List 响应，避免破坏既有前端与冒烟脚本 */
+    public Object history(Long userId, Integer page, Integer size) {
+        if (page == null && size == null) return history(userId);
+        int p = page == null ? 1 : page;
+        int s = size == null ? 20 : size;
+        if (p < 1 || s < 1 || s > 100) throw BizException.badRequest("page 从 1 起，size 范围 1–100");
+        harvestAbandoned(userId);
+        Page<InterviewSession> result = sessionMapper.selectPage(new Page<>(p, s),
+                new LambdaQueryWrapper<InterviewSession>()
+                        .eq(InterviewSession::getUserId, userId)
+                        .orderByDesc(InterviewSession::getStartedAt));
+        Map<Long, Report> reports = reportsBySessionIds(
+                result.getRecords().stream().map(InterviewSession::getId).toList());
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("records", result.getRecords().stream().map(x -> toSummary(x, reports)).toList());
+        out.put("total", result.getTotal());
+        out.put("page", p);
+        out.put("size", s);
+        return out;
+    }
+
+    private SessionDto.SummaryView toSummary(InterviewSession s, Map<Long, Report> reports) {
+        SessionDto.SummaryView v = new SessionDto.SummaryView();
+        v.setId(s.getId());
+        v.setPositionId(s.getPositionId());
+        v.setPositionName(s.getPositionName());
+        v.setMode(s.getMode());
+        v.setFocusCategory(s.getFocusCategory());
+        v.setStatus(s.getStatus());
+        v.setStartedAt(s.getStartedAt());
+        v.setLastActiveAt(s.getLastActiveAt());
+        Report r = reports.get(s.getId());
+        if (r != null && Report.STATUS_COMPLETED.equals(r.getStatus())) {
+            v.setTotalScore(r.getTotalScore());
+        }
+        return v;
     }
 
     public SessionDto.SessionView detail(Long userId, Long sessionId) {
@@ -791,17 +830,25 @@ public class SessionService {
      * 红线澄清：「历史不可变」约束的是**存在期间的内容**（快照/报告不被改写）；
      * 用户主动清除自己的数据是产品功能，走硬删且仅限本人。
      */
+    @Transactional
     public void deleteSession(Long userId, Long sessionId) {
         ownedSession(userId, sessionId);
         deleteCascade(sessionId);
+        audit(userId, "DELETE_SESSION", "INTERVIEW_SESSION", sessionId, null);
     }
 
     /** 清空本人全部历史场次，返回删除的场次数 */
+    @Transactional
     public int clearSessions(Long userId) {
         List<InterviewSession> mine = sessionMapper.selectList(new LambdaQueryWrapper<InterviewSession>()
                 .eq(InterviewSession::getUserId, userId));
         mine.forEach(s -> deleteCascade(s.getId()));
+        audit(userId, "CLEAR_HISTORY", "INTERVIEW_SESSION", null, "删除 " + mine.size() + " 场");
         return mine.size();
+    }
+
+    private void audit(Long userId, String action, String targetType, Long targetId, String detail) {
+        if (auditService != null) auditService.log(userId, action, targetType, targetId, detail);
     }
 
     /** 删除顺序：子表 → 父表（qa_round → question_item → report → interview_session） */

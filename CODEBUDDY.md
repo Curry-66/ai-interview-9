@@ -5,7 +5,7 @@
 ## 一、这是什么项目
 
 - 锐捷网络 A05「AI模拟面试与能力提升软件」（服创大赛企业命题）+ 课程《Web 开发技术 (Java)》项目二
-- **事实源顺序**：`docs/需求基线.md` v1.2（含三类边界条件 + 第 15 节只读证据扩展）→ `docs/openapi.yaml`（35 个 HTTP 操作 / 25 条路径）→ `docs/数据库设计.md` v1 → `db/schema.sql`
+- **事实源顺序**：`docs/需求基线.md` v1.2（含第 15 节只读证据扩展 + 第 16 节练习计划流程）→ `docs/openapi.yaml`（43 个 HTTP 操作 / 31 条路径）→ `docs/数据库设计.md` v1.3 → `db/schema.sql` + `db/migration/V1`–`V7`
 - 口头约定不生效，改动只走文档；三者不一致时以需求基线为准并回来修另外两个
 
 ## 二、文档地图
@@ -14,14 +14,14 @@
 | --- | --- |
 | `docs/需求基线.md` | 需求三层口径、用户故事 S01–S16、业务规则 BR1–BR8、状态机 B、AI 兜底 C、幂等 D、排除范围 P、第 15 节只读证据扩展 |
 | `docs/openapi.yaml` | 接口契约唯一来源，错误码语义以各接口 responses 为准 |
-| `docs/数据库设计.md` | 8 表设计原则（1.1–1.8）与写入流程（4.1–4.5） |
+| `docs/数据库设计.md` | 12 表设计原则（1.1–1.8）与写入流程（4.1–4.6，含 V7 计划打卡） |
 | `docs/原型/prototype-v1.html` | 5 屏低保真原型，交互分支引用基线条款号 |
 | `docs/同题双样本验证记录.md` | 老师反馈项：切题/偏题双样本、追问原话、历史报告重开、R2 多轮一致性证据 |
 | `db/schema.sql` | 建表脚本母本（= Flyway V1__baseline.sql） |
 
 ## 三、九步流程进度
 
-需求基线 ✅ → 原型 ✅ → 契约 ✅ → 数据 ✅ → 后端 ✅（最小闭环+管理端+真实 LLM+只读证据接口） → 前端 ✅（七屏，Scoot 黑黄主题+侧栏布局） → 验收 ✅（13 单元 + smoke-api 49 断言 + smoke-ui dev/单 jar 两套 5 步流 + consistency-check 23 断言 + tips-swipe 全绿，2026-12-16 真实 DeepSeek 链路复验）
+需求基线 ✅ → 原型 ✅ → 契约 ✅ → 数据 ✅ → 后端 ✅（最小闭环+管理端+真实 LLM+只读证据接口） → 前端 ✅（七屏，Scoot 黑黄主题+侧栏布局） → 验收 ✅（2026-12-21：64 单元 + smoke-api 99 断言 + smoke-pages 53 断言 ×2 + smoke-ui dev/单 jar 5 步流 + consistency-check 23 断言 + tips-swipe 全绿）
 
 > 视觉规范见 `docs/风格规范-Scoot.md`；LLM 切换见 `interview.llm.provider`（fake/deepseek）
 

@@ -171,6 +171,26 @@ const script = `async page => {
   await checkPage('/review', { cardFull: false })
   await checkPage('/growth', { table: true, cardFull: true })
   await checkPage('/weakness', { cardFull: true })
+
+  // ---- V7：报告导出按钮 / 练习计划页 ----
+  await page.goto(UI + '/report/' + sessionId, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(800)
+  const exportBtns = await page.getByRole('button', { name: /导出 (Markdown|JSON)/ }).count()
+  ok('报告页提供 Markdown/JSON 导出按钮', exportBtns === 2, 'count=' + exportBtns)
+  ok('报告页提供生成练习计划入口', await page.getByRole('button', { name: '生成练习计划' }).isVisible())
+
+  ok('侧栏包含练习计划入口', await page.getByRole('link', { name: '练习计划' }).count() === 1)
+  await checkPage('/plans', { cardFull: true })
+  await page.getByRole('button', { name: '从最近报告生成' }).click()
+  await page.locator('.task').first().waitFor({ timeout: 10000 })
+  ok('计划页生成两个弱项任务', await page.locator('.task').count() === 2, 'n=' + await page.locator('.task').count())
+  ok('计划页展示统计卡', (await page.locator('.stat').count()) >= 5)
+  await page.locator('.task').first().getByRole('button', { name: '打卡' }).click()
+  await page.waitForTimeout(900)
+  ok('打卡后按钮变为今日已打卡',
+    (await page.locator('.task').first().innerText()).includes('今日已打卡'))
+  await page.screenshot({ path: '.playwright-ui/pages-plans.png', fullPage: true })
+
   await page.goto(UI + '/review/' + sessionId, { waitUntil: 'networkidle' })
   await page.waitForTimeout(900)
   ok('/review/{id} 回放页可打开', await page.evaluate(() => !/404|NotFound/.test(document.body.innerText)), page.url())
@@ -196,7 +216,7 @@ const script = `async page => {
 
   // ---- 移动端 390：四个页面 + 登录页不横向溢出 ----
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const p of ['/history', '/review', '/growth', '/weakness']) {
+  for (const p of ['/history', '/review', '/growth', '/weakness', '/plans']) {
     await page.goto(UI + p, { waitUntil: 'networkidle' })
     await page.waitForTimeout(600)
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

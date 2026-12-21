@@ -5,7 +5,9 @@
         <b>评估报告 · {{ r.sessionId }}</b>
         <el-tag type="success">已完成 {{ fmt(r.generatedAt) }}</el-tag>
         <span class="spacer" />
-        <el-button type="primary" @click="again">再练一次（需从历史进入）</el-button>
+        <el-button plain :loading="exporting === 'md'" @click="download('md')">导出 Markdown</el-button>
+        <el-button plain :loading="exporting === 'json'" @click="download('json')">导出 JSON</el-button>
+        <el-button type="primary" :loading="makingPlan" @click="makePlan">生成练习计划</el-button>
       </div>
 
       <div class="total">
@@ -106,7 +108,7 @@ import { CircleCheck, Warning } from '@element-plus/icons-vue'
 import * as echarts from 'echarts/core'
 import { RadarChart } from 'echarts/charts'
 import { CanvasRenderer } from 'echarts/renderers'
-import { apiGetReport, apiGenerateReport } from '../api/http'
+import { apiGetReport, apiGenerateReport, apiExportReport, apiCreatePlan } from '../api/http'
 import { ApiError } from '../api/error'
 
 echarts.use([RadarChart, CanvasRenderer])
@@ -116,6 +118,8 @@ const router = useRouter()
 const sessionId = Number(route.params.sessionId)
 const r = ref(null)
 const regen = ref(false)
+const exporting = ref('')
+const makingPlan = ref(false)
 
 const DIM_LABELS = { correctness: '技术正确性', depth: '知识深度', logic: '逻辑严谨性', match: '岗位匹配度' }
 const dims = DIM_LABELS
@@ -190,6 +194,41 @@ async function gen() {
   } catch (e) {
     if (e instanceof ApiError) ElMessage.error(e.message)
   } finally { regen.value = false }
+}
+
+async function download(format) {
+  exporting.value = format
+  try {
+    const blob = await apiExportReport(sessionId, format)
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `interview-report-${sessionId}.${format === 'md' ? 'md' : 'json'}`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    ElMessage.success('报告已开始下载')
+  } catch (e) {
+    if (e instanceof ApiError) ElMessage.error(e.message)
+  } finally {
+    exporting.value = ''
+  }
+}
+
+async function makePlan() {
+  makingPlan.value = true
+  try {
+    await apiCreatePlan({ sessionId })
+    ElMessage.success('已按这份报告的最弱维度生成计划')
+    router.push('/plans')
+  } catch (e) {
+    if (e instanceof ApiError) {
+      ElMessage.error(e.code === 'PLAN_EXISTS' ? '这份报告的计划已存在' : e.message)
+    }
+  } finally {
+    makingPlan.value = false
+  }
 }
 
 function again() {

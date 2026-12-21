@@ -10,6 +10,7 @@ const routes = [
   { path: '/history', name: 'history', component: () => import('../views/HistoryView.vue'), meta: { roles: ['USER'] } },
   { path: '/growth', name: 'growth', component: () => import('../views/GrowthView.vue'), meta: { roles: ['USER'] } },
   { path: '/weakness', name: 'weakness', component: () => import('../views/WeaknessView.vue'), meta: { roles: ['USER'] } },
+  { path: '/plans', name: 'plans', component: () => import('../views/PlanView.vue'), meta: { roles: ['USER'] } },
   { path: '/review', name: 'review-list', component: () => import('../views/ReviewListView.vue'), meta: { roles: ['USER'] } },
   { path: '/review/:sessionId', name: 'review', component: () => import('../views/ReviewView.vue'), meta: { roles: ['USER'] } },
   { path: '/profile', name: 'profile', component: () => import('../views/ProfileView.vue'), meta: { roles: ['USER', 'ADMIN'] } },

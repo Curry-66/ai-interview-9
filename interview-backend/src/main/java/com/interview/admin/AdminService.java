@@ -2,6 +2,8 @@ package com.interview.admin;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.interview.audit.AuditService;
 import com.interview.common.BizException;
 import com.interview.entity.KnowledgeItem;
 import com.interview.entity.Position;
@@ -11,10 +13,15 @@ import com.interview.mapper.PositionMapper;
 import com.interview.mapper.QuestionMapper;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 管理端最小范围（基线 9.2）：岗位 + 题库 + 知识库三项 CRUD。
@@ -28,6 +35,9 @@ public class AdminService {
     private final QuestionMapper questionMapper;
     private final KnowledgeItemMapper knowledgeItemMapper;
 
+    @Autowired(required = false)
+    private AuditService auditService;
+
     // ---------- 岗位 ----------
 
     public List<Position> listPositions() {
@@ -35,6 +45,15 @@ public class AdminService {
                 .orderByAsc(Position::getId));
     }
 
+    public Object listPositions(Integer page, Integer size) {
+        if (page == null && size == null) return listPositions();
+        return paged(page, size, () -> positionMapper.selectPage(
+                new Page<>(normalizedPage(page), normalizedSize(size)),
+                new LambdaQueryWrapper<Position>().orderByAsc(Position::getId)));
+    }
+
+    @Transactional
+    @CacheEvict(cacheNames = "positions", allEntries = true)
     public Position createPosition(String name, String description) {
         requireName(name);
         Long dup = positionMapper.selectCount(new LambdaQueryWrapper<Position>()
@@ -46,9 +65,12 @@ public class AdminService {
         p.setEnabled(true);
         p.setCreatedAt(LocalDateTime.now());
         positionMapper.insert(p);
+        audit(null, "ADMIN_CREATE_POSITION", "POSITION", p.getId(), p.getName());
         return p;
     }
 
+    @Transactional
+    @CacheEvict(cacheNames = "positions", allEntries = true)
     public Position updatePosition(Long id, String name, String description, Boolean enabled) {
         Position p = positionMapper.selectById(id);
         if (p == null) throw BizException.notFound("岗位不存在");
@@ -62,6 +84,7 @@ public class AdminService {
         if (description != null) p.setDescription(description);
         if (enabled != null) p.setEnabled(enabled);
         positionMapper.updateById(p);
+        audit(null, "ADMIN_UPDATE_POSITION", "POSITION", p.getId(), p.getName());
         return p;
     }
 
@@ -76,6 +99,22 @@ public class AdminService {
                 .orderByAsc(Question::getPositionId).orderByAsc(Question::getId));
     }
 
+    /** 可选分页：不传 page/size 仍返回 List（兼容既有客户端），传了返回分页对象 */
+    public Object listQuestions(Long positionId, String category, String difficulty,
+                                Integer page, Integer size) {
+        if (page == null && size == null) return listQuestions(positionId, category, difficulty);
+        return paged(page, size, () -> questionMapper.selectPage(
+                new Page<>(normalizedPage(page), normalizedSize(size)),
+                new LambdaQueryWrapper<Question>()
+                        .eq(Question::getDeleted, 0L)
+                        .eq(positionId != null, Question::getPositionId, positionId)
+                        .eq(category != null, Question::getCategory, category)
+                        .eq(difficulty != null, Question::getDifficulty, difficulty)
+                        .orderByAsc(Question::getPositionId).orderByAsc(Question::getId)));
+    }
+
+    @Transactional
+    @CacheEvict(cacheNames = "positions", allEntries = true)
     public Question createQuestion(Long positionId, String category, String difficulty,
                                    String stem, List<String> followUpHints) {
         validateQuestion(positionId, category, difficulty, stem);
@@ -88,9 +127,12 @@ public class AdminService {
         q.setDeleted(0L);
         q.setCreatedAt(LocalDateTime.now());
         questionMapper.insert(q);
+        audit(null, "ADMIN_CREATE_QUESTION", "QUESTION", q.getId(), q.getStem());
         return q;
     }
 
+    @Transactional
+    @CacheEvict(cacheNames = "positions", allEntries = true)
     public Question updateQuestion(Long id, Long positionId, String category, String difficulty,
                                    String stem, List<String> followUpHints) {
         Question q = questionMapper.selectOne(new LambdaQueryWrapper<Question>()
@@ -109,9 +151,12 @@ public class AdminService {
         if (stem != null) q.setStem(stem);
         if (followUpHints != null) q.setFollowUpHints(toJson(followUpHints));
         questionMapper.updateById(q);
+        audit(null, "ADMIN_UPDATE_QUESTION", "QUESTION", q.getId(), q.getStem());
         return q;
     }
 
+    @Transactional
+    @CacheEvict(cacheNames = "positions", allEntries = true)
     public void deleteQuestion(Long id) {
         Question q = questionMapper.selectOne(new LambdaQueryWrapper<Question>()
                 .eq(Question::getId, id).eq(Question::getDeleted, 0L));
@@ -120,10 +165,13 @@ public class AdminService {
         questionMapper.update(null, new LambdaUpdateWrapper<Question>()
                 .eq(Question::getId, id)
                 .set(Question::getDeleted, id));
+        audit(null, "ADMIN_DELETE_QUESTION", "QUESTION", id, null);
     }
 
     // ---------- 知识库 ----------
 
+    @org.springframework.cache.annotation.Cacheable(cacheNames = "knowledgeItems",
+            key = "#positionId == null ? 'all' : #positionId.toString()")
     public List<KnowledgeItem> listKnowledgeItems(Long positionId) {
         return knowledgeItemMapper.selectList(new LambdaQueryWrapper<KnowledgeItem>()
                 .eq(KnowledgeItem::getDeleted, 0L)
@@ -131,6 +179,18 @@ public class AdminService {
                 .orderByAsc(KnowledgeItem::getKbCode));
     }
 
+    public Object listKnowledgeItems(Long positionId, Integer page, Integer size) {
+        if (page == null && size == null) return listKnowledgeItems(positionId);
+        return paged(page, size, () -> knowledgeItemMapper.selectPage(
+                new Page<>(normalizedPage(page), normalizedSize(size)),
+                new LambdaQueryWrapper<KnowledgeItem>()
+                        .eq(KnowledgeItem::getDeleted, 0L)
+                        .eq(positionId != null, KnowledgeItem::getPositionId, positionId)
+                        .orderByAsc(KnowledgeItem::getKbCode)));
+    }
+
+    @Transactional
+    @CacheEvict(cacheNames = {"knowledgeItems", "positions"}, allEntries = true)
     public KnowledgeItem createKnowledgeItem(Long positionId, String topic, String content) {
         validateKnowledge(positionId, topic, content);
         KnowledgeItem k = new KnowledgeItem();
@@ -141,9 +201,12 @@ public class AdminService {
         k.setDeleted(0L);
         k.setCreatedAt(LocalDateTime.now());
         knowledgeItemMapper.insert(k);
+        audit(null, "ADMIN_CREATE_KB", "KNOWLEDGE_ITEM", k.getId(), k.getKbCode());
         return k;
     }
 
+    @Transactional
+    @CacheEvict(cacheNames = {"knowledgeItems", "positions"}, allEntries = true)
     public KnowledgeItem updateKnowledgeItem(Long id, Long positionId, String topic, String content) {
         KnowledgeItem k = knowledgeItemMapper.selectOne(new LambdaQueryWrapper<KnowledgeItem>()
                 .eq(KnowledgeItem::getId, id).eq(KnowledgeItem::getDeleted, 0L));
@@ -158,10 +221,13 @@ public class AdminService {
             k.setContent(content);
         }
         knowledgeItemMapper.updateById(k);
+        audit(null, "ADMIN_UPDATE_KB", "KNOWLEDGE_ITEM", k.getId(), k.getKbCode());
         // 历史报告引用的是 payload 快照（设计 1.7），此处修改不影响已出报告
         return k;
     }
 
+    @Transactional
+    @CacheEvict(cacheNames = {"knowledgeItems", "positions"}, allEntries = true)
     public void deleteKnowledgeItem(Long id) {
         KnowledgeItem k = knowledgeItemMapper.selectOne(new LambdaQueryWrapper<KnowledgeItem>()
                 .eq(KnowledgeItem::getId, id).eq(KnowledgeItem::getDeleted, 0L));
@@ -169,9 +235,36 @@ public class AdminService {
         knowledgeItemMapper.update(null, new LambdaUpdateWrapper<KnowledgeItem>()
                 .eq(KnowledgeItem::getId, id)
                 .set(KnowledgeItem::getDeleted, id));
+        audit(null, "ADMIN_DELETE_KB", "KNOWLEDGE_ITEM", id, null);
     }
 
     // ---------- 私有 ----------
+
+    private <T> Map<String, Object> paged(Integer page, Integer size, java.util.function.Supplier<Page<T>> supplier) {
+        Page<T> result = supplier.get();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("records", result.getRecords());
+        out.put("total", result.getTotal());
+        out.put("page", normalizedPage(page));
+        out.put("size", normalizedSize(size));
+        return out;
+    }
+
+    private static int normalizedPage(Integer page) {
+        int p = page == null ? 1 : page;
+        if (p < 1) throw BizException.badRequest("page 从 1 起");
+        return p;
+    }
+
+    private static int normalizedSize(Integer size) {
+        int s = size == null ? 20 : size;
+        if (s < 1 || s > 100) throw BizException.badRequest("size 范围 1–100");
+        return s;
+    }
+
+    private void audit(Long userId, String action, String targetType, Long targetId, String detail) {
+        if (auditService != null) auditService.log(userId, action, targetType, targetId, detail);
+    }
 
     private void requireName(String name) {
         if (name == null || name.isBlank() || name.length() > 50) {

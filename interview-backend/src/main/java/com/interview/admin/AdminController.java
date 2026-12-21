@@ -19,8 +19,9 @@ public class AdminController {
     // ---- 岗位 ----
 
     @GetMapping("/positions")
-    public List<com.interview.entity.Position> positions() {
-        return adminService.listPositions();
+    public Object positions(@RequestParam(required = false) Integer page,
+                            @RequestParam(required = false) Integer size) {
+        return adminService.listPositions(page, size);
     }
 
     @PostMapping("/positions")
@@ -37,10 +38,12 @@ public class AdminController {
     // ---- 题库 ----
 
     @GetMapping("/questions")
-    public List<com.interview.entity.Question> questions(@RequestParam(required = false) Long positionId,
-                                                         @RequestParam(required = false) String category,
-                                                         @RequestParam(required = false) String difficulty) {
-        return adminService.listQuestions(positionId, category, difficulty);
+    public Object questions(@RequestParam(required = false) Long positionId,
+                            @RequestParam(required = false) String category,
+                            @RequestParam(required = false) String difficulty,
+                            @RequestParam(required = false) Integer page,
+                            @RequestParam(required = false) Integer size) {
+        return adminService.listQuestions(positionId, category, difficulty, page, size);
     }
 
     @PostMapping("/questions")
@@ -64,8 +67,11 @@ public class AdminController {
     // ---- 知识库 ----
 
     @GetMapping("/knowledge-items")
-    public List<com.interview.entity.KnowledgeItem> knowledgeItems(@RequestParam(required = false) Long positionId) {
-        return adminService.listKnowledgeItems(positionId);
+    public Object knowledgeItems(@RequestParam(required = false) Long positionId,
+                                 @RequestParam(required = false) Integer page,
+                                 @RequestParam(required = false) Integer size) {
+        if (page == null && size == null) return adminService.listKnowledgeItems(positionId);
+        return adminService.listKnowledgeItems(positionId, page, size);
     }
 
     @PostMapping("/knowledge-items")

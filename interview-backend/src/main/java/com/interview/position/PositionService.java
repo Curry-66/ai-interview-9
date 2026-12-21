@@ -10,6 +10,7 @@ import com.interview.mapper.PositionMapper;
 import com.interview.mapper.QuestionMapper;
 import com.interview.mapper.KnowledgeItemMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -24,6 +25,7 @@ public class PositionService {
     private final LlmClient llmClient;
 
     /** 岗位列表（登录后；仅启用岗位；aiAvailable 来自 LLM 健康检查，C4） */
+    @Cacheable(cacheNames = "positions", key = "'enabled'")
     public List<PositionView> listEnabled() {
         List<Position> positions = positionMapper.selectList(new LambdaQueryWrapper<Position>()
                 .eq(Position::getEnabled, true));

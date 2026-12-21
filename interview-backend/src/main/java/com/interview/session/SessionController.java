@@ -27,8 +27,9 @@ public class SessionController {
     }
 
     @GetMapping
-    public List<SessionDto.SummaryView> history() {
-        return sessionService.history(LoginContext.userId());
+    public Object history(@RequestParam(required = false) Integer page,
+                          @RequestParam(required = false) Integer size) {
+        return sessionService.history(LoginContext.userId(), page, size);
     }
 
     @GetMapping("/{sessionId}")

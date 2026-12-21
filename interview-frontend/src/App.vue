@@ -74,7 +74,7 @@
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Briefcase, Files, TrendCharts, Setting, SwitchButton, Close, ArrowRight, Notebook, VideoPlay } from '@element-plus/icons-vue'
+import { Briefcase, Files, TrendCharts, Setting, SwitchButton, Close, ArrowRight, Notebook, VideoPlay, Calendar } from '@element-plus/icons-vue'
 import { currentUser, clearSession } from './api/session'
 import { apiLogout, apiDeactivate } from './api/http'
 
@@ -89,7 +89,8 @@ const USER_NAV = [
   { to: '/history', label: '历史练习', icon: Files },
   { to: '/review', label: '面试回放', icon: VideoPlay },
   { to: '/growth', label: '成长曲线', icon: TrendCharts },
-  { to: '/weakness', label: '错题本', icon: Notebook }
+  { to: '/weakness', label: '错题本', icon: Notebook },
+  { to: '/plans', label: '练习计划', icon: Calendar }
 ]
 const ADMIN_NAV = [{ to: '/admin', label: '管理后台', icon: Setting }]
 const navItems = computed(() =>
@@ -168,6 +169,11 @@ const TIPS_BY_ROUTE = {
     '5 分制下 ≤2 分的作答计入错题本',
     '同一考点反复出错，比一次低分更值得练',
     '薄弱维度看的是多份报告的均值'
+  ],
+  '/plans': [
+    '计划从最近一场报告的最弱两个维度生成',
+    '每个任务每天只能打卡一次，累计三次完成',
+    '全部任务完成后计划自动标记为已完成'
   ],
   '/profile': [
     '邮箱是登录身份，这里改不了',

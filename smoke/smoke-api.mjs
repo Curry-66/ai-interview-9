@@ -254,6 +254,96 @@ async function main() {
       growth.data?.length === 1 && growth.data[0].points.length === 1, JSON.stringify(growth.data?.length))
   }
 
+  // ---------- 报告导出 / 练习计划 / 审计 / 分页（V7 增量） ----------
+  section('报告导出 / 练习计划 / 审计 / 分页')
+  {
+    async function rawText(path) {
+      const res = await fetch(BASE + path, {
+        headers: { Authorization: `Bearer ${userToken}` }
+      })
+      return { status: res.status, text: await res.text(), type: res.headers.get('content-type') || '' }
+    }
+
+    // 报告导出：md 人读版 + json 快照版 + 参数校验
+    const md = await rawText(`/sessions/${sessionId}/report/export?format=md`)
+    check('报告导出 Markdown（人读版含总分与维度表）',
+      md.status === 200 && md.text.includes('# AI 模拟面试报告') && md.text.includes('维度评分'),
+      `status=${md.status}`)
+    const jx = await rawText(`/sessions/${sessionId}/report/export?format=json`)
+    let exportJson = null
+    try { exportJson = JSON.parse(jx.text) } catch { /* 下方断言会报出 */ }
+    check('报告导出 JSON（含 sessionId 与 payload）',
+      jx.status === 200 && exportJson?.sessionId === sessionId && !!exportJson?.payload, `status=${jx.status}`)
+    const badFormat = await rawText(`/sessions/${sessionId}/report/export?format=pdf`)
+    check('非法导出格式 400', badFormat.status === 400, `status=${badFormat.status}`)
+
+    // 计划生成：按报告最弱两个维度，重复生成幂等
+    const plan = await api('POST', '/me/plans', { body: {}, token: userToken })
+    check('从报告生成计划 201，两个弱项任务',
+      plan.status === 201 && plan.data?.tasks?.length === 2 && plan.data?.sourceSessionId === sessionId,
+      `status=${plan.status} n=${plan.data?.tasks?.length}`)
+    const planId = plan.data?.id
+    const dims = (plan.data?.tasks || []).map(t => t.dim)
+    check('任务按维度分升序（最弱在前）', dims.length === 2 && dims[0] !== dims[1], JSON.stringify(dims))
+
+    const planDup = await api('POST', '/me/plans', { body: {}, token: userToken })
+    check('同一报告重复生成 → 200 复用原计划',
+      planDup.status === 200 && planDup.data?.id === planId, `status=${planDup.status}`)
+
+    const task = plan.data?.tasks?.[0]
+    const checkin1 = await api('POST', `/me/plans/${planId}/check-in`, { body: { taskId: task.id, note: '补了一组同类题' }, token: userToken })
+    check('首次打卡 201，计数 1 且任务未完成',
+      checkin1.status === 201 && checkin1.data?.checkinCount === 1 && checkin1.data?.taskStatus === 'PENDING',
+      `status=${checkin1.status} count=${checkin1.data?.checkinCount}`)
+    const checkinDup = await api('POST', `/me/plans/${planId}/check-in`, { body: { taskId: task.id }, token: userToken })
+    check('同日重复打卡 200 replay=true',
+      checkinDup.status === 200 && checkinDup.data?.replay === true, `status=${checkinDup.status}`)
+
+    const wrongTask = await api('POST', `/me/plans/${planId}/check-in`, { body: { taskId: 999999 }, token: userToken })
+    check('非本计划任务打卡 400', wrongTask.status === 400, `status=${wrongTask.status}`)
+
+    const planDetail = await api('GET', `/me/plans/${planId}`, { token: userToken })
+    check('计划详情返回任务与今日打卡标记',
+      planDetail.status === 200 && planDetail.data?.tasks?.[0]?.todayCheckedIn === true,
+      `status=${planDetail.status}`)
+
+    const stats = await api('GET', '/me/plans/stats', { token: userToken })
+    check('计划统计含计划数/打卡数/完成率',
+      stats.status === 200 && stats.data?.totalPlans === 1 && stats.data?.totalCheckins === 1
+        && stats.data?.completionRate !== undefined,
+      `status=${stats.status}`)
+
+    // 审计日志（旁路写入，记录关键业务动作）
+    const audit = await api('GET', '/me/audit-log', { token: userToken })
+    check('审计日志含登录/创建会话/生成报告/计划打卡',
+      audit.status === 200 && ['REGISTER', 'CREATE_SESSION', 'GENERATE_REPORT', 'PLAN_CHECKIN']
+        .every(a => (audit.data || []).some(x => x.action === a)),
+      `n=${audit.data?.length}`)
+    const auditPage = await api('GET', '/me/audit-log?page=1&size=3', { token: userToken })
+    check('审计日志分页返回 records/total',
+      auditPage.status === 200 && Array.isArray(auditPage.data?.records)
+        && auditPage.data.records.length === 3 && auditPage.data.total >= 3,
+      `total=${auditPage.data?.total}`)
+
+    // 可选分页：不传仍是数组，传了是分页对象
+    const histPaged = await api('GET', '/sessions?page=1&size=2', { token: userToken })
+    check('历史分页 records/total（不传仍是数组）',
+      histPaged.status === 200 && Array.isArray(histPaged.data?.records) && histPaged.data.total >= 1,
+      `total=${histPaged.data?.total}`)
+    const adminPaged = await api('GET', '/admin/questions?page=1&size=2', { token: adminToken })
+    check('管理端题库分页 records/total',
+      adminPaged.status === 200 && Array.isArray(adminPaged.data?.records) && adminPaged.data.total >= 2,
+      `total=${adminPaged.data?.total}`)
+    const auditBadPage = await api('GET', '/me/audit-log?page=0', { token: userToken })
+    check('非法分页参数 400', auditBadPage.status === 400, `status=${auditBadPage.status}`)
+
+    const archived = await api('DELETE', `/me/plans/${planId}`, { token: userToken })
+    check('归档计划 204 且列表不再展示',
+      archived.status === 204
+        && !(await api('GET', '/me/plans', { token: userToken })).data?.some(p => p.id === planId),
+      `status=${archived.status}`)
+  }
+
   // ---------- 账户资料 / 密码 / 注销 / 额度 / 错题本 / 会话详情 ----------
   section('账户资料 / 改密 / 注销 / 额度 / 错题本 / 会话详情')
   {
