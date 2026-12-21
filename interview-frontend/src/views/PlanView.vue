@@ -183,7 +183,14 @@ onMounted(load)
 }
 .plan-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .plan-title b { font-size: 15px; font-weight: 600; }
-.plan-meta { display: flex; align-items: center; gap: 10px; flex: none; font-size: 12px; color: var(--scoot-ink-body); }
+.plan-meta {
+  display: flex; align-items: center; gap: 12px; flex: none;
+  font-size: 12px; color: var(--scoot-ink-body);
+}
+/* 时间戳与两个链接按钮同一字号、同一间距：去掉 el-button 相邻默认左外距 */
+.plan-meta :deep(.el-button.is-link) {
+  font-size: 12px; font-weight: 400; margin-left: 0; padding: 0;
+}
 .task {
   display: flex; align-items: center; gap: 14px;
   padding: 12px 0;
