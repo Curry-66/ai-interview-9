@@ -115,7 +115,7 @@
 
 ```bash
 git log --date=short --format='%h %ad %s' --no-merges
-node smoke/smoke-api.mjs            # 99 断言
+node smoke/smoke-api.mjs            # 101 断言
 node smoke/smoke-ui.mjs             # 5 步 UI（dev 5174）
 node smoke/smoke-pages.mjs          # 53 断言页面布局巡检
 UI_BASE=http://127.0.0.1:8081 node smoke/smoke-ui.mjs  # 5 步 UI（单 jar）

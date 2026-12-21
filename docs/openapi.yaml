@@ -29,7 +29,7 @@ tags:
   - name: Growth
     description: 历史与能力成长
   - name: Plan
-    description: 练习计划与每日打卡（第二条业务流程）
+    description: 练习计划与打卡（第二条业务流程）
   - name: Audit
     description: 审计日志（只读）
   - name: Admin
@@ -680,7 +680,7 @@ paths:
       summary: 从报告最弱两个维度生成练习计划（第二条业务流程；同一来源报告幂等）
       description: >
         不传 sessionId 时取本人最近一场 COMPLETED 报告；传了必须是本人已完成的会话。
-        生成两个最弱维度任务，目标分为当前分+1（封顶 5），每个任务需累计 3 次每日打卡。
+        生成两个最弱维度任务，目标分为当前分+1（封顶 5），每个任务需累计 3 次打卡（同一天可连续打卡，V8）。
         同一来源报告已有 ACTIVE 计划时返回 200 复用，不重复建计划。
       requestBody:
         required: false
@@ -768,8 +768,8 @@ paths:
   /me/plans/{planId}/check-in:
     post:
       tags: [Plan]
-      summary: 任务打卡（每个任务每天一次，累计 3 次完成；同日重复幂等）
-      description: 事务内写打卡行 + 更新任务计数；全部任务 DONE 时计划自动转 COMPLETED。数据库 UNIQUE(task_id, checkin_date) 兜底并发双击。
+      summary: 任务打卡（V8：同一天可连续打卡，累计 3 次完成）
+      description: 事务内写打卡行 + 条件更新计数（checkin_count < target 才 +1，兜底并发双击）；全部任务 DONE 时计划自动转 COMPLETED。达标后再打卡返回 replay=true。
       parameters:
         - { name: planId, in: path, required: true, schema: { type: integer, format: int64 } }
       requestBody:
@@ -789,7 +789,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CheckinResult' }
         '200':
-          description: 同日重复打卡，replay=true
+          description: 达标后的重复打卡，replay=true
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CheckinResult' }
@@ -1042,7 +1042,7 @@ components:
         checkinCount: { type: integer }
         taskStatus: { type: string, enum: [PENDING, DONE] }
         planStatus: { type: string, enum: [ACTIVE, COMPLETED, ARCHIVED] }
-        replay: { type: boolean, description: true=同日重复打卡（HTTP 200） }
+        replay: { type: boolean, description: true=该任务已达目标次数后的重复打卡（HTTP 200） }
 
     PlanStats:
       type: object

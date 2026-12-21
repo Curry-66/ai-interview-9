@@ -28,7 +28,7 @@ com.interview
 ├── llm/        LlmClient 接口 + FakeLlmClient（provider=fake 默认）/ DeepSeekLlmClient（provider=deepseek，OpenAI 兼容，json_object 输出）
 │               ReportRequest.knowledge = 岗位知识库引用池（RAG）：报告 kbRefs/plan.kbRef 只能从这里选，
 │               SessionService.sanitizeKbRefs 硬过滤池外编号；追问 retrieveKb 按字符二元组重合度取 top-2 语料
-├── plan/       第二条业务流程：练习计划生成 / 每日打卡 / 统计（V7）
+├── plan/       第二条业务流程：练习计划生成 / 打卡（V8 起同日可连打）/ 统计（V7）
 ├── audit/      审计日志旁路写入 + 只读查询
 ├── entity/     12 表实体（与 docs/数据库设计.md 逐字段对应）
 └── mapper/     12 个 BaseMapper

@@ -47,11 +47,11 @@
           <div class="task-score">{{ t.currentScore }} → {{ t.targetScore }}</div>
           <el-button
             size="small"
-            :type="t.todayCheckedIn ? 'info' : 'primary'"
-            :disabled="t.todayCheckedIn || t.status === 'DONE'"
+            :type="t.status === 'DONE' ? 'info' : 'primary'"
+            :disabled="t.status === 'DONE'"
             :loading="checking === `${plan.id}-${t.id}`"
             @click="checkIn(plan, t)"
-          >{{ t.todayCheckedIn ? '今日已打卡' : (t.status === 'DONE' ? '已完成' : '打卡') }}</el-button>
+          >{{ t.status === 'DONE' ? '已完成' : '打卡' }}</el-button>
         </div>
       </el-card>
 
@@ -142,7 +142,7 @@ async function checkIn(plan, task) {
   checking.value = key
   try {
     const res = await apiPlanCheckin(plan.id, { taskId: task.id })
-    if (res.replay) ElMessage.info('今天已经打过卡了')
+    if (res.replay) ElMessage.info('这个任务的打卡已满 3 次')
     else ElMessage.success(res.planStatus === 'COMPLETED' ? '打卡成功，计划已完成！' : '打卡成功')
     await load()
   } catch (e) {

@@ -105,6 +105,8 @@ class PlanServiceTest {
         when(checkinMapper.selectOne(any())).thenReturn(null);
         when(checkinMapper.selectList(any())).thenReturn(List.of());
         when(checkinMapper.selectCount(any())).thenReturn(0L);
+        // 打卡走条件更新（V8）：默认返回 1 行生效，模拟未达标的正常递增
+        when(taskMapper.update(isNull(), any())).thenReturn(1);
     }
 
     @Test
@@ -162,13 +164,45 @@ class PlanServiceTest {
     }
 
     @Test
-    @DisplayName("同一天重复打卡：replay=true，不重复插入打卡行")
-    void duplicateCheckinSameDay() {
+    @DisplayName("同一天连续打卡也计数（V8）：第二次仍 replay=false")
+    void repeatCheckinSameDayCounts() {
         seedTasks();
         PlanCheckin existing = new PlanCheckin();
         existing.setTaskId(600L);
         existing.setCheckinDate(LocalDate.now());
         when(checkinMapper.selectOne(any())).thenReturn(existing);
+        tasks.get(0).setCheckinCount(1);
+        PlanDto.CheckinReq req = new PlanDto.CheckinReq();
+        req.setTaskId(600L);
+
+        PlanDto.CheckinResult r = service.checkIn(UID, 500L, req);
+
+        assertFalse(r.getReplay());
+        assertEquals(2, r.getCheckinCount());
+        verify(checkinMapper, times(1)).insert(any(PlanCheckin.class));
+    }
+
+    @Test
+    @DisplayName("达到目标次数后再打卡：replay=true，不再新增打卡行")
+    void overTargetCheckinReplays() {
+        seedTasks();
+        tasks.get(0).setCheckinCount(3);
+        tasks.get(0).setStatus(PlanTask.STATUS_DONE);
+        PlanDto.CheckinReq req = new PlanDto.CheckinReq();
+        req.setTaskId(600L);
+
+        PlanDto.CheckinResult r = service.checkIn(UID, 500L, req);
+
+        assertTrue(r.getReplay());
+        verify(checkinMapper, never()).insert(any(PlanCheckin.class));
+        verify(taskMapper, never()).update(isNull(), any());
+    }
+
+    @Test
+    @DisplayName("并发双击防护：条件更新未命中（返回 0 行）时按 replay 处理")
+    void conditionalUpdateMissReplays() {
+        seedTasks();
+        when(taskMapper.update(isNull(), any())).thenReturn(0);
         PlanDto.CheckinReq req = new PlanDto.CheckinReq();
         req.setTaskId(600L);
 

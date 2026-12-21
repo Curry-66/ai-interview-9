@@ -187,8 +187,9 @@ const script = `async page => {
   ok('计划页展示统计卡', (await page.locator('.stat').count()) >= 5)
   await page.locator('.task').first().getByRole('button', { name: '打卡' }).click()
   await page.waitForTimeout(900)
-  ok('打卡后按钮变为今日已打卡',
-    (await page.locator('.task').first().innerText()).includes('今日已打卡'))
+  const taskText = await page.locator('.task').first().innerText()
+  ok('打卡后计数前进且按钮仍可继续打（V8 同日可连打）',
+    taskText.includes('1/3 次') && !taskText.includes('已完成'), taskText.replace(/\s+/g, ' ').slice(0, 60))
   await page.screenshot({ path: '.playwright-ui/pages-plans.png', fullPage: true })
 
   await page.goto(UI + '/review/' + sessionId, { waitUntil: 'networkidle' })

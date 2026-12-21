@@ -17,7 +17,6 @@ import com.interview.mapper.ReportMapper;
 import com.interview.mapper.StudyPlanMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,8 +32,10 @@ import java.util.Map;
 
 /**
  * 练习计划（第二条业务流程）：从 COMPLETED 报告的最弱两个维度生成计划，
- * 每个任务每天可打卡一次，累计 3 次完成；全部任务完成后计划自动 COMPLETED。
- * 幂等：同一来源报告只保留一条 ACTIVE 计划；同一任务同一天打卡由 UNIQUE 约束兜底。
+ * 每个任务累计打卡 3 次完成（同一天可连续打卡，V8 起不再按日期限流）；
+ * 全部任务完成后计划自动 COMPLETED。
+ * 幂等：同一来源报告只保留一条 ACTIVE 计划；达目标的重复打卡返回 replay=true，
+ * 并发双击由「checkin_count < target 才 +1」的条件更新兜底。
  */
 @Service
 @RequiredArgsConstructor
@@ -146,7 +147,7 @@ public class PlanService {
         return toView(plan, tasks, todayByTask);
     }
 
-    /** 当日重复打卡返回 replay=true（HTTP 200），首次 201；唯一键冲突兜底并发双击 */
+    /** 达标后再打卡返回 replay=true（HTTP 200），首次 201；并发双击由条件更新兜底（V8：同一天可多次打卡） */
     @Transactional
     public PlanDto.CheckinResult checkIn(Long userId, Long planId, PlanDto.CheckinReq req) {
         StudyPlan plan = ownedPlan(userId, planId);
@@ -156,12 +157,21 @@ public class PlanService {
                 .last("LIMIT 1"));
         if (task == null) throw BizException.badRequest("TASK_NOT_IN_PLAN", "任务不属于该计划");
         LocalDate today = LocalDate.now();
+        int target = task.getTargetCheckins() == null ? TARGET_CHECKINS : task.getTargetCheckins();
+        int current = task.getCheckinCount() == null ? 0 : task.getCheckinCount();
+        if (current >= target || PlanTask.STATUS_DONE.equals(task.getStatus())) {
+            return result(plan, task, today, true);
+        }
 
-        PlanCheckin existing = checkinMapper.selectOne(new LambdaQueryWrapper<PlanCheckin>()
-                .eq(PlanCheckin::getTaskId, task.getId())
-                .eq(PlanCheckin::getCheckinDate, today)
-                .last("LIMIT 1"));
-        if (existing != null) {
+        // 条件更新防并发双击：只有 count < target 时才 +1，保证打卡行数与计数一致
+        int updated = taskMapper.update(null, new LambdaUpdateWrapper<PlanTask>()
+                .eq(PlanTask::getId, task.getId())
+                .lt(PlanTask::getCheckinCount, target)
+                .setSql("checkin_count = checkin_count + 1")
+                .set(PlanTask::getStatus, current + 1 >= target ? PlanTask.STATUS_DONE : PlanTask.STATUS_PENDING));
+        if (updated == 0) {
+            task.setCheckinCount(target);
+            task.setStatus(PlanTask.STATUS_DONE);
             return result(plan, task, today, true);
         }
 
@@ -172,16 +182,10 @@ public class PlanService {
         row.setCheckinDate(today);
         row.setNote(req.getNote());
         row.setCreatedAt(LocalDateTime.now());
-        try {
-            checkinMapper.insert(row);
-        } catch (DuplicateKeyException dup) {
-            return result(plan, task, today, true);
-        }
+        checkinMapper.insert(row);
 
-        int count = (task.getCheckinCount() == null ? 0 : task.getCheckinCount()) + 1;
-        task.setCheckinCount(count);
-        if (count >= task.getTargetCheckins()) task.setStatus(PlanTask.STATUS_DONE);
-        taskMapper.updateById(task);
+        task.setCheckinCount(current + 1);
+        if (current + 1 >= target) task.setStatus(PlanTask.STATUS_DONE);
 
         List<PlanTask> all = taskMapper.selectList(new LambdaQueryWrapper<PlanTask>()
                 .eq(PlanTask::getPlanId, planId));

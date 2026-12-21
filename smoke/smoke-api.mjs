@@ -296,8 +296,16 @@ async function main() {
       checkin1.status === 201 && checkin1.data?.checkinCount === 1 && checkin1.data?.taskStatus === 'PENDING',
       `status=${checkin1.status} count=${checkin1.data?.checkinCount}`)
     const checkinDup = await api('POST', `/me/plans/${planId}/check-in`, { body: { taskId: task.id }, token: userToken })
-    check('同日重复打卡 200 replay=true',
-      checkinDup.status === 200 && checkinDup.data?.replay === true, `status=${checkinDup.status}`)
+    check('同一天连续打卡也计数（V8）201 计数 2',
+      checkinDup.status === 201 && checkinDup.data?.checkinCount === 2 && checkinDup.data?.replay === false,
+      `status=${checkinDup.status} count=${checkinDup.data?.checkinCount}`)
+    const checkin3 = await api('POST', `/me/plans/${planId}/check-in`, { body: { taskId: task.id }, token: userToken })
+    check('第三次打卡 201 任务 DONE',
+      checkin3.status === 201 && checkin3.data?.checkinCount === 3 && checkin3.data?.taskStatus === 'DONE',
+      `status=${checkin3.status} task=${checkin3.data?.taskStatus}`)
+    const checkinOver = await api('POST', `/me/plans/${planId}/check-in`, { body: { taskId: task.id }, token: userToken })
+    check('达标后再打卡 200 replay=true',
+      checkinOver.status === 200 && checkinOver.data?.replay === true, `status=${checkinOver.status}`)
 
     const wrongTask = await api('POST', `/me/plans/${planId}/check-in`, { body: { taskId: 999999 }, token: userToken })
     check('非本计划任务打卡 400', wrongTask.status === 400, `status=${wrongTask.status}`)
@@ -309,7 +317,7 @@ async function main() {
 
     const stats = await api('GET', '/me/plans/stats', { token: userToken })
     check('计划统计含计划数/打卡数/完成率',
-      stats.status === 200 && stats.data?.totalPlans === 1 && stats.data?.totalCheckins === 1
+      stats.status === 200 && stats.data?.totalPlans === 1 && stats.data?.totalCheckins === 3
         && stats.data?.completionRate !== undefined,
       `status=${stats.status}`)
 

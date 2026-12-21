@@ -13,7 +13,7 @@
 - **幂等靠数据库**：answer_token UNIQUE（D1）、report.session_id UNIQUE（D3）、防双击时间窗（D4）
 - **历史不可变**：题目快照进 question_item，管理端编辑只影响未来
 - **按需组卷**：开场可选标准 5 题 / 快速 3 题 / 压力面（难题优先）；错题本可按错题分类一键「专项加练」（同类题型 1–5 题）
-- **第二条业务流程**：报告最弱两个维度自动生成练习计划，任务每日打卡一次、累计三次完成，全部完成自动结案（V7）
+- **第二条业务流程**：报告最弱两个维度自动生成练习计划，任务累计打卡三次完成（同一天可连续打卡，V8），全部完成自动结案（V7）
 - **后端工程化**：关键写操作 `@Transactional`、列表可选分页、审计日志旁路记录、岗位与知识库 Caffeine 只读缓存（写入即失效）
 - **Provider 可切换**：`fake`（离线确定性）/ `deepseek`（OpenAI 兼容）按配置热切，自动化验收不依赖外部服务
 
@@ -58,7 +58,7 @@ DEEPSEEK_API_KEY=sk-你的key java -jar interview-backend/target/interview-backe
 
 ```bash
 # 需后端 8081 + 前端 5174 均已启动
-node smoke/smoke-api.mjs     # 99 断言：注册登录/改密注销/抽题/追问/评分/幂等/异常码/证据包/一致性/模式/专项加练/计划打卡/导出/审计/分页
+node smoke/smoke-api.mjs     # 101 断言：注册登录/改密注销/抽题/追问/评分/幂等/异常码/证据包/一致性/模式/专项加练/计划打卡/导出/审计/分页
 node smoke/smoke-ui.mjs      # 5 步 UI 流：注册→岗位→选模式→答题→结束→报告页
 node smoke/smoke-pages.mjs   # 53 断言：全站布局/无右栏铺满/表格对齐/模式弹层/计划页打卡/移动端无溢出/管理端
 node smoke/llm-probe.mjs     # 真实 DeepSeek 追问探针
@@ -81,7 +81,7 @@ node smoke/tips-swipe.mjs    # 小贴士拖拽/点击/右滑切换
 │       ├── entity/ mapper/
 │       └── resources/db/migration/   # V1 基线 … V6 会话模式 / V7 计划打卡与审计
 ├── interview-frontend/    # Vue 3 多屏（登录/岗位/面试/报告/历史/回放/成长/错题本/练习计划/资料/管理后台）
-├── smoke/                 # API 99 断言 + 页面巡检 53 断言 + UI 5 步流 + 双样本 + LLM 探针
+├── smoke/                 # API 101 断言 + 页面巡检 53 断言 + UI 5 步流 + 双样本 + LLM 探针
 └── scripts/deploy.mjs     # 一键生产打包
 ```
 
@@ -89,7 +89,7 @@ node smoke/tips-swipe.mjs    # 小贴士拖拽/点击/右滑切换
 
 ```bash
 cd interview-backend
-mvn test     # 64 用例：SessionService 13 / SessionMode 8 / ReportExport 4 / PlanService 7 / AuthService 13 / AdminService 11 / GrowthService 3 / TokenStore 5
+mvn test     # 66 用例：SessionService 13 / SessionMode 8 / ReportExport 4 / PlanService 9 / AuthService 13 / AdminService 11 / GrowthService 3 / TokenStore 5
              # 覆盖 BR2 抽题与模式组卷 / BR3 归一化 / BR6 证据校验 / D1·D3·D4 幂等 / B2 状态机 / 计划生成与打卡幂等 / 报告导出 / 改密注销 / 软删语义
 ```
 
