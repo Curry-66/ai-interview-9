@@ -40,6 +40,7 @@
               </div>
               <div class="q-action">
                 <el-button size="small" plain @click="$router.push(`/report/${q.sessionId}`)">查看报告</el-button>
+                <el-button size="small" plain :disabled="!q.questionId" @click="favorite(q)">收藏</el-button>
                 <el-button
                   size="small" type="primary" :disabled="!q.category || !q.positionId"
                   :loading="startingKey === `${q.sessionId}-${q.questionIndex}`" @click="startSpecial(q)"
@@ -57,7 +58,7 @@
 import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { apiWeaknesses, apiCreateSession } from '../api/http'
+import { apiWeaknesses, apiCreateSession, apiAddFavorite } from '../api/http'
 import { ApiError, ERROR_TEXT } from '../api/error'
 
 const router = useRouter()
@@ -82,6 +83,16 @@ async function startSpecial(q) {
     }
   } finally {
     if (startingKey.value === key) startingKey.value = ''
+  }
+}
+
+async function favorite(q) {
+  if (!q.questionId) return
+  try {
+    await apiAddFavorite({ questionId: q.questionId, note: `错题 · ${q.score ?? ''} 分` })
+    ElMessage.success('已加入收藏夹，可在「我的套卷」中组卷')
+  } catch (e) {
+    if (e instanceof ApiError) ElMessage.error(e.message)
   }
 }
 

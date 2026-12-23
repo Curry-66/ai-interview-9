@@ -76,7 +76,7 @@ const list = ref([])
 
 /* 面试模式标签：标准不标，其余在岗位名后跟一枚小标签 */
 const CAT_TEXT = { TECH: '技术', PROJECT: '项目', SCENARIO: '场景', BEHAVIOR: '行为' }
-const MODE_TEXT = { QUICK: '快速 3 题', STRESS: '压力面' }
+const MODE_TEXT = { QUICK: '快速 3 题', STRESS: '压力面', PAPER: '自建套卷', JD_MATCH: 'JD 定向组卷' }
 const modeText = (row) => {
   if (row.mode === 'SPECIAL') return `专项加练·${CAT_TEXT[row.focusCategory] || row.focusCategory || ''}`
   return MODE_TEXT[row.mode] || ''
@@ -101,6 +101,7 @@ async function again(row) {
       positionId: row.positionId,
       mode: row.mode || 'STANDARD',
       focusCategory: row.focusCategory || undefined,
+      paperId: row.paperId || undefined,
     })
     router.push('/history')   // 新会话创建后刷新列表，由用户从列表进入
     ElMessage.success('已创建新场次，可在列表中看到「进行中」记录')

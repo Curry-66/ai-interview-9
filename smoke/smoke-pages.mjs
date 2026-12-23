@@ -207,12 +207,13 @@ const script = `async page => {
   await page.goto(UI + '/positions', { waitUntil: 'networkidle' })
   await page.waitForTimeout(800)
   ok('/positions 岗位页可打开', await page.getByRole('button', { name: '开始模拟面试' }).first().isVisible())
-  // 开场前选模式弹层：标准 / 快速 / 压力面，可取消不建场次
+  // 开场前选模式弹层：标准 / 快速 / 压力面 / JD 定向组卷，可取消不建场次
   await page.getByRole('button', { name: '开始模拟面试' }).first().click()
   await page.waitForTimeout(500)
   const modeOpts = await page.locator('.mode-dialog .mode-item').allInnerTexts()
-  ok('开场模式弹层提供标准/快速/压力面三选', modeOpts.length === 3 && modeOpts.join('|').includes('标准面试')
-    && modeOpts.join('|').includes('快速面试') && modeOpts.join('|').includes('压力面'), JSON.stringify(modeOpts))
+  ok('开场模式弹层提供标准/快速/压力面/JD 定向四选', modeOpts.length === 4 && modeOpts.join('|').includes('标准面试')
+    && modeOpts.join('|').includes('快速面试') && modeOpts.join('|').includes('压力面')
+    && modeOpts.join('|').includes('JD 定向组卷'), JSON.stringify(modeOpts))
   ok('开场模式默认选中标准面试', await page.locator('.mode-dialog .mode-item.on').innerText().then(t => t.includes('标准面试')))
   await page.screenshot({ path: '.playwright-ui/pages-mode-dialog.png' })
   await page.getByRole('button', { name: '取消' }).click()
@@ -223,7 +224,7 @@ const script = `async page => {
 
   // ---- 移动端 390：四个页面 + 登录页不横向溢出 ----
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const p of ['/history', '/review', '/growth', '/weakness', '/plans']) {
+  for (const p of ['/history', '/review', '/growth', '/weakness', '/plans', '/review-queue', '/papers']) {
     await page.goto(UI + p, { waitUntil: 'networkidle' })
     await page.waitForTimeout(600)
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
@@ -246,7 +247,8 @@ const script = `async page => {
   await page.waitForURL('**/admin', { timeout: 20000 })
   await page.waitForTimeout(1200)
   const adminText = await page.evaluate(() => document.body.innerText)
-  ok('管理端三 Tab（岗位/题库/知识库）', adminText.includes('岗位') && adminText.includes('题库') && adminText.includes('知识库'))
+  ok('管理端四 Tab（岗位/题库/知识库/JD 定向组卷）', adminText.includes('岗位') && adminText.includes('题库')
+    && adminText.includes('知识库') && adminText.includes('JD 定向组卷'))
   ok('管理端无横向溢出', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
   await page.screenshot({ path: '.playwright-ui/pages-admin.png', fullPage: true })
 

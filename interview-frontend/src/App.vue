@@ -74,7 +74,7 @@
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Briefcase, Files, TrendCharts, Setting, SwitchButton, Close, ArrowRight, Notebook, VideoPlay, Calendar } from '@element-plus/icons-vue'
+import { Briefcase, Files, TrendCharts, Setting, SwitchButton, Close, ArrowRight, Notebook, VideoPlay, Calendar, Clock, Collection } from '@element-plus/icons-vue'
 import { currentUser, clearSession } from './api/session'
 import { apiLogout, apiDeactivate } from './api/http'
 
@@ -90,7 +90,9 @@ const USER_NAV = [
   { to: '/review', label: '面试回放', icon: VideoPlay },
   { to: '/growth', label: '成长曲线', icon: TrendCharts },
   { to: '/weakness', label: '错题本', icon: Notebook },
-  { to: '/plans', label: '练习计划', icon: Calendar }
+  { to: '/plans', label: '练习计划', icon: Calendar },
+  { to: '/review-queue', label: '复习队列', icon: Clock },
+  { to: '/papers', label: '我的套卷', icon: Collection }
 ]
 const ADMIN_NAV = [{ to: '/admin', label: '管理后台', icon: Setting }]
 const navItems = computed(() =>

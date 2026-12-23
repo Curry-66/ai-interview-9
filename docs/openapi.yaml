@@ -1,6 +1,6 @@
 # =============================================================================
 # AI 模拟面试与能力提升平台 — 接口契约（OpenAPI 3.0.3）
-# 全项目唯一契约来源；接口总数 43 = Identity 7 + Practice 14 + Growth 4 + Plan 6 + Audit 1 + Admin 11（按 HTTP 操作计；路径数 31）
+# 全项目唯一契约来源；接口总数 61 = Identity 7 + Practice 15 + Growth 4 + Plan 6 + Review 5 + Paper 8 + Jd 4 + Audit 1 + Admin 11（按 HTTP 操作计；路径数 45）
 # 依据：docs/需求基线.md v1.1 ／ docs/原型/prototype-v1.html
 # 纪律：
 #   - 登录墙：除 auth/register、auth/login 外所有接口需 Bearer Token
@@ -30,6 +30,12 @@ tags:
     description: 历史与能力成长
   - name: Plan
     description: 练习计划与打卡（第二条业务流程）
+  - name: Review
+    description: 错题复习队列（第三条业务流程，SM-2 间隔复习）
+  - name: Paper
+    description: 收藏夹与自建套卷（第四条业务流程）
+  - name: Jd
+    description: JD 匹配定制组卷（第五条业务流程）
   - name: Audit
     description: 审计日志（只读）
   - name: Admin
@@ -255,8 +261,10 @@ paths:
       summary: 发起模拟面试（S03；创建即生成题单并持久化，BR2）
       description: >
         模式（2026-12-21）：STANDARD=标准 5 题（四类各≥1）；QUICK=快速 3 题；STRESS=压力面 5 题（难题优先）；
-        SPECIAL=专项加练，只抽 focusCategory 分类题（1–5 题，可不足 5 题，至少 1 题）。
-        专项加练按错题本中某道错题的题型分类发起；D4 防双击按「岗位 + 模式（+ 专项分类）」去重。
+        SPECIAL=专项加练，只抽 focusCategory 分类题（1–5 题，可不足 5 题，至少 1 题）；
+        PAPER=自建套卷，按 paperId 对应卷内固定题序出题（2026-12-23）；
+        JD_MATCH=JD 定向组卷，按岗位 JD 关键词加权抽题（需管理员先录入 JD，2026-12-23）。
+        防双击按「岗位 + 模式（+ 专项分类 / 套卷 ID）」去重。
       requestBody:
         required: true
         content:
@@ -994,6 +1002,195 @@ paths:
       responses:
         '204': { description: 删除成功 }
 
+  # ============================ 第三条业务流程：错题复习队列（V10） ============================
+  /me/review-queue:
+    get:
+      tags: [Review]
+      summary: 我的复习队列（按到期时间升序；status=DUE/MASTERED 可筛选，due 字段标出是否已到期）
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string, enum: [DUE, MASTERED] } }
+      responses:
+        '200': { description: 队列条目数组 }
+  /me/review-queue/from-weaknesses:
+    post:
+      tags: [Review]
+      summary: 从本人已完成报告的弱题（≤2 分）一键入队，已入队题目幂等跳过
+      responses:
+        '200': { description: 返回 imported / skipped / totalWeak }
+  /me/review-queue/{id}/master:
+    post:
+      tags: [Review]
+      summary: 标记掌握：SM-2 间隔 1→3→7→15→30 天，ease +0.1，连续掌握 3 次自动 MASTERED
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: 更新后的队列条目 }
+        '404': { description: 条目不存在或非本人 }
+  /me/review-queue/{id}/defer:
+    post:
+      tags: [Review]
+      summary: 延后复习（默认 +1 天，可指定 days 1–30；ease -0.2，下限 1.30）
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days: { type: integer, minimum: 1, maximum: 30 }
+      responses:
+        '200': { description: 更新后的队列条目 }
+        '404': { description: 条目不存在或非本人 }
+  /me/review-queue/{id}/drill:
+    post:
+      tags: [Review]
+      summary: 到期一键转专项加练（按该题分类开 SPECIAL 会话，201 新建 / 200 防双击命中）
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '201': { description: 新建专项会话 }
+        '200': { description: 命中防双击已有会话 }
+
+  # ============================ 第四条业务流程：收藏夹与自建套卷（V11） ============================
+  /positions/{positionId}/questions:
+    get:
+      tags: [Paper]
+      summary: 列出指定岗位可用题目（题干/分类/难度，供自建套卷选题）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: 题目精简列表 }
+        '400': { description: 岗位不存在或已停用 }
+  /me/favorites:
+    get:
+      tags: [Paper]
+      summary: 我的题目收藏列表
+      responses:
+        '200': { description: 收藏数组 }
+    post:
+      tags: [Paper]
+      summary: 收藏题目（201 首次；200 幂等命中并可选更新备注）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [questionId]
+              properties:
+                questionId: { type: integer, format: int64 }
+                note: { type: string, maxLength: 300 }
+      responses:
+        '201': { description: 首次收藏 }
+        '200': { description: 已收藏，幂等 }
+        '404': { description: 题目不存在 }
+  /me/favorites/{questionId}:
+    delete:
+      tags: [Paper]
+      summary: 取消收藏
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: 取消成功 }
+        '404': { description: 收藏不存在 }
+  /me/papers:
+    get:
+      tags: [Paper]
+      summary: 我的自建套卷列表
+      responses:
+        '200': { description: 套卷数组（含 questionCount） }
+    post:
+      tags: [Paper]
+      summary: 创建自建套卷（固定题序，1–20 题且须同属所选岗位）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, positionId, questionIds]
+              properties:
+                title: { type: string, maxLength: 80 }
+                positionId: { type: integer, format: int64 }
+                description: { type: string, maxLength: 300 }
+                questionIds: { type: array, items: { type: integer, format: int64 }, maxItems: 20 }
+      responses:
+        '201': { description: 创建成功 }
+        '400': { description: 题目与岗位不一致或题数超限 }
+  /me/papers/{paperId}:
+    get:
+      tags: [Paper]
+      summary: 套卷详情（含按序题目列表）
+      parameters:
+        - { name: paperId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: 套卷详情 }
+        '404': { description: 套卷不存在或非本人 }
+    delete:
+      tags: [Paper]
+      summary: 删除套卷（不影响历史会话题单快照）
+      parameters:
+        - { name: paperId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: 删除成功 }
+        '404': { description: 套卷不存在或非本人 }
+  /me/papers/{paperId}/sessions:
+    post:
+      tags: [Paper]
+      summary: 用自建套卷发起 PAPER 模式面试（按卷内固定题序快照，201 新建 / 200 防双击命中）
+      parameters:
+        - { name: paperId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '201': { description: 新建面试会话 }
+        '200': { description: 命中防双击已有会话 }
+        '404': { description: 套卷不存在或非本人 }
+
+  # ============================ 第五条业务流程：JD 匹配定制组卷（V12） ============================
+  /admin/positions/{positionId}/jd:
+    get:
+      tags: [Jd]
+      summary: 管理端查看岗位 JD 与关键词权重（hasJd=false 表示未录入）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: JD 视图 }
+    put:
+      tags: [Jd]
+      summary: 录入/更新岗位 JD，提取关键词与权重并清空岗位缓存（仅管理员）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jdText]
+              properties:
+                jdText: { type: string, minLength: 10, maxLength: 10000 }
+      responses:
+        '200': { description: 保存成功并返回提取的关键词 }
+        '400': { description: JD 过短或未识别到关键词 }
+  /admin/positions/{positionId}/jd/match-preview:
+    get:
+      tags: [Jd]
+      summary: 预览 JD 关键词加权命中题干排名（仅管理员）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 20 } }
+      responses:
+        '200': { description: 命中题干、匹配分与命中关键词 }
+        '400': { description: 该岗位尚未录入 JD }
+  /positions/{positionId}/jd:
+    get:
+      tags: [Jd]
+      summary: 练习者查看岗位 JD 摘要与关键词（不暴露 JD 全文）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: JD 摘要与关键词视图 }
 components:
   securitySchemes:
     bearerAuth:

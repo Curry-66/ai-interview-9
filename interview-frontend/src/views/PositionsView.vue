@@ -29,6 +29,7 @@
                 <div class="tags">
                   <el-tag>题库 {{ p.questionCount }} 题</el-tag>
                   <el-tag type="success">知识库 {{ p.kbCount }} 条</el-tag>
+                  <el-tag v-if="jdMap[p.id]?.hasJd" type="warning">JD 定向可用</el-tag>
                   <el-tag v-if="!p.enabled" type="warning">已停用</el-tag>
                 </div>
               </div>
@@ -86,6 +87,7 @@
         <div class="mode-head">
           <h3>选择面试模式</h3>
           <p>{{ modeTarget?.name }} · 进入面试后模式不可更改</p>
+          <p v-if="jdKeywords.length" class="jd-hint">JD 关键词：{{ jdKeywords.join(' · ') }}</p>
         </div>
       </template>
       <div class="mode-list" role="radiogroup" aria-label="面试模式">
@@ -113,7 +115,7 @@ import { onMounted, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
-import { apiPositions, apiCreateSession, apiHistory, apiQuota } from '../api/http'
+import { apiPositions, apiCreateSession, apiHistory, apiQuota, apiPublicJd } from '../api/http'
 import { ApiError, ERROR_TEXT } from '../api/error'
 
 const router = useRouter()
@@ -126,7 +128,10 @@ const MODES = [
   { value: 'STANDARD', label: '标准面试', tag: '5 题', desc: '四类题型各至少 1 题，完整复盘并生成证据化报告' },
   { value: 'QUICK', label: '快速面试', tag: '3 题', desc: '技术 / 项目 / 场景各 1 题，碎片时间快速练手' },
   { value: 'STRESS', label: '压力面', tag: '难题优先', desc: '优先抽取困难题，追问照常拉满，适合冲刺' },
+  { value: 'JD_MATCH', label: 'JD 定向组卷', tag: 'JD 匹配', desc: '按岗位 JD 关键词加权抽题，聚焦岗位真实要求（需管理员先录入 JD）' },
 ]
+const jdMap = ref({})
+const jdKeywords = computed(() => (jdMap.value[modeTarget.value?.id]?.keywords || []).slice(0, 8).map(k => k.keyword))
 const quota = ref({})
 const history = ref([])
 const keyword = ref('')
@@ -146,8 +151,12 @@ onMounted(() => {
 })
 
 async function loadPositions() {
-  try { positions.value = await apiPositions() }
-  catch (e) { if (e instanceof ApiError) ElMessage.error(e.message) }
+  try {
+    positions.value = await apiPositions()
+    for (const p of positions.value) {
+      try { jdMap.value[p.id] = await apiPublicJd(p.id) } catch { /* JD 不可用时静默降级 */ }
+    }
+  } catch (e) { if (e instanceof ApiError) ElMessage.error(e.message) }
 }
 
 /** 右栏数据拿不到不拦主内容——静默降级成空态 */
@@ -246,6 +255,7 @@ async function confirmStart() {
 /* 面试模式选择弹层：黑白黄同一套语言，选项卡整行可点 */
 .mode-head h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--scoot-black); }
 .mode-head p { margin: 6px 0 0; font-size: 12px; color: var(--scoot-ink-muted); }
+.mode-head .jd-hint { color: var(--scoot-ink-body); }
 .mode-list { display: flex; flex-direction: column; gap: 10px; }
 .mode-item {
   display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left;

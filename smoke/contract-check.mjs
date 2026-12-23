@@ -38,8 +38,8 @@ for (const line of fs.readFileSync(YAML_PATH, 'utf8').split(/\r?\n/)) {
 }
 
 check('springdoc 生成了运行时契约', runtimeOps.size > 0, `n=${runtimeOps.size}`)
-check('openapi.yaml 路径数 31 / 操作数 43',
-  yamlOps.size === 43, `n=${yamlOps.size}`)
+check('openapi.yaml 路径数 45 / 操作数 61',
+  yamlOps.size === 61, `n=${yamlOps.size}`)
 check('运行时与手维护契约操作数一致', runtimeOps.size === yamlOps.size,
   `runtime=${runtimeOps.size} yaml=${yamlOps.size}`)
 

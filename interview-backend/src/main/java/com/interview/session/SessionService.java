@@ -58,6 +58,14 @@ public class SessionService {
     @Autowired(required = false)
     private AuditService auditService;
 
+    /** 自建套卷 / JD 关键词依赖：单测直接构造服务时为 null，仅 PAPER / JD_MATCH 模式使用 */
+    @Autowired(required = false)
+    private CustomPaperMapper customPaperMapper;
+    @Autowired(required = false)
+    private CustomPaperItemMapper customPaperItemMapper;
+    @Autowired(required = false)
+    private PositionKeywordMapper positionKeywordMapper;
+
     private static final List<String> CATEGORIES = List.of("TECH", "PROJECT", "SCENARIO", "BEHAVIOR");
     /** 报告知识引用池上限：超过则按相关度裁剪，控制 prompt 长度 */
     private static final int KB_POOL_LIMIT = 8;
@@ -107,12 +115,18 @@ public class SessionService {
         Long positionId = req.getPositionId();
         String mode = normalizeMode(req.getMode());
         String focusCategory = null;
+        Long paperId = null;
         if (InterviewSession.MODE_SPECIAL.equals(mode)) {
             focusCategory = req.getFocusCategory();
             if (focusCategory == null || !CATEGORIES.contains(focusCategory)) {
                 throw BizException.badRequest("PARAM_INVALID", "专项加练需指定题型分类（TECH/PROJECT/SCENARIO/BEHAVIOR）");
             }
         }
+        if (InterviewSession.MODE_PAPER.equals(mode)) {
+            paperId = req.getPaperId();
+            if (paperId == null) throw BizException.badRequest("PARAM_INVALID", "自建套卷模式需指定 paperId");
+        }
+        boolean jdMatched = InterviewSession.MODE_JD_MATCH.equals(mode);
         Position p = positionMapper.selectById(positionId);
         if (p == null || !Boolean.TRUE.equals(p.getEnabled())) {
             throw BizException.badRequest("岗位不存在或已停用");
@@ -128,6 +142,8 @@ public class SessionService {
                 .orderByDesc(InterviewSession::getId)
                 .last("LIMIT 1");
         if (focusCategory != null) dedupW.eq(InterviewSession::getFocusCategory, focusCategory);
+        if (paperId != null) dedupW.eq(InterviewSession::getPaperId, paperId);
+        if (jdMatched) dedupW.eq(InterviewSession::getJdMatched, true);
         InterviewSession dedup = sessionMapper.selectOne(dedupW);
         if (dedup != null) {
             created[0] = false;
@@ -156,13 +172,24 @@ public class SessionService {
 
         int count = InterviewSession.MODE_QUICK.equals(mode) ? 3 : props.getSession().getQuestionCount();
         List<Question> picked;
-        if (InterviewSession.MODE_SPECIAL.equals(mode)) {
+        if (InterviewSession.MODE_PAPER.equals(mode)) {
+            picked = pickByPaper(userId, paperId, positionId);
+            if (picked.isEmpty()) {
+                throw BizException.badRequest("自建套卷暂无可用题目，请先添加题目");
+            }
+            count = picked.size();
+        } else if (InterviewSession.MODE_SPECIAL.equals(mode)) {
             picked = pickByCategory(positionId, focusCategory, count);
             if (picked.isEmpty()) {
                 throw BizException.badRequest("该专项分类暂无可用题目，请换一类或联系管理员补充题库");
             }
         } else if (InterviewSession.MODE_STRESS.equals(mode)) {
             picked = pickStress(positionId, count);
+            if (picked.size() < count) {
+                throw BizException.badRequest("该岗位题库题目不足 " + count + " 道，请联系管理员补充");
+            }
+        } else if (jdMatched) {
+            picked = pickByJdKeywords(positionId, count);
             if (picked.size() < count) {
                 throw BizException.badRequest("该岗位题库题目不足 " + count + " 道，请联系管理员补充");
             }
@@ -179,6 +206,8 @@ public class SessionService {
         s.setPositionName(p.getName());
         s.setMode(mode);
         s.setFocusCategory(focusCategory);
+        s.setPaperId(paperId);
+        s.setJdMatched(jdMatched);
         s.setStatus(InterviewSession.STATUS_IN_PROGRESS);
         s.setVersion(1);
         s.setStartedAt(now);
@@ -218,8 +247,9 @@ public class SessionService {
         if (raw == null || raw.isBlank()) return InterviewSession.MODE_STANDARD;
         String m = raw.trim().toUpperCase();
         if (!List.of(InterviewSession.MODE_STANDARD, InterviewSession.MODE_QUICK,
-                InterviewSession.MODE_STRESS, InterviewSession.MODE_SPECIAL).contains(m)) {
-            throw BizException.badRequest("PARAM_INVALID", "mode 必须是 STANDARD/QUICK/STRESS/SPECIAL");
+                InterviewSession.MODE_STRESS, InterviewSession.MODE_SPECIAL,
+                InterviewSession.MODE_PAPER, InterviewSession.MODE_JD_MATCH).contains(m)) {
+            throw BizException.badRequest("PARAM_INVALID", "mode 必须是 STANDARD/QUICK/STRESS/SPECIAL/PAPER/JD_MATCH");
         }
         return m;
     }
@@ -269,6 +299,72 @@ public class SessionService {
                 .eq(Question::getDeleted, 0L)
                 .orderByAsc(Question::getId));
         return pool.stream().limit(count).toList();
+    }
+
+    /** 自建套卷：按卷内固定题序取题，校验归属与岗位一致（V11） */
+    private List<Question> pickByPaper(Long userId, Long paperId, Long positionId) {
+        if (customPaperMapper == null || customPaperItemMapper == null) {
+            throw BizException.badRequest("自建套卷服务不可用");
+        }
+        CustomPaper paper = customPaperMapper.selectById(paperId);
+        if (paper == null || !userId.equals(paper.getUserId())) {
+            throw BizException.notFound("套卷不存在");
+        }
+        if (!positionId.equals(paper.getPositionId())) {
+            throw BizException.badRequest("套卷与所选岗位不一致");
+        }
+        List<CustomPaperItem> items = customPaperItemMapper.selectList(new LambdaQueryWrapper<CustomPaperItem>()
+                .eq(CustomPaperItem::getPaperId, paperId)
+                .orderByAsc(CustomPaperItem::getSortOrder)
+                .orderByAsc(CustomPaperItem::getId));
+        List<Question> out = new ArrayList<>();
+        for (CustomPaperItem it : items) {
+            Question q = questionMapper.selectById(it.getQuestionId());
+            if (q != null && (q.getDeleted() == null || q.getDeleted() == 0L)
+                    && positionId.equals(q.getPositionId())) {
+                out.add(q);
+            }
+        }
+        return out;
+    }
+
+    /** JD 定向组卷：按 JD 关键词命中题干加权排序，不足部分用常规组卷补齐（V12） */
+    private List<Question> pickByJdKeywords(Long positionId, int count) {
+        List<PositionKeyword> keywords = positionKeywordMapper == null ? List.of()
+                : positionKeywordMapper.selectList(new LambdaQueryWrapper<PositionKeyword>()
+                        .eq(PositionKeyword::getPositionId, positionId)
+                        .orderByDesc(PositionKeyword::getWeight));
+        if (keywords.isEmpty()) {
+            throw BizException.badRequest("该岗位尚未录入 JD，请先由管理员录入岗位 JD");
+        }
+        List<Question> all = questionMapper.selectList(new LambdaQueryWrapper<Question>()
+                .eq(Question::getPositionId, positionId)
+                .eq(Question::getDeleted, 0L));
+        Map<Long, Double> score = new HashMap<>();
+        for (Question q : all) {
+            String stem = q.getStem() == null ? "" : q.getStem().toLowerCase(Locale.ROOT);
+            double s = 0;
+            for (PositionKeyword kw : keywords) {
+                String word = kw.getKeyword() == null ? "" : kw.getKeyword().toLowerCase(Locale.ROOT);
+                if (!word.isBlank() && stem.contains(word)) {
+                    s += kw.getWeight() == null ? 1.0 : kw.getWeight().doubleValue();
+                }
+            }
+            score.put(q.getId(), s);
+        }
+        List<Question> ranked = all.stream()
+                .filter(q -> score.getOrDefault(q.getId(), 0.0) > 0)
+                .sorted(Comparator.comparingDouble((Question q) -> -score.getOrDefault(q.getId(), 0.0))
+                        .thenComparing(Question::getId))
+                .limit(count)
+                .collect(Collectors.toCollection(ArrayList::new));
+        if (ranked.size() < count) {
+            for (Question q : pickQuestions(positionId, count)) {
+                if (ranked.size() >= count) break;
+                if (ranked.stream().noneMatch(x -> x.getId().equals(q.getId()))) ranked.add(q);
+            }
+        }
+        return ranked;
     }
 
     // ==================== 提交答案（S04/S05，D1/D2/D5） ====================
@@ -863,6 +959,8 @@ public class SessionService {
         v.setPositionName(s.getPositionName());
         v.setMode(s.getMode());
         v.setFocusCategory(s.getFocusCategory());
+        v.setPaperId(s.getPaperId());
+        v.setJdMatched(s.getJdMatched());
         v.setStatus(s.getStatus());
         v.setStartedAt(s.getStartedAt());
         v.setLastActiveAt(s.getLastActiveAt());
@@ -1096,6 +1194,8 @@ public class SessionService {
         v.setPositionName(s.getPositionName());
         v.setMode(s.getMode());
         v.setFocusCategory(s.getFocusCategory());
+        v.setPaperId(s.getPaperId());
+        v.setJdMatched(s.getJdMatched());
         v.setStatus(s.getStatus());
         v.setVersion(s.getVersion());
         v.setStartedAt(s.getStartedAt());

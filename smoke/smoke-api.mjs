@@ -556,6 +556,89 @@ async function main() {
     check('SPECIAL 非法 focusCategory → 400', badCat.status === 400, `status=${badCat.status}`)
   }
 
+  // ---------- 三条新业务流程（2026-12-23） ----------
+  section('错题复习队列 / 收藏夹与自建套卷 / JD 定向组卷')
+  {
+    const bank = await api('GET', '/positions/1/questions', { token: userToken })
+    const qids = (bank.data || []).map(q => q.id)
+    check('岗位题库列表可用于自建套卷选题', bank.status === 200 && qids.length >= 2 && bank.data[0].stem,
+      `status=${bank.status} n=${qids.length}`)
+
+    const fav0 = await api('GET', '/me/favorites', { token: userToken })
+    check('收藏夹初始为空数组', fav0.status === 200 && Array.isArray(fav0.data), `status=${fav0.status}`)
+    const fav = await api('POST', '/me/favorites', { body: { questionId: qids[0], note: 'SMOKE 收藏' }, token: userToken })
+    check('收藏题目 201 且 created=true', fav.status === 201 && fav.data?.created === true, `status=${fav.status}`)
+    const favDup = await api('POST', '/me/favorites', { body: { questionId: qids[0] }, token: userToken })
+    check('重复收藏 200 幂等', favDup.status === 200 && favDup.data?.created === false, `status=${favDup.status}`)
+    const favList = await api('GET', '/me/favorites', { token: userToken })
+    check('收藏列表包含该题', favList.data?.some(f => f.questionId === qids[0]), `n=${favList.data?.length}`)
+
+    const paper = await api('POST', '/me/papers', {
+      body: { title: 'SMOKE 自建套卷', positionId: 1, questionIds: qids.slice(0, 2) }, token: userToken
+    })
+    check('创建自建套卷 201 含 2 题', paper.status === 201 && paper.data?.questionCount === 2, `status=${paper.status}`)
+    const paperId = paper.data?.id
+    const papers = await api('GET', '/me/papers', { token: userToken })
+    check('套卷列表包含新建套卷', papers.data?.some(p => p.id === paperId), `n=${papers.data?.length}`)
+    const detail = await api('GET', `/me/papers/${paperId}`, { token: userToken })
+    check('套卷详情按固定题序返回题目', detail.status === 200 && detail.data?.items?.map(x => x.questionId).join(',') === qids.slice(0, 2).join(','),
+      `items=${detail.data?.items?.length}`)
+    const paperSession = await api('POST', `/me/papers/${paperId}/sessions`, { token: userToken })
+    check('用自建套卷开面试 201，PAPER 模式且题序一致',
+      paperSession.status === 201 && paperSession.data?.mode === 'PAPER'
+        && paperSession.data?.questionItems?.length === 2, `status=${paperSession.status}`)
+    await api('DELETE', `/sessions/${paperSession.data?.id}`, { token: userToken })
+    const paperDel = await api('DELETE', `/me/papers/${paperId}`, { token: userToken })
+    check('删除套卷 204', paperDel.status === 204, `status=${paperDel.status}`)
+    const favDel = await api('DELETE', `/me/favorites/${qids[0]}`, { token: userToken })
+    check('取消收藏 204', favDel.status === 204, `status=${favDel.status}`)
+
+    const rq0 = await api('GET', '/me/review-queue', { token: userToken })
+    check('复习队列初始可查询', rq0.status === 200 && Array.isArray(rq0.data), `status=${rq0.status}`)
+    const imported = await api('POST', '/me/review-queue/from-weaknesses', { token: userToken })
+    check('从错题本导入弱题 200 返回统计', imported.status === 200
+      && typeof imported.data?.imported === 'number' && typeof imported.data?.skipped === 'number',
+      `status=${imported.status} imported=${imported.data?.imported}`)
+    const rqList = await api('GET', '/me/review-queue?status=DUE', { token: userToken })
+    check('导入后到期队列可查', rqList.status === 200 && Array.isArray(rqList.data), `n=${rqList.data?.length}`)
+    const rid = rqList.data?.[0]?.id
+    if (rid) {
+      const master = await api('POST', `/me/review-queue/${rid}/master`, { token: userToken })
+      check('标记掌握 200，间隔 1 天', master.status === 200 && master.data?.intervalDays === 1, `status=${master.status}`)
+      const defer = await api('POST', `/me/review-queue/${rid}/defer`, { body: { days: 2 }, token: userToken })
+      check('延后复习 200 仍为 DUE', defer.status === 200 && defer.data?.status === 'DUE', `status=${defer.status}`)
+      const drill = await api('POST', `/me/review-queue/${rid}/drill`, { token: userToken })
+      check('到期一键转专项加练 201/200', drill.status === 201 || drill.status === 200, `status=${drill.status}`)
+    }
+
+    const jdPos = await api('POST', '/admin/positions', {
+      body: { name: `SMOKE-JD-${Date.now()}`, description: 'JD 定向组卷冒烟' }, token: adminToken
+    })
+    const jdPosId = jdPos.data?.id
+    for (let i = 1; i <= 5; i++) {
+      await api('POST', '/admin/questions', {
+        body: { positionId: jdPosId, category: 'TECH', difficulty: 'MEDIUM',
+          stem: `SMOKE JD 第 ${i} 题：Java 高并发分布式缓存与 Redis 索引如何设计？` },
+        token: adminToken
+      })
+    }
+    const jdText = '招聘 Java 后端工程师：高并发分布式微服务，精通 MySQL 索引、Redis 缓存、Kafka 消息队列与 JVM 调优。'
+    const jdSave = await api('PUT', `/admin/positions/${jdPosId}/jd`, { body: { jdText }, token: adminToken })
+    check('录入岗位 JD 200 并提取关键词', jdSave.status === 200 && jdSave.data?.hasJd === true
+      && jdSave.data?.keywords?.length > 0, `status=${jdSave.status} kw=${jdSave.data?.keywords?.length}`)
+    const jdAdmin = await api('GET', `/admin/positions/${jdPosId}/jd`, { token: adminToken })
+    check('管理端查看 JD 全文', jdAdmin.status === 200 && jdAdmin.data?.jdText === jdText, `status=${jdAdmin.status}`)
+    const jdPreview = await api('GET', `/admin/positions/${jdPosId}/jd/match-preview?limit=5`, { token: adminToken })
+    check('JD 加权命中预览 200', jdPreview.status === 200 && Array.isArray(jdPreview.data?.questions), `status=${jdPreview.status}`)
+    const jdPublic = await api('GET', `/positions/${jdPosId}/jd`, { token: userToken })
+    check('练习者仅见 JD 摘要与关键词，不见全文', jdPublic.status === 200 && jdPublic.data?.hasJd === true
+      && jdPublic.data?.jdText == null && jdPublic.data?.keywords?.length > 0, `status=${jdPublic.status}`)
+    const jdSession = await api('POST', '/sessions', { body: { positionId: jdPosId, mode: 'JD_MATCH' }, token: userToken })
+    check('JD_MATCH 模式按 JD 关键词加权组卷 201', jdSession.status === 201
+      && jdSession.data?.mode === 'JD_MATCH' && jdSession.data?.jdMatched === true
+      && jdSession.data?.questionItems?.length === 5, `status=${jdSession.status}`)
+  }
+
   // ---------- 会话删除 / 清空（回归收尾，同时清理冒烟账号数据） ----------
   section('会话删除 / 清空历史')
   {

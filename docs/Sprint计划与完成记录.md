@@ -127,15 +127,32 @@
 
 **回归**：70 单元+集成 / smoke-api 101 / smoke-pages 53×2 / smoke-ui dev+jar / consistency 23（真实 DeepSeek）/ tips-swipe / contract-check 全绿。
 
+## Sprint 9（2026-12-23 晚）：三条新业务流程 + 61 接口证据
+
+| 项 | 内容 |
+|---|---|
+| 目标 | 用户从候选中选定「错题复习队列 + 收藏夹与自建套卷 + JD 匹配定制组卷」，每条都含新表、新接口与 JUnit 通过证据 |
+| 依赖 | 复用现有 D4 去重、题单快照、审计旁路、springdoc 契约互查与 JaCoCo 证据管线 |
+| 验收 | V10–V12 迁移不改旧脚本；61 接口 JUnit 证据 + 61 契约互查 + 123 API + 57 页面 ×2 + 双套 UI 全绿 |
+
+| 交付 | 状态 |
+|---|---|
+| V10 `review_queue` + 5 接口 + 「复习队列」页 | ✅ 弱题一键入队、SM-2 掌握/延后、到期转专项加练 |
+| V11 收藏/套卷三表 + 8 接口 + 「我的套卷」页 | ✅ 错题本收藏、固定题序组卷、PAPER 模式开练 |
+| V12 `position_jd` / `position_keyword` + 4 接口 + 管理端 JD 面板 | ✅ 词典×词频提取、加权命中预览、JD_MATCH 组卷、练习者仅见摘要 |
+| 61 接口通过证据 | ✅ `ApiEndpointCoverageTest` 61 条 + Surefire XML + JaCoCo 归档 |
+
+**回归**：131 JUnit（61 接口证据）/ contract-check 61 / smoke-api 123 / smoke-pages 57×2 / smoke-ui dev+jar / consistency 23 / tips-swipe 全绿。
+
 ## 复核路径
 
 ```bash
 git log --date=short --format='%h %ad %s' --no-merges
-node smoke/smoke-api.mjs            # 101 断言
+node smoke/smoke-api.mjs            # 123 断言
 node smoke/smoke-ui.mjs             # 5 步 UI（dev 5174）
-node smoke/smoke-pages.mjs          # 53 断言页面布局巡检
+node smoke/smoke-pages.mjs          # 57 断言页面布局巡检
 UI_BASE=http://127.0.0.1:8081 node smoke/smoke-ui.mjs  # 5 步 UI（单 jar）
-UI_BASE=http://127.0.0.1:8081 node smoke/smoke-pages.mjs  # 53 断言页面巡检（单 jar）
+UI_BASE=http://127.0.0.1:8081 node smoke/smoke-pages.mjs  # 57 断言页面巡检（单 jar）
 node smoke/consistency-check.mjs    # 23 断言，真实 DeepSeek 双样本
 node smoke/tips-swipe.mjs           # 小贴士拖拽/点击/右滑
 ```

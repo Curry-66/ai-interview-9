@@ -50,6 +50,7 @@ export const apiChangePassword = (body) => request({ method: 'put', url: '/auth/
 
 // ---------- Practice ----------
 export const apiPositions = () => request({ url: '/positions' })
+export const apiPositionQuestions = (positionId) => request({ url: `/positions/${positionId}/questions` })
 export const apiCreateSession = (payload) => request({ method: 'post', url: '/sessions', data: typeof payload === 'number' ? { positionId: payload } : payload })
 export const apiHistory = () => request({ url: '/sessions' })
 export const apiSessionDetail = (id) => request({ url: `/sessions/${id}` })
@@ -93,6 +94,30 @@ export async function apiExportReport(sessionId, format = 'json') {
   }
   return res.blob()
 }
+
+// ---------- 错题复习队列（V10） ----------
+export const apiReviewQueue = (params) => request({ url: '/me/review-queue', params })
+export const apiImportWeaknesses = () => request({ method: 'post', url: '/me/review-queue/from-weaknesses' })
+export const apiReviewMaster = (id) => request({ method: 'post', url: `/me/review-queue/${id}/master` })
+export const apiReviewDefer = (id, body = {}) => request({ method: 'post', url: `/me/review-queue/${id}/defer`, data: body })
+export const apiReviewDrill = (id) => request({ method: 'post', url: `/me/review-queue/${id}/drill` })
+
+// ---------- 收藏夹与自建套卷（V11） ----------
+export const apiFavorites = () => request({ url: '/me/favorites' })
+export const apiAddFavorite = (body) => request({ method: 'post', url: '/me/favorites', data: body })
+export const apiRemoveFavorite = (questionId) => request({ method: 'delete', url: `/me/favorites/${questionId}` })
+export const apiPapers = () => request({ url: '/me/papers' })
+export const apiCreatePaper = (body) => request({ method: 'post', url: '/me/papers', data: body })
+export const apiPaperDetail = (id) => request({ url: `/me/papers/${id}` })
+export const apiDeletePaper = (id) => request({ method: 'delete', url: `/me/papers/${id}` })
+export const apiStartPaperSession = (id) => request({ method: 'post', url: `/me/papers/${id}/sessions` })
+
+// ---------- JD 匹配定制组卷（V12） ----------
+export const apiPublicJd = (positionId) => request({ url: `/positions/${positionId}/jd` })
+export const apiAdminJd = (positionId) => request({ url: `/admin/positions/${positionId}/jd` })
+export const apiAdminUpsertJd = (positionId, body) => request({ method: 'put', url: `/admin/positions/${positionId}/jd`, data: body })
+export const apiAdminJdPreview = (positionId, limit = 5) =>
+  request({ url: `/admin/positions/${positionId}/jd/match-preview`, params: { limit } })
 
 // ---------- Admin ----------
 export const apiAdminPositions = () => request({ url: '/admin/positions' })

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-23T02:47:38.320Z",
+  "generatedAt": "2026-12-23T03:55:35.773Z",
   "api": "http://127.0.0.1:8081/api/v1",
-  "version": "534c5f9",
+  "version": "ae25bc0",
   "account": "consistency-***@test.local",
-  "positionId": 36,
-  "questionId": 200,
+  "positionId": 42,
+  "questionId": 221,
   "inputs": {
     "onTopic": "我负责过订单系统。MySQL 索引选型上我会用 B+树：叶子节点有序并用双向链表连接，范围查询可以顺序扫描；哈希索引只适合等值，不支持范围。InnoDB 的聚簇索引按主键组织数据，二级索引叶子存主键，回表次数由树高控制，所以 B+树矮胖能减少磁盘 IO。",
     "offTopic": "昨天中午公司楼下牛肉面排队太久，我改去便利店买了饭团。下午开会时空调有点冷，后来把外套披上才继续写周报。"
@@ -12,15 +12,15 @@
   "samples": [
     {
       "label": "切题样本",
-      "sessionId": 165,
-      "questionId": 200,
+      "sessionId": 197,
+      "questionId": 221,
       "questionIndex": 1,
       "content": "我负责过订单系统。MySQL 索引选型上我会用 B+树：叶子节点有序并用双向链表连接，范围查询可以顺序扫描；哈希索引只适合等值，不支持范围。InnoDB 的聚簇索引按主键组织数据，二级索引叶子存主键，回表次数由树高控制，所以 B+树矮胖能减少磁盘 IO。",
       "score": 3.5,
-      "comment": "能正确说明B+树适合范围查询的原因（叶子有序、双向链表）及哈希索引的局限，并提及聚簇索引和回表IO；但对InnoDB页内记录排序方式、页目录槽位二分查找、范围扫描跨页机制等追问未作回答，深度不足。",
+      "comment": "正确阐述B+树范围查询优势与哈希索引局限，能联系InnoDB聚簇索引、二级索引回表及树高与磁盘IO的关系；但未回答追问中根页定位起始叶子、页内单向链表与页目录二分查找配合、跨页跳转等页结构细节，深度与完整性不足。",
       "totalScore": 3.5,
       "answeredCount": 1,
-      "followUpContent": "你提到叶子节点有序且用双向链表连接，请具体说明 InnoDB 的页结构里记录是如何按索引键排序的，页目录和槽位怎样配合二分查找定位记录；另外范围查询从根页到叶子页是如何沿着 B+树定位起始位置并继续扫描下一页的？",
+      "followUpContent": "你提到叶子节点双向链表支撑顺序扫描，但范围查询在 InnoDB 里具体是怎么从根页定位到起始叶子、再沿链表扫描的？另外，页内记录是单向链表，页目录又是怎么配合页内二分查找和跨页跳转的？能结合页结构细节说明一下吗？",
       "quoteMatches": [
         "innodb",
         "双向",
@@ -28,8 +28,8 @@
         "向链",
         "围查",
         "子节",
-        "扫描",
-        "有序"
+        "序扫",
+        "扫描"
       ],
       "userContentRound": "我负责过订单系统。MySQL 索引选型上我会用 B+树：叶子节点有序并用双向链表连接，范围查询可以顺序扫描；哈希索引只适合等值，不支持范围。InnoDB 的聚簇索引按主键组织数据，二级索引叶子存主键，回表次数由树高控制，所以 B+树矮胖能减少磁盘 IO。",
       "evidenceStatus": 200,
@@ -37,15 +37,15 @@
     },
     {
       "label": "偏题样本",
-      "sessionId": 166,
-      "questionId": 200,
+      "sessionId": 198,
+      "questionId": 221,
       "questionIndex": 1,
       "content": "昨天中午公司楼下牛肉面排队太久，我改去便利店买了饭团。下午开会时空调有点冷，后来把外套披上才继续写周报。",
       "score": 1,
-      "comment": "未作答（不计入平均分）——实际回答内容与题目完全无关，属于无效作答，按未作答处理。",
+      "comment": "未作答（不计入平均分）",
       "totalScore": 1,
       "answeredCount": 1,
-      "followUpContent": "你刚才的回答没有涉及 B+树和哈希索引。请回到题目：B+树叶子节点为什么按顺序排列且用链表相连，这如何让范围查询只扫描一段连续叶子页？哈希索引在范围查询时为什么只能逐值查找？另外，请具体说明 InnoDB 页结构中的页目录、记录链表和页间双向链表分别如何支撑 B+树范围扫描。",
+      "followUpContent": "你刚才的回答没有涉及题目本身。请回到 B+树索引：范围查询时 B+树如何利用叶子节点之间的链表顺序扫描，而哈希索引为什么只能等值查找、无法高效支持范围查询？再结合 InnoDB 页结构说明页内记录如何有序组织、页目录如何加速定位。",
       "quoteMatches": [],
       "userContentRound": "昨天中午公司楼下牛肉面排队太久，我改去便利店买了饭团。下午开会时空调有点冷，后来把外套披上才继续写周报。",
       "evidenceStatus": 200,
@@ -67,10 +67,10 @@
       "unansweredAttempts": 8
     },
     "line": {
-      "key": "p36|q200",
-      "positionId": 36,
-      "positionName": "CONSISTENCY-1797994031102",
-      "questionId": 200,
+      "key": "p42|q221",
+      "positionId": 42,
+      "positionName": "CONSISTENCY-1797998106696",
+      "questionId": 221,
       "stem": "请用 B+树解释 MySQL 索引范围查询为什么比哈希索引更合适，并说明 InnoDB 页结构如何支撑它。",
       "category": "TECH",
       "attemptCount": 2,
@@ -84,28 +84,28 @@
       "repeatedKbRefs": [],
       "attempts": [
         {
-          "sessionId": 165,
-          "positionId": 36,
-          "positionName": "CONSISTENCY-1797994031102",
-          "startedAt": "2026-12-23T10:47:12",
+          "sessionId": 197,
+          "positionId": 42,
+          "positionName": "CONSISTENCY-1797998106696",
+          "startedAt": "2026-12-23T11:55:07",
           "questionIndex": 1,
-          "questionId": 200,
+          "questionId": 221,
           "score": 3.5,
-          "comment": "能正确说明B+树适合范围查询的原因（叶子有序、双向链表）及哈希索引的局限，并提及聚簇索引和回表IO；但对InnoDB页内记录排序方式、页目录槽位二分查找、范围扫描跨页机制等追问未作回答，深度不足。",
+          "comment": "正确阐述B+树范围查询优势与哈希索引局限，能联系InnoDB聚簇索引、二级索引回表及树高与磁盘IO的关系；但未回答追问中根页定位起始叶子、页内单向链表与页目录二分查找配合、跨页跳转等页结构细节，深度与完整性不足。",
           "followUpCount": 1,
           "answerCount": 1,
           "quotedFollowUpCount": 1,
           "kbRefs": []
         },
         {
-          "sessionId": 166,
-          "positionId": 36,
-          "positionName": "CONSISTENCY-1797994031102",
-          "startedAt": "2026-12-23T10:47:30",
+          "sessionId": 198,
+          "positionId": 42,
+          "positionName": "CONSISTENCY-1797998106696",
+          "startedAt": "2026-12-23T11:55:29",
           "questionIndex": 1,
-          "questionId": 200,
+          "questionId": 221,
           "score": 1,
-          "comment": "未作答（不计入平均分）——实际回答内容与题目完全无关，属于无效作答，按未作答处理。",
+          "comment": "未作答（不计入平均分）",
           "followUpCount": 1,
           "answerCount": 1,
           "quotedFollowUpCount": 0,
@@ -133,7 +133,7 @@
     {
       "name": "专用岗位题库就绪（5 题，TECH 唯一）",
       "ok": true,
-      "detail": "positionId=36"
+      "detail": "positionId=42"
     },
     {
       "name": "切题样本 提前结束进入 PENDING_REPORT",
@@ -148,17 +148,17 @@
     {
       "name": "切题样本 证据包可展开同题原话与追问",
       "ok": true,
-      "detail": "qid=200 rounds=3"
+      "detail": "qid=221 rounds=3"
     },
     {
       "name": "切题样本 追问原话命中已记录",
       "ok": true,
-      "detail": "matches=[\"innodb\",\"双向\",\"叶子\",\"向链\",\"围查\",\"子节\",\"扫描\",\"有序\"]"
+      "detail": "matches=[\"innodb\",\"双向\",\"叶子\",\"向链\",\"围查\",\"子节\",\"序扫\",\"扫描\"]"
     },
     {
       "name": "切题样本追问命中原话关键词",
       "ok": true,
-      "detail": "matches=[\"innodb\",\"双向\",\"叶子\",\"向链\",\"围查\",\"子节\",\"扫描\",\"有序\"]"
+      "detail": "matches=[\"innodb\",\"双向\",\"叶子\",\"向链\",\"围查\",\"子节\",\"序扫\",\"扫描\"]"
     },
     {
       "name": "偏题样本 提前结束进入 PENDING_REPORT",
@@ -173,7 +173,7 @@
     {
       "name": "偏题样本 证据包可展开同题原话与追问",
       "ok": true,
-      "detail": "qid=200 rounds=3"
+      "detail": "qid=221 rounds=3"
     },
     {
       "name": "偏题样本 追问原话命中已记录",
@@ -183,12 +183,12 @@
     {
       "name": "偏题样本追问回到技术题而非复述生活细节",
       "ok": true,
-      "detail": "followUp=你刚才的回答没有涉及 B+树和哈希索引。请回到题目：B+树叶子节点为什么按顺序排列且用链表相连，"
+      "detail": "followUp=你刚才的回答没有涉及题目本身。请回到 B+树索引：范围查询时 B+树如何利用叶子节点之间的链表顺"
     },
     {
       "name": "两样本题目一致（同 questionId）",
       "ok": true,
-      "detail": "200 vs 200"
+      "detail": "221 vs 221"
     },
     {
       "name": "历史会话可从入口再次打开",

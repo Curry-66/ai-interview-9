@@ -124,6 +124,7 @@ public class MeOverviewController {
                 row.put("positionName", s.getPositionName());
                 row.put("startedAt", s.getStartedAt() == null ? null : s.getStartedAt().toString());
                 row.put("questionIndex", qIdx);
+                row.put("questionId", item != null ? item.getQuestionId() : null);
                 row.put("stem", item != null ? item.getStem() : null);
                 row.put("category", item != null ? item.getCategory()
                         : (q.get("category") instanceof String c ? c : null));

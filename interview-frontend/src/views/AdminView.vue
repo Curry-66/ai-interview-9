@@ -89,6 +89,38 @@
           </el-table-column>
         </el-table>
       </el-tab-pane>
+
+      <!-- ============ JD 定向组卷 ============ -->
+      <el-tab-pane label="JD 定向组卷" name="jd">
+        <div class="bar">
+          <el-select v-model="jdPositionId" placeholder="选择岗位" size="small" style="width:220px" @change="loadJd">
+            <el-option v-for="p in positions" :key="p.id" :label="p.name" :value="p.id" />
+          </el-select>
+          <span class="spacer" />
+          <el-button type="primary" size="small" :loading="saving" :disabled="!jdPositionId" @click="saveJd">保存 JD 并提取关键词</el-button>
+          <el-button size="small" :disabled="!jdPositionId" @click="loadJdPreview">预览加权命中</el-button>
+        </div>
+        <el-form label-position="top">
+          <el-form-item label="岗位 JD 原文（技术栈、职责与能力要求，至少 10 字）">
+            <el-input v-model="jdText" type="textarea" :rows="5" maxlength="10000" show-word-limit placeholder="粘贴岗位招聘 JD，系统自动提取关键词并按权重参与组卷" />
+          </el-form-item>
+        </el-form>
+        <div class="jd-block" v-if="jdKeywords.length">
+          <b>提取关键词与权重</b>
+          <div class="jd-tags">
+            <el-tag v-for="k in jdKeywords" :key="k.keyword" size="small">{{ k.keyword }} · {{ k.weight }}</el-tag>
+          </div>
+        </div>
+        <el-table v-if="jdPreview.length" :data="jdPreview" class="jd-preview">
+          <el-table-column prop="questionId" label="ID" width="60" align="center" />
+          <el-table-column prop="stem" label="命中题干" show-overflow-tooltip />
+          <el-table-column prop="category" label="题型" width="90" />
+          <el-table-column prop="score" label="匹配分" width="90" align="center" />
+          <el-table-column label="命中关键词" width="240" show-overflow-tooltip>
+            <template #default="{ row }">{{ (row.hits || []).join('、') }}</template>
+          </el-table-column>
+        </el-table>
+      </el-tab-pane>
       </el-tabs>
       </div>
 
@@ -194,7 +226,7 @@ import {
   apiAdminPositions, apiAdminCreatePosition, apiAdminUpdatePosition,
   apiAdminQuestions, apiAdminCreateQuestion, apiAdminUpdateQuestion, apiAdminDeleteQuestion,
   apiAdminKnowledge, apiAdminCreateKnowledge, apiAdminUpdateKnowledge, apiAdminDeleteKnowledge,
-  apiPositions
+  apiPositions, apiAdminJd, apiAdminUpsertJd, apiAdminJdPreview
 } from '../api/http'
 import { ApiError, ERROR_TEXT } from '../api/error'
 
@@ -203,6 +235,10 @@ const positions = ref([])
 const questions = ref([])
 const knowledge = ref([])
 const saving = ref(false)
+const jdPositionId = ref(null)
+const jdText = ref('')
+const jdKeywords = ref([])
+const jdPreview = ref([])
 
 /* AI 状态：管理端接口不带 aiAvailable，借公开岗位接口探测（LLM 健康检查是全局的） */
 const aiOk = ref(null)
@@ -233,12 +269,49 @@ const kForm = reactive({ id: null, positionId: null, topic: '', content: '' })
 onMounted(async () => {
   await loadPositions()
   await Promise.all([loadQuestions(), loadKnowledge()])
+  if (jdPositionId.value) await loadJd()
   loadAiStatus()
 })
 
 async function loadPositions() {
-  try { positions.value = await apiAdminPositions() }
-  catch (e) { if (e instanceof ApiError) ElMessage.error(e.message) }
+  try {
+    positions.value = await apiAdminPositions()
+    if (!jdPositionId.value && positions.value.length) jdPositionId.value = positions.value[0].id
+  } catch (e) { if (e instanceof ApiError) ElMessage.error(e.message) }
+}
+
+async function loadJd() {
+  jdPreview.value = []
+  if (!jdPositionId.value) return
+  try {
+    const res = await apiAdminJd(jdPositionId.value)
+    jdText.value = res.jdText || ''
+    jdKeywords.value = res.keywords || []
+  } catch (e) { if (e instanceof ApiError) ElMessage.error(e.message) }
+}
+
+async function saveJd() {
+  if (!jdPositionId.value || jdText.value.trim().length < 10) {
+    ElMessage.warning('请粘贴至少 10 字的岗位 JD')
+    return
+  }
+  saving.value = true
+  try {
+    const res = await apiAdminUpsertJd(jdPositionId.value, { jdText: jdText.value.trim() })
+    jdKeywords.value = res.keywords || []
+    ElMessage.success(`已保存 JD，提取 ${jdKeywords.value.length} 个关键词`)
+    await loadJdPreview()
+  } catch (e) {
+    if (e instanceof ApiError) ElMessage.error(e.message)
+  } finally { saving.value = false }
+}
+
+async function loadJdPreview() {
+  try {
+    const res = await apiAdminJdPreview(jdPositionId.value, 8)
+    jdPreview.value = res.questions || []
+    if (!jdPreview.value.length) ElMessage.info('暂无题干命中当前关键词')
+  } catch (e) { if (e instanceof ApiError) ElMessage.error(e.message) }
 }
 const posName = (id) => positions.value.find(p => p.id === id)?.name || id
 
@@ -345,4 +418,7 @@ async function delK(row) {
 .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
 .spacer { flex: 1; }
 .ai-down { color: #ff8a80; }
+.jd-block { margin: 4px 0 14px; font-size: 13px; }
+.jd-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.jd-preview { margin-top: 8px; }
 </style>

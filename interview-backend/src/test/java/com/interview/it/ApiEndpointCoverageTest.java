@@ -2,6 +2,8 @@ package com.interview.it;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.interview.entity.ReviewQueue;
+import com.interview.mapper.ReviewQueueMapper;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -41,6 +44,7 @@ class ApiEndpointCoverageTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper om;
+    @Autowired ReviewQueueMapper reviewQueueMapper;
 
     /** 管理员 token 只登录一次：登录限流按 IP+邮箱 5 次/分钟，避免 43 个用例反复登录触发 429 */
     private static String adminToken;
@@ -161,6 +165,50 @@ class ApiEndpointCoverageTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("positionId", positionId, "topic", "覆盖测试知识点",
                         "content", "索引用于加速查询")))).path("id").asLong();
+    }
+
+    /** 当前用户插入一条复习队列条目（隔离且确定，不依赖报告打分） */
+    private long insertReview(long positionId, String category, long questionId) throws Exception {
+        ReviewQueue r = new ReviewQueue();
+        r.setUserId(LoginContextUserId());
+        r.setQuestionId(questionId);
+        r.setPositionId(positionId);
+        r.setCategory(category);
+        r.setStemSnapshot("覆盖测试复习题：什么是高并发缓存？");
+        r.setLastScore(new java.math.BigDecimal("1.5"));
+        r.setDueAt(java.time.LocalDateTime.now().minusMinutes(1));
+        r.setIntervalDays(1);
+        r.setEaseFactor(new java.math.BigDecimal("2.50"));
+        r.setReviewCount(0);
+        r.setStatus(ReviewQueue.STATUS_DUE);
+        r.setCreatedAt(java.time.LocalDateTime.now());
+        r.setUpdatedAt(java.time.LocalDateTime.now());
+        reviewQueueMapper.insert(r);
+        return r.getId();
+    }
+
+    /** 从 auth/me 解析当前用户 id（避免直接依赖 LoginContext 线程变量） */
+    private long LoginContextUserId() throws Exception {
+        return json(mvc.perform(auth(get(API + "/auth/me"))).andExpect(status().isOk()).andReturn())
+                .path("userId").asLong();
+    }
+
+    /** 取某岗位前 n 道有效题目 ID */
+    private List<Long> questionIds(long positionId, int n) throws Exception {
+        JsonNode arr = json(mvc.perform(auth(get(API + "/positions/" + positionId + "/questions")))
+                .andExpect(status().isOk()).andReturn());
+        List<Long> ids = new java.util.ArrayList<>();
+        for (JsonNode q : arr) {
+            if (ids.size() >= n) break;
+            ids.add(q.path("id").asLong());
+        }
+        assertTrue(ids.size() >= n, "岗位题库应至少有 " + n + " 道题");
+        return ids;
+    }
+
+    private String jdText() {
+        return "招聘 Java 后端开发工程师：负责高并发分布式微服务架构设计，"
+                + "精通 MySQL 索引与事务、Redis 缓存、消息队列 Kafka，熟悉 JVM 性能调优与限流熔断。";
     }
 
     // ==================== Identity（7） ====================
@@ -511,5 +559,174 @@ class ApiEndpointCoverageTest {
         long kbId = createAdminKnowledgeItem(createAdminPosition());
         mvc.perform(admin(delete(API + "/admin/knowledge-items/" + kbId)))
                 .andExpect(status().isNoContent());
+    }
+
+    // ==================== 第三条业务流程：错题复习队列（V10，5） ====================
+
+    @Test @DisplayName("GET /me/review-queue")
+    void reviewQueueListEndpoint() throws Exception {
+        mvc.perform(auth(get(API + "/me/review-queue").param("status", "DUE")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
+    }
+
+    @Test @DisplayName("POST /me/review-queue/from-weaknesses")
+    void reviewQueueImportEndpoint() throws Exception {
+        doneSession();
+        mvc.perform(auth(post(API + "/me/review-queue/from-weaknesses")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imported").isNumber())
+                .andExpect(jsonPath("$.skipped").isNumber())
+                .andExpect(jsonPath("$.totalWeak").isNumber());
+    }
+
+    @Test @DisplayName("POST /me/review-queue/{id}/master")
+    void reviewQueueMasterEndpoint() throws Exception {
+        long id = insertReview(1L, "TECH", questionIds(1L, 1).get(0));
+        mvc.perform(auth(post(API + "/me/review-queue/" + id + "/master")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewCount").value(1))
+                .andExpect(jsonPath("$.intervalDays").value(1));
+    }
+
+    @Test @DisplayName("POST /me/review-queue/{id}/defer")
+    void reviewQueueDeferEndpoint() throws Exception {
+        long id = insertReview(1L, "TECH", questionIds(1L, 1).get(0));
+        mvc.perform(auth(post(API + "/me/review-queue/" + id + "/defer"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("days", 2))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DUE"));
+    }
+
+    @Test @DisplayName("POST /me/review-queue/{id}/drill")
+    void reviewQueueDrillEndpoint() throws Exception {
+        long id = insertReview(1L, "TECH", questionIds(1L, 1).get(0));
+        mvc.perform(auth(post(API + "/me/review-queue/" + id + "/drill")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.mode").value("SPECIAL"));
+    }
+
+    // ==================== 第四条业务流程：收藏夹与自建套卷（V11，8） ====================
+
+    @Test @DisplayName("GET /positions/{positionId}/questions")
+    void positionQuestionsEndpoint() throws Exception {
+        mvc.perform(auth(get(API + "/positions/1/questions")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].stem").isString());
+    }
+
+    @Test @DisplayName("GET /me/favorites")
+    void favoritesListEndpoint() throws Exception {
+        mvc.perform(auth(get(API + "/me/favorites")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
+    }
+
+    @Test @DisplayName("POST /me/favorites")
+    void favoriteAddEndpoint() throws Exception {
+        long qid = questionIds(1L, 1).get(0);
+        mvc.perform(auth(post(API + "/me/favorites"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("questionId", qid, "note", "覆盖测试收藏"))))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.created").value(true));
+    }
+
+    @Test @DisplayName("DELETE /me/favorites/{questionId}")
+    void favoriteRemoveEndpoint() throws Exception {
+        long qid = questionIds(1L, 1).get(0);
+        mvc.perform(auth(post(API + "/me/favorites"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("questionId", qid))))
+                .andExpect(status().isCreated());
+        mvc.perform(auth(delete(API + "/me/favorites/" + qid))).andExpect(status().isNoContent());
+    }
+
+    @Test @DisplayName("GET /me/papers")
+    void papersListEndpoint() throws Exception {
+        mvc.perform(auth(get(API + "/me/papers")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
+    }
+
+    /** 创建一份属于当前用户的 2 题套卷 */
+    private long createSamplePaper() throws Exception {
+        List<Long> ids = questionIds(1L, 2);
+        MvcResult r = mvc.perform(auth(post(API + "/me/papers"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("title", "覆盖测试套卷-" + UUID.randomUUID().toString().substring(0, 8),
+                                "positionId", 1L, "questionIds", ids))))
+                .andExpect(status().isCreated()).andReturn();
+        return json(r).path("id").asLong();
+    }
+
+    @Test @DisplayName("POST /me/papers")
+    void paperCreateEndpoint() throws Exception {
+        assertEquals(2, json(mvc.perform(auth(post(API + "/me/papers"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("title", "覆盖测试套卷",
+                                "positionId", 1L, "questionIds", questionIds(1L, 2)))))
+                .andExpect(status().isCreated()).andReturn()).path("questionCount").asInt());
+    }
+
+    @Test @DisplayName("GET /me/papers/{paperId}")
+    void paperDetailEndpoint() throws Exception {
+        long paperId = createSamplePaper();
+        mvc.perform(auth(get(API + "/me/papers/" + paperId)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2));
+    }
+
+    @Test @DisplayName("DELETE /me/papers/{paperId}")
+    void paperDeleteEndpoint() throws Exception {
+        long paperId = createSamplePaper();
+        mvc.perform(auth(delete(API + "/me/papers/" + paperId))).andExpect(status().isNoContent());
+        mvc.perform(auth(get(API + "/me/papers/" + paperId))).andExpect(status().isNotFound());
+    }
+
+    @Test @DisplayName("POST /me/papers/{paperId}/sessions")
+    void paperStartSessionEndpoint() throws Exception {
+        long paperId = createSamplePaper();
+        mvc.perform(auth(post(API + "/me/papers/" + paperId + "/sessions")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.mode").value("PAPER"))
+                .andExpect(jsonPath("$.questionItems.length()").value(2));
+    }
+
+    // ==================== 第五条业务流程：JD 匹配定制组卷（V12，4） ====================
+
+    @Test @DisplayName("PUT /admin/positions/{positionId}/jd")
+    void adminUpsertJdEndpoint() throws Exception {
+        long posId = createAdminPosition();
+        mvc.perform(admin(put(API + "/admin/positions/" + posId + "/jd"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("jdText", jdText()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasJd").value(true))
+                .andExpect(jsonPath("$.keywords.length()").isNumber());
+    }
+
+    @Test @DisplayName("GET /admin/positions/{positionId}/jd")
+    void adminGetJdEndpoint() throws Exception {
+        long posId = createAdminPosition();
+        mvc.perform(admin(put(API + "/admin/positions/" + posId + "/jd"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("jdText", jdText()))))
+                .andExpect(status().isOk());
+        mvc.perform(admin(get(API + "/admin/positions/" + posId + "/jd")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hasJd").value(true));
+    }
+
+    @Test @DisplayName("GET /admin/positions/{positionId}/jd/match-preview")
+    void adminJdPreviewEndpoint() throws Exception {
+        long posId = createAdminPosition();
+        createAdminQuestion(posId);
+        mvc.perform(admin(put(API + "/admin/positions/" + posId + "/jd"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("jdText", jdText()))))
+                .andExpect(status().isOk());
+        mvc.perform(admin(get(API + "/admin/positions/" + posId + "/jd/match-preview").param("limit", "5")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keywords").isArray())
+                .andExpect(jsonPath("$.questions").isArray());
+    }
+
+    @Test @DisplayName("GET /positions/{positionId}/jd")
+    void publicJdEndpoint() throws Exception {
+        long posId = createAdminPosition();
+        mvc.perform(admin(put(API + "/admin/positions/" + posId + "/jd"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("jdText", jdText()))))
+                .andExpect(status().isOk());
+        MvcResult r = mvc.perform(auth(get(API + "/positions/" + posId + "/jd")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hasJd").value(true)).andReturn();
+        assertTrue(json(r).path("jdText").isNull(), "练习者接口不应暴露 JD 全文");
     }
 }

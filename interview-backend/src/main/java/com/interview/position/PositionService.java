@@ -47,6 +47,23 @@ public class PositionService {
         }).toList();
     }
 
+    /** 练习者可见的岗位题库列表（自建套卷选题用，只返回题干与分类难度） */
+    public List<QuestionView> listQuestions(Long positionId) {
+        requireEnabled(positionId);
+        return questionMapper.selectList(new LambdaQueryWrapper<Question>()
+                .eq(Question::getPositionId, positionId)
+                .eq(Question::getDeleted, 0L)
+                .orderByAsc(Question::getId))
+                .stream().map(q -> {
+                    QuestionView v = new QuestionView();
+                    v.setId(q.getId());
+                    v.setStem(q.getStem());
+                    v.setCategory(q.getCategory());
+                    v.setDifficulty(q.getDifficulty());
+                    return v;
+                }).toList();
+    }
+
     /** 题单抽样用的内部校验：岗位必须存在且启用（发起会话 S03 前置） */
     public Position requireEnabled(Long positionId) {
         Position p = positionMapper.selectById(positionId);
@@ -65,5 +82,13 @@ public class PositionService {
         private Long kbCount;
         private Boolean enabled;
         private Boolean aiAvailable;
+    }
+
+    @lombok.Data
+    public static class QuestionView {
+        private Long id;
+        private String stem;
+        private String category;
+        private String difficulty;
     }
 }

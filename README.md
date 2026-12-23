@@ -77,12 +77,12 @@ node smoke/tips-swipe.mjs    # 小贴士拖拽/点击/右滑切换
 │   └── src/main/java/com/interview/
 │       ├── common/        # ApiError 统一错误体 / BizException / 鉴权拦截器
 │       ├── config/        # 业务参数收口 / SPA 回退
-│       ├── auth|position|session|growth|admin|plan|audit/
+│       ├── auth|position|session|growth|admin|plan|review|paper|jd|audit/
 │       ├── llm/           # LlmClient 接口 + fake/deepseek 双 Provider
 │       ├── entity/ mapper/
-│       └── resources/db/migration/   # V1 基线 … V6 模式 / V7–V8 计划打卡 / V9 登录态落库
-├── interview-frontend/    # Vue 3 多屏（登录/岗位/面试/报告/历史/回放/成长/错题本/练习计划/资料/管理后台）
-├── smoke/                 # API 101 + 页面巡检 53 + UI 5 步 + 双样本 + 契约一致性 + LLM 探针
+│       └── resources/db/migration/   # V1 基线 … V6 模式 / V7–V8 计划打卡 / V9 登录态 / V10 复习队列 / V11 收藏套卷 / V12 JD 组卷
+├── interview-frontend/    # Vue 3 多屏（登录/岗位/面试/报告/历史/回放/成长/错题本/练习计划/复习队列/我的套卷/资料/管理后台）
+├── smoke/                 # API 123 + 页面巡检 57 + UI 5 步 + 双样本 + 契约一致性 + LLM 探针
 └── scripts/deploy.mjs     # 一键生产打包
 ```
 
@@ -90,10 +90,10 @@ node smoke/tips-swipe.mjs    # 小贴士拖拽/点击/右滑切换
 
 ```bash
 cd interview-backend
-mvn test     # 113 用例全通过，其中 ApiEndpointCoverageTest 43 条 = 43 个业务接口逐条 JUnit/MockMvc 通过证据
+mvn test     # 131 用例全通过，其中 ApiEndpointCoverageTest 61 条 = 61 个业务接口逐条 JUnit/MockMvc 通过证据
              # 其余 70 条：SessionService 13 / Auth 13 / Admin 11 / Plan 9 / SessionMode 8 / TokenStore 6 / ReportExport 4 / Growth 3 / FullFlow 集成 3
-             # 同时生成 target/site/jacoco/index.html 与 jacoco.xml（指令 80.84% / 行 83.88% / 方法 83.33%）
-             # 覆盖 BR2 抽题与模式组卷 / BR3 归一化 / BR6 证据校验 / D1·D3·D4 幂等 / B2 状态机 / 计划生成与打卡幂等 / 报告导出 / 改密注销 / 软删语义
+             # 同时生成 target/site/jacoco/index.html 与 jacoco.xml（指令 79.48% / 行 82.05% / 方法 82.68%）
+             # 覆盖 BR2 抽题与模式组卷 / BR3 归一化 / BR6 证据校验 / D1·D3·D4 幂等 / B2 状态机 / 计划生成与打卡幂等 / SM-2 复习 / 自建套卷 / JD 加权组卷 / 报告导出 / 改密注销 / 软删语义
 ```
 
 接口级通过证据（逐条接口 → JUnit 方法 → 状态 → 耗时，附原始 Surefire XML 与 JaCoCo 报告）：

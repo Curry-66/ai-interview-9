@@ -16,8 +16,10 @@ public class InterviewSession {
     private Long userId;
     private Long positionId;
     private String positionName;   // 快照
-    private String mode;          // STANDARD / QUICK / STRESS / SPECIAL（V6）
+    private String mode;          // STANDARD / QUICK / STRESS / SPECIAL / PAPER / JD_MATCH（V6·V11·V12）
     private String focusCategory; // SPECIAL 专项加练的分类（TECH/PROJECT/SCENARIO/BEHAVIOR）
+    private Long paperId;         // PAPER 模式的自建套卷（V11）
+    private Boolean jdMatched;    // JD_MATCH 模式标记（V12）
     private String status;
     private Integer version;       // 乐观锁（D5）
     private LocalDateTime startedAt;
@@ -35,4 +37,6 @@ public class InterviewSession {
     public static final String MODE_QUICK = "QUICK";
     public static final String MODE_STRESS = "STRESS";
     public static final String MODE_SPECIAL = "SPECIAL";
+    public static final String MODE_PAPER = "PAPER";
+    public static final String MODE_JD_MATCH = "JD_MATCH";
 }
