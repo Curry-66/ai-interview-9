@@ -90,9 +90,14 @@ node smoke/tips-swipe.mjs    # 小贴士拖拽/点击/右滑切换
 
 ```bash
 cd interview-backend
-mvn test     # 70 用例（含 3 条真实 MySQL 集成测试）：SessionService 13 / Auth 13 / Admin 11 / Plan 9 / SessionMode 8 / TokenStore 6 / ReportExport 4 / Growth 3 / FullFlow 集成 3
+mvn test     # 113 用例全通过，其中 ApiEndpointCoverageTest 43 条 = 43 个业务接口逐条 JUnit/MockMvc 通过证据
+             # 其余 70 条：SessionService 13 / Auth 13 / Admin 11 / Plan 9 / SessionMode 8 / TokenStore 6 / ReportExport 4 / Growth 3 / FullFlow 集成 3
+             # 同时生成 target/site/jacoco/index.html 与 jacoco.xml（指令 80.84% / 行 83.88% / 方法 83.33%）
              # 覆盖 BR2 抽题与模式组卷 / BR3 归一化 / BR6 证据校验 / D1·D3·D4 幂等 / B2 状态机 / 计划生成与打卡幂等 / 报告导出 / 改密注销 / 软删语义
 ```
+
+接口级通过证据（逐条接口 → JUnit 方法 → 状态 → 耗时，附原始 Surefire XML 与 JaCoCo 报告）：
+`docs/evidence/endpoint-coverage.md`、`docs/evidence/endpoint-coverage.json`、`docs/evidence/junit/`、`docs/evidence/jacoco/`。
 
 ## 更多文档
 

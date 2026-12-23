@@ -1,6 +1,7 @@
 package com.interview.admin;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -60,6 +61,7 @@ public class AdminController {
     }
 
     @DeleteMapping("/questions/{questionId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteQuestion(@PathVariable Long questionId) {
         adminService.deleteQuestion(questionId);
     }
@@ -86,6 +88,7 @@ public class AdminController {
     }
 
     @DeleteMapping("/knowledge-items/{itemId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteKnowledgeItem(@PathVariable Long itemId) {
         adminService.deleteKnowledgeItem(itemId);
     }
