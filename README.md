@@ -23,7 +23,7 @@
 |---|---|
 | 后端 | Java 17 · Spring Boot 3.3.5 · MyBatis-Plus 3.5.7 · Flyway 10 |
 | 前端 | Vue 3.5 · Vite 5 · Element Plus（Scoot 黑黄主题） |
-| 数据库 | MySQL 8（库 `interview_system`，迁移 V1–V7） |
+| 数据库 | MySQL 8（库 `interview_system`，迁移 V1–V9） |
 | 大模型 | DeepSeek `deepseek-chat`（OpenAI 兼容协议，json_object 结构化输出） |
 | 部署 | 前端产物内嵌后端 → 单可执行 jar，SPA 回退控制器 |
 
@@ -58,6 +58,7 @@ DEEPSEEK_API_KEY=sk-你的key java -jar interview-backend/target/interview-backe
 
 ```bash
 # 需后端 8081 + 前端 5174 均已启动
+node smoke/contract-check.mjs # 运行时 /v3/api-docs 与 openapi.yaml 的 43 操作互查
 node smoke/smoke-api.mjs     # 101 断言：注册登录/改密注销/抽题/追问/评分/幂等/异常码/证据包/一致性/模式/专项加练/计划打卡/导出/审计/分页
 node smoke/smoke-ui.mjs      # 5 步 UI 流：注册→岗位→选模式→答题→结束→报告页
 node smoke/smoke-pages.mjs   # 53 断言：全站布局/无右栏铺满/表格对齐/模式弹层/计划页打卡/移动端无溢出/管理端
@@ -79,9 +80,9 @@ node smoke/tips-swipe.mjs    # 小贴士拖拽/点击/右滑切换
 │       ├── auth|position|session|growth|admin|plan|audit/
 │       ├── llm/           # LlmClient 接口 + fake/deepseek 双 Provider
 │       ├── entity/ mapper/
-│       └── resources/db/migration/   # V1 基线 … V6 会话模式 / V7 计划打卡与审计
+│       └── resources/db/migration/   # V1 基线 … V6 模式 / V7–V8 计划打卡 / V9 登录态落库
 ├── interview-frontend/    # Vue 3 多屏（登录/岗位/面试/报告/历史/回放/成长/错题本/练习计划/资料/管理后台）
-├── smoke/                 # API 101 断言 + 页面巡检 53 断言 + UI 5 步流 + 双样本 + LLM 探针
+├── smoke/                 # API 101 + 页面巡检 53 + UI 5 步 + 双样本 + 契约一致性 + LLM 探针
 └── scripts/deploy.mjs     # 一键生产打包
 ```
 
@@ -89,7 +90,7 @@ node smoke/tips-swipe.mjs    # 小贴士拖拽/点击/右滑切换
 
 ```bash
 cd interview-backend
-mvn test     # 66 用例：SessionService 13 / SessionMode 8 / ReportExport 4 / PlanService 9 / AuthService 13 / AdminService 11 / GrowthService 3 / TokenStore 5
+mvn test     # 70 用例（含 3 条真实 MySQL 集成测试）：SessionService 13 / Auth 13 / Admin 11 / Plan 9 / SessionMode 8 / TokenStore 6 / ReportExport 4 / Growth 3 / FullFlow 集成 3
              # 覆盖 BR2 抽题与模式组卷 / BR3 归一化 / BR6 证据校验 / D1·D3·D4 幂等 / B2 状态机 / 计划生成与打卡幂等 / 报告导出 / 改密注销 / 软删语义
 ```
 

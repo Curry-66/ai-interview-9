@@ -71,10 +71,14 @@ const script = `async page => {
   await page.waitForTimeout(1200)
   await page.screenshot({ path: '.playwright-ui/ui-4-pending.png', fullPage: true })
 
-  // ---- 生成报告 ----
+  // ---- 生成报告（已异步化：页面轮询落定后再截图） ----
   await page.getByRole('button', { name: '生成报告' }).click()
   await page.waitForURL('**/report/**', { timeout: 30000 })
-  await page.waitForTimeout(2000)
+  await page.locator('.score, .el-result__title').first().waitFor({ timeout: 20000 })
+  await page.waitForFunction(
+    () => document.body.innerText.includes('综合得分') || document.body.innerText.includes('生成失败'),
+    null, { timeout: 150000 })
+  await page.waitForTimeout(1500)
   await page.screenshot({ path: '.playwright-ui/ui-5-report.png', fullPage: true })
   if (!page.url().includes('/report/')) throw new Error('未到达报告页: ' + page.url())
   return 'UI-SMOKE-OK ' + page.url()

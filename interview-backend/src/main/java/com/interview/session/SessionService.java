@@ -14,6 +14,7 @@ import com.interview.llm.LlmProperties;
 import com.interview.mapper.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -50,12 +51,16 @@ public class SessionService {
     private final InterviewProperties props;
     private final TransactionTemplate tx;
     private final ObjectMapper objectMapper;
+    /** 报告异步执行器：ObjectProvider 延迟查找，避免 Runner↔Service 构造器循环依赖 */
+    private final ObjectProvider<ReportAsyncRunner> reportRunner;
 
     /** 审计旁路：单测直接构造服务时为 null */
     @Autowired(required = false)
     private AuditService auditService;
 
     private static final List<String> CATEGORIES = List.of("TECH", "PROJECT", "SCENARIO", "BEHAVIOR");
+    /** 报告知识引用池上限：超过则按相关度裁剪，控制 prompt 长度 */
+    private static final int KB_POOL_LIMIT = 8;
 
     public SessionService(InterviewSessionMapper sessionMapper, QuestionItemMapper questionItemMapper,
                           QaRoundMapper qaRoundMapper, QuestionMapper questionMapper,
@@ -63,7 +68,8 @@ public class SessionService {
                           KnowledgeItemMapper knowledgeItemMapper,
                           LlmClient llmClient, LlmProperties llmProps,
                           InterviewProperties props, PlatformTransactionManager txManager,
-                          ObjectMapper objectMapper) {
+                          ObjectMapper objectMapper,
+                          ObjectProvider<ReportAsyncRunner> reportRunner) {
         this.sessionMapper = sessionMapper;
         this.questionItemMapper = questionItemMapper;
         this.qaRoundMapper = qaRoundMapper;
@@ -76,6 +82,7 @@ public class SessionService {
         this.props = props;
         this.tx = new TransactionTemplate(txManager);
         this.objectMapper = objectMapper;
+        this.reportRunner = reportRunner;
     }
 
     // ==================== 发起会话（S03） ====================
@@ -463,19 +470,37 @@ public class SessionService {
         }
     }
 
-    /** 报告的引用池：该岗位全部未删除知识库条目（3–11 条量级，全量注入即可） */
-    private List<LlmClient.ReportRequest.Kb> knowledgePool(Long positionId) {
+    /**
+     * 报告的引用池（2026-12-23 检索升级）：不再全量注入，按本场题干与知识条目的
+     * 字符二元组重合度打分取 top-k（上限 8 条）。题库增长后 prompt 长度可控，
+     * 语义红线不变：kbRefs 只能从本池选（sanitizeKbRefs 硬过滤）。
+     */
+    private List<LlmClient.ReportRequest.Kb> knowledgePool(Long positionId, String query) {
         if (positionId == null) return List.of();
-        return knowledgeItemMapper.selectList(new LambdaQueryWrapper<KnowledgeItem>()
-                        .eq(KnowledgeItem::getPositionId, positionId)
-                        .eq(KnowledgeItem::getDeleted, 0L)).stream()
-                .map(k -> new LlmClient.ReportRequest.Kb(k.getKbCode(), k.getTopic(), k.getContent()))
+        List<KnowledgeItem> all = knowledgeItemMapper.selectList(new LambdaQueryWrapper<KnowledgeItem>()
+                .eq(KnowledgeItem::getPositionId, positionId)
+                .eq(KnowledgeItem::getDeleted, 0L));
+        if (all.size() <= KB_POOL_LIMIT) {
+            return all.stream()
+                    .map(k -> new LlmClient.ReportRequest.Kb(k.getKbCode(), k.getTopic(), k.getContent()))
+                    .toList();
+        }
+        Set<String> q = bigrams(query);
+        record Scored(KnowledgeItem item, int hit) {}
+        List<Scored> scored = all.stream()
+                .map(it -> new Scored(it, overlap(q, bigrams(it.getTopic() + it.getContent()))))
+                .toList();
+        return scored.stream()
+                .sorted((a, b) -> Integer.compare(b.hit(), a.hit()))
+                .limit(KB_POOL_LIMIT)
+                .map(s -> new LlmClient.ReportRequest.Kb(
+                        s.item().getKbCode(), s.item().getTopic(), s.item().getContent()))
                 .toList();
     }
 
     /**
      * 追问用的轻量检索：按字符二元组重合度挑最相关的 k 条。
-     * 岗位知识库规模小，够用且零依赖；检索不到相关条目时返回空，宁缺毋滥
+     * 与报告引用池同一套打分；检索不到相关条目时返回空，宁缺毋滥
      * （空列表会渲染成「无检索片段」，模型不会因此编造编号）。
      */
     private List<String> retrieveKb(Long positionId, String query, int k) {
@@ -598,16 +623,32 @@ public class SessionService {
 
     // ==================== 报告（S09/S10，D3/C3/BR6） ====================
 
-    /** 触发报告生成。FakeLLM 同步完成返回 COMPLETED 视图；失败返回 FAILED 视图（C3 前端显示重试） */
-    @Transactional
+    /**
+     * 触发报告生成（2026-12-23 异步化）：同步段在独立事务里做 D3 建行/状态分流，
+     * 【事务提交后】才移交 reportExecutor 线程池——否则异步线程读不到未提交行，
+     * 报告会永远停在 GENERATING。本方法立即返回；前端轮询 GET /report。
+     */
     public SessionDto.ReportView generateReport(Long userId, Long sessionId) {
+        ReportTrigger t = tx.execute(st -> prepareReportTrigger(userId, sessionId));
+        if (t.trigger()) {
+            reportRunner.getObject().run(t.sessionId());
+            return buildReportView(reportMapper.selectById(t.reportId()));
+        }
+        return buildReportView(t.row());   // 幂等命中：直接用事务内读到的行
+    }
+
+    /** 同步段产物：触发生成 + 报告行（幂等命中时 row 非空且不触发） */
+    private record ReportTrigger(Long sessionId, Long reportId, boolean trigger, Report row) {}
+
+    @Transactional
+    protected ReportTrigger prepareReportTrigger(Long userId, Long sessionId) {
         InterviewSession s = ownedSession(userId, sessionId);
         Report row = reportMapper.selectOne(new LambdaQueryWrapper<Report>()
                 .eq(Report::getSessionId, sessionId).last("LIMIT 1"));
 
         if (InterviewSession.STATUS_COMPLETED.equals(s.getStatus())) {
             if (row != null && Report.STATUS_COMPLETED.equals(row.getStatus())) {
-                return buildReportView(row);   // D3 幂等命中
+                return new ReportTrigger(sessionId, row.getId(), false, row);   // D3 幂等命中
             }
             throw BizException.conflict("SESSION_STATE_CONFLICT", "会话状态异常（已完成但无报告），请联系检查数据");
         }
@@ -634,15 +675,25 @@ public class SessionService {
                 throw BizException.conflict("REPORT_GENERATING", "报告正在生成中，请稍候查询");
             }
             if (Report.STATUS_COMPLETED.equals(row.getStatus())) {
-                return buildReportView(row);    // D3 幂等命中
+                return new ReportTrigger(sessionId, row.getId(), false, row);    // D3 幂等命中
             }
             // FAILED → C3 重试：UPDATE 同一行，不产生第二份
             reportMapper.update(null, new LambdaUpdateWrapper<Report>()
                     .eq(Report::getId, row.getId())
                     .set(Report::getStatus, Report.STATUS_GENERATING));
         }
+        return new ReportTrigger(sessionId, row.getId(), true, null);
+    }
 
-        return doGenerate(s, row);
+    /** 异步线程入口：加载最新行后执行生成（失败在 doGenerate 内落 FAILED，可重试） */
+    public void finishReportGeneration(Long sessionId) {
+        InterviewSession s = sessionMapper.selectById(sessionId);
+        Report row = reportMapper.selectOne(new LambdaQueryWrapper<Report>()
+                .eq(Report::getSessionId, sessionId).last("LIMIT 1"));
+        if (s == null || row == null || !Report.STATUS_GENERATING.equals(row.getStatus())) {
+            return;   // 行不存在或状态已漂移（幂等），什么都不做
+        }
+        doGenerate(s, row);
     }
 
     private SessionDto.ReportView doGenerate(InterviewSession s, Report row) {
@@ -663,7 +714,11 @@ public class SessionService {
                 chain.add(new LlmClient.ReportRequest.QaSnapshot(
                         item.getQuestionIndex(), item.getCategory(), item.getStem(), rounds));
             }
-            List<LlmClient.ReportRequest.Kb> kb = knowledgePool(s.getPositionId());
+            String stemQuery = chain.stream()
+                    .map(LlmClient.ReportRequest.QaSnapshot::stem)
+                    .filter(java.util.Objects::nonNull)
+                    .reduce("", (a, b) -> a + "\n" + b);
+            List<LlmClient.ReportRequest.Kb> kb = knowledgePool(s.getPositionId(), stemQuery);
             String json = llmClient.generateReport(new LlmClient.ReportRequest(
                     s.getPositionName(), chain, unanswered, kb));
             Map<String, Object> payload = objectMapper.readValue(json, Map.class);

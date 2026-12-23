@@ -173,11 +173,31 @@ function renderRadar() {
 }
 
 // flush:'post' 确保 v-if 渲染出 .radar 容器后再 init（否则 radarEl 为 null 直接 return）
-watch(() => r.value?.status, (v) => { if (v === 'COMPLETED') renderRadar() }, { flush: 'post' })
+watch(() => r.value?.status, (v) => {
+  if (v === 'COMPLETED') renderRadar()
+  if (v === 'GENERATING') startPolling()   // 报告异步生成（2026-12-23）：轮询直到落定
+  else stopPolling()
+}, { flush: 'post' })
+
+/** GENERATING 时每 2s 拉一次；COMPLETED/FAILED 停止 */
+let pollTimer = null
+function startPolling() {
+  if (pollTimer) return
+  pollTimer = setInterval(async () => {
+    try {
+      const v = await apiGetReport(sessionId)
+      r.value = v
+    } catch { /* 网络抖动下一轮再试 */ }
+  }, 2000)
+}
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null }
+}
 const onResize = () => chart?.resize()
 window.addEventListener('resize', onResize)
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
+  stopPolling()
   chart?.dispose()
   chart = null
 })

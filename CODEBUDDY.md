@@ -5,7 +5,7 @@
 ## 一、这是什么项目
 
 - 锐捷网络 A05「AI模拟面试与能力提升软件」（服创大赛企业命题）+ 课程《Web 开发技术 (Java)》项目二
-- **事实源顺序**：`docs/需求基线.md` v1.2（含第 15 节只读证据扩展 + 第 16 节练习计划流程）→ `docs/openapi.yaml`（43 个 HTTP 操作 / 31 条路径）→ `docs/数据库设计.md` v1.3 → `db/schema.sql` + `db/migration/V1`–`V7`
+- **事实源顺序**：`docs/需求基线.md` v1.2（含第 15 节只读证据扩展 + 第 16 节练习计划流程）→ `docs/openapi.yaml`（43 个 HTTP 操作 / 31 条路径）→ `docs/数据库设计.md` v1.4 → `db/schema.sql` + `db/migration/V1`–`V9`
 - 口头约定不生效，改动只走文档；三者不一致时以需求基线为准并回来修另外两个
 
 ## 二、文档地图
@@ -21,7 +21,7 @@
 
 ## 三、九步流程进度
 
-需求基线 ✅ → 原型 ✅ → 契约 ✅ → 数据 ✅ → 后端 ✅（最小闭环+管理端+真实 LLM+只读证据接口） → 前端 ✅（七屏，Scoot 黑黄主题+侧栏布局） → 验收 ✅（2026-12-21：64 单元 + smoke-api 99 断言 + smoke-pages 53 断言 ×2 + smoke-ui dev/单 jar 5 步流 + consistency-check 23 断言 + tips-swipe 全绿）
+需求基线 ✅ → 原型 ✅ → 契约 ✅ → 数据 ✅ → 后端 ✅（最小闭环+管理端+真实 LLM+只读证据接口） → 前端 ✅（七屏，Scoot 黑黄主题+侧栏布局） → 验收 ✅（2026-12-23：70 单元+集成 + smoke-api 101 + smoke-pages 53 ×2 + smoke-ui dev/单 jar + consistency-check 23 + contract-check 契约互查 + tips-swipe 全绿）
 
 > 视觉规范见 `docs/风格规范-Scoot.md`；LLM 切换见 `interview.llm.provider`（fake/deepseek）
 

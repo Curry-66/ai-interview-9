@@ -73,9 +73,18 @@ class SessionServiceTest {
     void setUp() {
         props = new InterviewProperties();
         when(txManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+        // 报告异步执行器：测试里直接同步执行（不经 @Async 代理），等价于真实线程跑完后的最终态
+        java.util.concurrent.atomic.AtomicReference<SessionService> ref =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        @SuppressWarnings("unchecked")
+        org.springframework.beans.factory.ObjectProvider<ReportAsyncRunner> provider =
+                org.mockito.Mockito.mock(org.springframework.beans.factory.ObjectProvider.class);
+        org.mockito.Mockito.when(provider.getObject())
+                .thenAnswer(inv -> new ReportAsyncRunner(ref.get()));
         service = new SessionService(sessionMapper, questionItemMapper, qaRoundMapper,
                 questionMapper, positionMapper, reportMapper, knowledgeItemMapper, llmClient,
-                new LlmProperties(), props, txManager, objectMapper);
+                new LlmProperties(), props, txManager, objectMapper, provider);
+        ref.set(service);
         when(llmClient.isAvailable()).thenReturn(true);
     }
 
@@ -351,9 +360,14 @@ class SessionServiceTest {
     @DisplayName("BR3：LLM 给未作答题打了分 → 落库前强制 score=null，分母只含 ANSWERED")
     void report_normalizesUnansweredRows() throws Exception {
         stubItemsForReport();
-        when(reportMapper.selectOne(any())).thenReturn(null);
+        // 异步段 finishReportGeneration 会重读行：selectOne 返回 insert 落下的 GENERATING 行
+        java.util.concurrent.atomic.AtomicReference<Report> inserted =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        when(reportMapper.selectOne(any())).thenAnswer(inv -> inserted.get());
         when(reportMapper.insert(any(Report.class))).thenAnswer(inv -> {
-            inv.getArgument(0, Report.class).setId(300L);
+            Report r = inv.getArgument(0, Report.class);
+            r.setId(300L);
+            inserted.set(r);
             return 1;
         });
         when(llmClient.generateReport(any())).thenReturn(validReportJsonWithScoreForUnanswered());
@@ -394,9 +408,13 @@ class SessionServiceTest {
     @DisplayName("BR6：四维评分缺评语 → C2 证据校验失败，状态 FAILED 且绝不落分")
     void report_failsWhenEvidenceMissing() {
         stubItemsForReport();
-        when(reportMapper.selectOne(any())).thenReturn(null);
+        java.util.concurrent.atomic.AtomicReference<Report> inserted =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        when(reportMapper.selectOne(any())).thenAnswer(inv -> inserted.get());
         when(reportMapper.insert(any(Report.class))).thenAnswer(inv -> {
-            inv.getArgument(0, Report.class).setId(300L);
+            Report r = inv.getArgument(0, Report.class);
+            r.setId(300L);
+            inserted.set(r);
             return 1;
         });
         String bad = """
@@ -413,6 +431,14 @@ class SessionServiceTest {
         when(llmClient.generateReport(any())).thenReturn(bad);
         when(sessionMapper.update(any(), any())).thenReturn(1);
         when(reportMapper.update(any(), any())).thenReturn(1);
+        // 异步执行完毕后 POST 末尾按 id 重读：失败行只有状态可看
+        when(reportMapper.selectById(300L)).thenAnswer(inv -> {
+            Report r = new Report();
+            r.setId(300L);
+            r.setSessionId(500L);
+            r.setStatus(Report.STATUS_FAILED);
+            return r;
+        });
 
         SessionDto.ReportView v = service.generateReport(UID, 500L);
 

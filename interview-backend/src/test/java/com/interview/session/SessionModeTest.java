@@ -43,6 +43,7 @@ class SessionModeTest {
     @Mock KnowledgeItemMapper knowledgeItemMapper;
     @Mock LlmClient llmClient;
     @Mock PlatformTransactionManager txManager;
+    @Mock org.springframework.beans.factory.ObjectProvider<ReportAsyncRunner> reportRunner;
 
     private InterviewProperties props;
     private SessionService service;
@@ -70,7 +71,7 @@ class SessionModeTest {
         when(txManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         service = new SessionService(sessionMapper, questionItemMapper, qaRoundMapper,
                 questionMapper, positionMapper, reportMapper, knowledgeItemMapper, llmClient,
-                new LlmProperties(), props, txManager, new ObjectMapper());
+                new LlmProperties(), props, txManager, new ObjectMapper(), reportRunner);
         when(llmClient.isAvailable()).thenReturn(true);
 
         Position p = new Position();

@@ -172,11 +172,20 @@ async function main() {
   }
 
   // ---------- 报告 ----------
-  section('报告：BR3 分母 / D3 幂等 / C3 重试路径就绪')
+  section('报告：BR3 分母 / D3 幂等 / 异步轮询（2026-12-23 起 POST 返回 GENERATING）')
   let report
   {
+    const waitReport = async () => {
+      for (let i = 0; i < 40; i++) {
+        const r = await api('GET', `/sessions/${sessionId}/report`, { token: userToken })
+        if (r.status === 200 && (r.data?.status === 'COMPLETED' || r.data?.status === 'FAILED')) return r
+        await new Promise(res => setTimeout(res, 250))
+      }
+      return api('GET', `/sessions/${sessionId}/report`, { token: userToken })
+    }
     report = await api('POST', `/sessions/${sessionId}/report`, { token: userToken })
-    check('报告 COMPLETED，分母=2（只答 Q1+Q2）',
+    if (report.data?.status !== 'COMPLETED') report = await waitReport()
+    check('报告 COMPLETED（轮询落定），分母=2（只答 Q1+Q2）',
       report.status === 200 && report.data?.status === 'COMPLETED' && report.data?.answeredCount === 2,
       `status=${report.status} answered=${report.data?.answeredCount}`)
     const dims = report.data?.payload?.contentScores

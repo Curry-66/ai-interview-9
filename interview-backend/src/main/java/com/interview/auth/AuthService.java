@@ -96,13 +96,12 @@ public class AuthService {
         return resp;
     }
 
-    /** 改显示名：同步刷新 token 内的 LoginUser 快照，避免旧名继续出现在拦截器上下文 */
+    /** 改显示名：token 落库后 resolve 每次从库读最新快照，无需再同步 token 内容（V9） */
     @Transactional
     public AuthDto.MeResp updateProfile(LoginUser user, AuthDto.UpdateProfileReq req) {
         SysUser u = requireActive(user);
         u.setDisplayName(req.getDisplayName().trim());
         sysUserMapper.updateById(u);
-        tokenStore.refreshDisplayName(u.getId(), u.getDisplayName());
         audit(u.getId(), "UPDATE_PROFILE", "SYS_USER", u.getId(), u.getDisplayName());
         return me(user);
     }

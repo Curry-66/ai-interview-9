@@ -27,6 +27,15 @@ mybatis-plus:
     db-config:
       id-type: auto
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never   # 不暴露内部组件细节，只给 UP/DOWN
+
 interview:
   # LLM Provider（A1 已定案 DeepSeek）：fake=本地假实现；deepseek=真实调用（OpenAI 兼容协议）
   # 生产环境用环境变量注入：DEEPSEEK_API_KEY（勿把真实 key 提交到公共仓库）

@@ -13,15 +13,24 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final LoginRateLimiter rateLimiter;
 
     @PostMapping("/register")
-    public AuthDto.LoginResp register(@Valid @RequestBody AuthDto.RegisterReq req) {
-        return authService.register(req);
+    public AuthDto.LoginResp register(@Valid @RequestBody AuthDto.RegisterReq req, jakarta.servlet.http.HttpServletRequest http) {
+        String key = LoginRateLimiter.keyOf(http.getRemoteAddr(), req.getEmail());
+        rateLimiter.checkAndRecord(key);
+        AuthDto.LoginResp resp = authService.register(req);
+        rateLimiter.clear(key);
+        return resp;
     }
 
     @PostMapping("/login")
-    public AuthDto.LoginResp login(@Valid @RequestBody AuthDto.LoginReq req) {
-        return authService.login(req);
+    public AuthDto.LoginResp login(@Valid @RequestBody AuthDto.LoginReq req, jakarta.servlet.http.HttpServletRequest http) {
+        String key = LoginRateLimiter.keyOf(http.getRemoteAddr(), req.getEmail());
+        rateLimiter.checkAndRecord(key);
+        AuthDto.LoginResp resp = authService.login(req);
+        rateLimiter.clear(key);
+        return resp;
     }
 
     @PostMapping("/logout")

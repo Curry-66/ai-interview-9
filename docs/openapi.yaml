@@ -63,6 +63,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: TOO_MANY_ATTEMPTS——同一 IP+邮箱 1 分钟内超过 5 次尝试（防爆破限流）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /auth/login:
     post:
@@ -92,6 +97,11 @@ paths:
                   displayName: { type: string, example: 杜彬 }
         '401':
           description: 邮箱或密码错误（不区分具体哪项，防枚举探测）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: TOO_MANY_ATTEMPTS——同一 IP+邮箱 1 分钟内超过 5 次尝试（防爆破限流）
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -467,19 +477,17 @@ paths:
   /sessions/{sessionId}/report:
     post:
       tags: [Practice]
-      summary: 触发报告生成（S09；C3 失败可重试；D3 幂等——COMPLETED 直接返回已有报告）
+      summary: 触发报告生成（S09；2026-12-23 异步化——同步段仅 D3 建行/分流，LLM 在线程池执行，立即返回 GENERATING，客户端轮询 GET）
       parameters:
         - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
-        '202':
-          description: 已进入生成，客户端轮询 GET /sessions/{id}/report
         '200':
-          description: 幂等命中——报告已存在，直接返回（D3）
+          description: 触发成功，返回当前报告视图（status=GENERATING；已 COMPLETED 时幂等命中直接返回完整报告）
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Report' }
         '409':
-          description: 报告正在生成中（另一请求持锁）或会话未到 PENDING_REPORT
+          description: 报告正在生成中（REPORT_GENERATING 重复触发）、会话未到 PENDING_REPORT 或状态异常
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

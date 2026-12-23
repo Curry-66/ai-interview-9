@@ -199,7 +199,7 @@ class AuthServiceTest {
         assertEquals("新名字", u.getDisplayName());
         assertEquals("新名字", me.getDisplayName());
         verify(sysUserMapper).updateById(u);
-        verify(tokenStore).refreshDisplayName(1L, "新名字");
+        // V9 起 token 落库、resolve 每次读库取最新名字，不再有快照同步逻辑
     }
 
     @Test

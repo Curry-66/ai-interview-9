@@ -44,11 +44,12 @@ async function wait(ms) {
 }
 
 async function waitReport(token, sessionId) {
-  for (let i = 0; i < 20; i++) {
+  // 报告异步化（2026-12-23）：真实 DeepSeek 生成 1–2 分钟，等待窗放宽到 ~2 分钟
+  for (let i = 0; i < 40; i++) {
     const r = await api('GET', `/sessions/${sessionId}/report`, { token })
     if (r.status === 200 && r.data?.status === 'COMPLETED') return r
     if (r.status === 200 && r.data?.status === 'FAILED') return r
-    await wait(1500)
+    await wait(3000)
   }
   return api('GET', `/sessions/${sessionId}/report`, { token })
 }

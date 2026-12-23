@@ -50,6 +50,12 @@ async function seedDoneSession() {
   }
   await api('POST', `/sessions/${s.id}/finish`, { token })
   await api('POST', `/sessions/${s.id}/report`, { token })
+  // 报告已异步化：轮询直到 COMPLETED（FakeLLM 秒级），后续页面才有数据可读
+  for (let i = 0; i < 40; i++) {
+    const rep = await api('GET', `/sessions/${s.id}/report`, { token })
+    if (rep?.status === 'COMPLETED') break
+    await new Promise(res => setTimeout(res, 250))
+  }
   // 另开一场「专项加练」进行中会话：历史列表会展示模式标签
   const sp = await api('POST', '/sessions', { body: { positionId: 1, mode: 'SPECIAL', focusCategory: 'BEHAVIOR' }, token })
   return { token, sessionId: s.id, specialId: sp.id, specialItems: sp.questionItems?.length }

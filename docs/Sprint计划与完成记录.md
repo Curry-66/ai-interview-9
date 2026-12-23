@@ -111,6 +111,22 @@
 
 ---
 
+## Sprint 8：后端工程增强二期（2026-12-23）
+
+**目标**：不改业务语义，补登录态持久化、安全防护、异步化与可观测性（用户拍板「都做」）。
+
+| 项 | 结果 |
+|---|---|
+| V9 登录态落库 | ✅ 重启不掉线；resolve 读库取最新快照 |
+| 登录限流 | ✅ IP+邮箱 5 次/分钟 → 429 TOO_MANY_ATTEMPTS |
+| 报告异步化 | ✅ 同步段独立事务、提交后触发（踩坑：事务内触发导致异步线程读不到行，已修复并复测） |
+| Actuator + 定时清理 | ✅ /actuator/health；每日 03:30 清过期 token 与 90 天前审计 |
+| 知识库检索 | ✅ 引用池超 8 条按二元组重合度 top-8 |
+| springdoc | ✅ /v3/api-docs + contract-check 契约互查 43 操作 |
+| 集成测试 | ✅ 3 条（全链路 / token 落库 / 限流），本地 interview_system_test 库 |
+
+**回归**：70 单元+集成 / smoke-api 101 / smoke-pages 53×2 / smoke-ui dev+jar / consistency 23（真实 DeepSeek）/ tips-swipe / contract-check 全绿。
+
 ## 复核路径
 
 ```bash
