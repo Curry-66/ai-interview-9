@@ -405,6 +405,58 @@ class SessionServiceTest {
     }
 
     @Test
+    @DisplayName("C2 总分归一化：LLM totalScore=NaN 时按已作答逐题分回算，未作答仍不进分母")
+    void report_derivesTotalWhenLlmTotalIsNotNumeric() throws Exception {
+        stubItemsForReport();
+        java.util.concurrent.atomic.AtomicReference<Report> inserted =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        when(reportMapper.selectOne(any())).thenAnswer(inv -> inserted.get());
+        when(reportMapper.insert(any(Report.class))).thenAnswer(inv -> {
+            Report r = inv.getArgument(0, Report.class);
+            r.setId(300L);
+            inserted.set(r);
+            return 1;
+        });
+        String malformedTotal = """
+            {
+              "totalScore": "NaN",
+              "contentScores": {
+                "correctness": {"score": 4, "comment": "概念准确"},
+                "depth": {"score": 4, "comment": "深度尚可"},
+                "logic": {"score": 4, "comment": "条理清晰"},
+                "match": {"score": 4, "comment": "匹配岗位"}
+              },
+              "perQuestion": [
+                {"questionIndex": 1, "category": "TECH", "score": 4, "comment": "回答到位"},
+                {"questionIndex": 2, "category": "PROJECT", "score": 5, "comment": "未作答却被模型打分"}
+              ]
+            }""";
+        when(llmClient.generateReport(any())).thenReturn(malformedTotal);
+        when(sessionMapper.update(any(), any())).thenReturn(1);
+        when(reportMapper.update(any(), any())).thenReturn(1);
+        when(reportMapper.selectById(300L)).thenAnswer(inv -> completedRow());
+
+        SessionDto.ReportView v = service.generateReport(UID, 500L);
+
+        assertEquals(Report.STATUS_COMPLETED, v.getStatus());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Report>> wCaptor =
+                ArgumentCaptor.forClass((Class) com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper.class);
+        verify(reportMapper).update(isNull(), wCaptor.capture());
+        Collection<Object> setVals = wCaptor.getValue().getParamNameValuePairs().values();
+        assertTrue(setVals.contains(new BigDecimal("4.00")), "总分应由唯一已作答的第 1 题分数 4 回算为 4.00");
+        String payloadJson = setVals.stream()
+                .filter(x -> x instanceof String s && s.contains("perQuestion"))
+                .map(String::valueOf).findFirst().orElseThrow();
+        Map<String, Object> payload = objectMapper.readValue(payloadJson, Map.class);
+        assertEquals("perQuestionAverage", payload.get("totalScoreSource"));
+        assertEquals(4.0, ((Number) payload.get("totalScore")).doubleValue(), 0.0001);
+        List<Map<String, Object>> perQ =
+                (List<Map<String, Object>>) (List<?>) payload.get("perQuestion");
+        assertNull(perQ.get(1).get("score"), "未作答的第 2 题分数必须保持 null，不能进入回算分母");
+    }
+
+    @Test
     @DisplayName("BR6：四维评分缺评语 → C2 证据校验失败，状态 FAILED 且绝不落分")
     void report_failsWhenEvidenceMissing() {
         stubItemsForReport();

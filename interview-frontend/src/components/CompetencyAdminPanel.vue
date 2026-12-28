@@ -160,6 +160,43 @@
             <b>盲评记录</b>
             <span class="hint">每条记录绑定一名评审人；第二名管理员新建记录会得到相同配对指纹，可独立复核差异</span>
           </div>
+          <div v-if="reviewPairs.length" class="dual-review">
+            <div class="dual-title">
+              <b>双评复核</b>
+              <span class="hint">按配对指纹聚合；只有已揭晓的独立评审才进入一致性比对</span>
+            </div>
+            <el-card v-for="pair in reviewPairs" :key="pair.fingerprint" shadow="never" class="pair-card">
+              <template #header>
+                <div class="pair-head">
+                  <div>
+                    <b>配对 {{ pair.fingerprint }}</b>
+                    <span class="hint"> 已揭晓 {{ pair.reviewers.length }} 位评审人 · 共 {{ pair.records.length }} 条记录</span>
+                  </div>
+                  <el-tag v-if="pair.reviewers.length >= 2" :type="pair.disagreementCount ? 'warning' : 'success'">
+                    {{ pair.disagreementCount ? `${pair.disagreementCount} 项有分歧` : '双评全部一致' }}
+                  </el-tag>
+                  <el-tag v-else type="info">待第二位评审人独立复核</el-tag>
+                </div>
+              </template>
+              <el-table :data="pair.taskRows" size="small">
+                <el-table-column label="能力项（任务）" min-width="150">
+                  <template #default="{ row }"><b>{{ row.name }}</b><div class="code">{{ row.code }}</div></template>
+                </el-table-column>
+                <el-table-column v-for="rv in pair.reviewers" :key="rv.reviewerId" :label="`评审 #${rv.reviewerId}（定制 / 普通）`" min-width="170">
+                  <template #default="{ row }">
+                    <el-tag size="small" :type="rv.byCode[row.code]?.custom ? 'success' : 'danger'" effect="plain">定制{{ rv.byCode[row.code]?.custom ? '覆盖' : '遗漏' }}</el-tag>
+                    <span class="normal-mark">普通{{ rv.byCode[row.code]?.normal ? '覆盖' : '遗漏' }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column v-if="pair.reviewers.length >= 2" label="复核结论" width="104" align="center">
+                  <template #default="{ row }">
+                    <el-tag size="small" :type="row.agreed ? 'success' : 'warning'">{{ row.agreed ? '一致' : '有分歧' }}</el-tag>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <div v-if="pair.reviewers.length < 2" class="hint pair-note">当前只有评审 #{{ pair.reviewers[0]?.reviewerId }} 的已揭晓结论；请由第二位管理员使用自己的账号新建同岗位盲评，提交后这里自动并列显示分歧。</div>
+            </el-card>
+          </div>
           <el-table :data="records" size="small">
             <el-table-column prop="id" label="#" width="56" align="center" />
             <el-table-column prop="reviewerId" label="评审人" width="80" align="center" />
@@ -202,6 +239,40 @@ const records = ref([])
 const judgments = reactive({})
 const form = reactive({ competencies: [], questions: [] })
 const blindSizeHint = computed(() => Math.min(5, Math.floor(form.questions.length / 2)))
+/** 只聚合已有揭晓结论的独立评审；未揭晓记录不泄露来源，也不参与一致性判断。 */
+const reviewPairs = computed(() => {
+  const groups = new Map()
+  for (const r of records.value) {
+    if (!r.revealed || !r.summary || !r.pairFingerprint) continue
+    if (!groups.has(r.pairFingerprint)) groups.set(r.pairFingerprint, { fingerprint: r.pairFingerprint, records: [] })
+    groups.get(r.pairFingerprint).records.push(r)
+  }
+  return [...groups.values()].map(g => {
+    const byReviewer = new Map()
+    for (const r of g.records) {
+      const prev = byReviewer.get(r.reviewerId)
+      if (!prev || r.id > prev.id) byReviewer.set(r.reviewerId, r)
+    }
+    const reviewers = [...byReviewer.entries()].map(([reviewerId, record]) => ({
+      reviewerId,
+      record,
+      byCode: Object.fromEntries((record.summary?.coverage || []).map(c => [c.code, { custom: !!c.customCovered, normal: !!c.normalCovered }]))
+    }))
+    const base = reviewers[0]?.record?.summary?.coverage || []
+    const taskRows = base.map(c => {
+      const marks = reviewers.map(rv => !!rv.byCode[c.code]?.custom)
+      return {
+        code: c.code, name: c.name,
+        agreed: marks.every(m => m === marks[0])
+      }
+    })
+    return {
+      fingerprint: g.fingerprint, records: g.records, reviewers, taskRows,
+      disagreementCount: reviewers.length >= 2 ? taskRows.filter(t => !t.agreed).length : 0
+    }
+  }).sort((a, b) => Math.max(...b.records.map(r => r.id)) - Math.max(...a.records.map(r => r.id)))
+    .slice(0, 3)
+})
 
 watch(() => props.positions, (list) => {
   if (!positionId.value && list?.length) { positionId.value = list[0].id; loadAll() }
@@ -330,6 +401,14 @@ const signed = (n) => n > 0 ? `+${n}` : String(n)
 .evidence-strip b { font-size: 13px; color: #1f1e1a; }
 .judge-line { display: flex; gap: 8px; align-items: baseline; margin-top: 6px; flex-wrap: wrap; }
 .history { margin-top: 24px; }
+.dual-review { margin-bottom: 14px; }
+.dual-title, .pair-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dual-title { margin-bottom: 8px; }
+.pair-card { margin-bottom: 10px; background: #faf8f1; }
+.pair-head { justify-content: space-between; }
+.pair-head b { font-size: 13px; }
+.normal-mark { margin-left: 8px; font-size: 12px; color: #6b675c; }
+.pair-note { padding: 8px 2px 0; }
 @media (max-width: 1000px) {
   .papers { grid-template-columns: 1fr; }
   .result-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -14,7 +14,7 @@
 - **历史不可变**：题目快照进 question_item，管理端编辑只影响未来
 - **按需组卷**：开场可选标准 5 题 / 快速 3 题 / 压力面（难题优先）；错题本可按错题分类一键「专项加练」（同类题型 1–5 题）
 - **第二条业务流程**：报告最弱两个维度自动生成练习计划，任务累计打卡三次完成（同一天可连续打卡，V8），全部完成自动结案（V7）
-- **后端工程化**：关键写操作 `@Transactional`、列表可选分页、审计日志旁路记录、岗位与知识库 Caffeine 只读缓存（写入即失效）
+- **后端工程化**：关键写操作 `@Transactional`（LLM 调用前先提交答案/PENDING 短事务）、列表可选分页、审计日志旁路记录、岗位与知识库 Caffeine 只读缓存（写入即失效）；真实并发测试覆盖答案幂等与报告唯一行，真实模型非数字总分由已作答逐题分回算并标明来源
 - **第九组后续改进（P1–P4）**：岗位能力标注与定制卷匿名盲评；同能力陌生变式题复答与共用评分要点；跨轮改口作废链、追问同轮重试与报告轮次/kbRefs 证据；知识检索按岗位/分类硬过滤并做 IDF 加权与同义召回
 - **Provider 可切换**：`fake`（离线确定性）/ `deepseek`（OpenAI 兼容）按配置热切，自动化验收不依赖外部服务
 
@@ -92,10 +92,10 @@ node smoke/tips-swipe.mjs    # 小贴士拖拽/点击/右滑切换
 
 ```bash
 cd interview-backend
-mvn test     # 155 用例全通过，其中 ApiEndpointCoverageTest 71 条 = 71 个业务接口逐条 JUnit/MockMvc 通过证据
-             # 其余 84 条：CompetencyFlow 10 / KnowledgeRetriever 4 / SessionService 13 / Auth 13 / Admin 11 / Plan 9 / SessionMode 8 / TokenStore 6 / ReportExport 4 / Growth 3 / FullFlow 集成 3
-             # 同时生成 target/site/jacoco/index.html 与 jacoco.xml（指令 84.04% / 行 86.43% / 方法 85.96%）
-             # 覆盖 BR2 抽题与模式组卷 / BR3 归一化 / BR6 证据校验 / D1·D3·D4 幂等 / B2 状态机 / 计划打卡 / SM-2 复习 / 自建套卷 / JD 加权组卷 / P1–P4 能力盲评与迁移复答
+mvn test     # 159 用例全通过，其中 ApiEndpointCoverageTest 71 条 = 71 个业务接口逐条 JUnit/MockMvc 通过证据
+             # 其余 88 条：CompetencyFlow 10 / KnowledgeRetriever 5 / ConcurrencyFlow 2 / SessionService 14 / Auth 13 / Admin 11 / Plan 9 / SessionMode 8 / TokenStore 6 / ReportExport 4 / Growth 3 / FullFlow 集成 3
+             # 同时生成 target/site/jacoco/index.html 与 jacoco.xml（指令 84.24% / 行 86.66% / 方法 86.01%）
+             # 覆盖 BR2 抽题与模式组卷 / BR3 归一化 / BR6 证据校验 / D1·D3·D4 幂等与真实并发 / B2 状态机 / 计划打卡 / SM-2 复习 / 自建套卷 / JD 加权组卷 / P1–P4 能力盲评、迁移复答、改口证据与同义检索
 ```
 
 接口级通过证据（逐条接口 → JUnit 方法 → 状态 → 耗时，附原始 Surefire XML 与 JaCoCo 报告）：

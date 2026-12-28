@@ -9,10 +9,13 @@
         <el-button v-if="detail.status === 'IN_PROGRESS'" type="warning" plain @click="finishDialog = true">提前结束本场</el-button>
         <el-button v-if="detail.status === 'PENDING_REPORT'" type="primary" :loading="reporting" @click="genReport">生成报告</el-button>
         <el-button v-if="detail.status === 'COMPLETED'" type="primary" @click="$router.push(`/report/${detail.id}`)">查看报告</el-button>
+        <el-button v-if="transferReady" type="success" plain @click="goTransfer">生成迁移对照</el-button>
       </div>
 
       <el-alert v-if="detail.status === 'ABANDONED'" type="info" :closable="false"
         title="本场面试已超时放弃（超过 24 小时未活动），以下为作答记录回放" class="mb" />
+      <el-alert v-if="transferSource && detail.status === 'IN_PROGRESS'" type="info" :closable="false" class="mb"
+        title="本场来自复习队列的变式复答；答完后可一键带入首答与本次复答，生成匿名迁移对照。" />
 
       <div class="chat" ref="chatBox">
         <template v-for="item in visibleItems" :key="item.id">
@@ -127,6 +130,24 @@ const canCorrect = computed(() => {
   const last = rounds[rounds.length - 1]
   return last?.role === 'INTERVIEWER' && last?.seq > 0
 })
+/** P2：从复习队列到期变式复答进入时，URL 携带首答会话/原题/能力项；本场闭环后可一键带入对照。 */
+const transferSource = computed(() => route.query.transfer === '1' && !!route.query.firstSessionId && !!route.query.competencyCode)
+const transferReady = computed(() => {
+  if (!transferSource.value || !detail.value) return false
+  if (!['PENDING_REPORT', 'COMPLETED'].includes(detail.value.status)) return false
+  return Boolean(detail.value.questionItems?.[0]?.questionId)
+})
+function goTransfer() {
+  const item = detail.value.questionItems[0]
+  router.push({
+    path: '/transfer',
+    query: {
+      positionId: detail.value.positionId, competencyCode: route.query.competencyCode,
+      firstQuestionId: route.query.firstQuestionId, variantQuestionId: item.questionId,
+      firstSessionId: route.query.firstSessionId, variantSessionId: sessionId
+    }
+  })
+}
 
 // ---------- SSE 追问流（A6）：替代前端盲等，后端 READY/PENDING/FAILED/超时四态实时推送 ----------
 let es = null            // 当前 EventSource 连接

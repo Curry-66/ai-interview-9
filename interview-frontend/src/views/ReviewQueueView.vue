@@ -126,7 +126,14 @@ async function drill(r, variant) {
   busy.value = `${r.id}-${variant ? 'variant' : 'drill'}`
   try {
     const s = await apiReviewDrill(r.id, variant)
-    router.push(`/interview/${s.id}`)
+    const query = {}
+    if (variant && r.sourceSessionId && r.competencyCode && r.questionId) {
+      Object.assign(query, {
+        transfer: '1', positionId: r.positionId, firstSessionId: r.sourceSessionId,
+        firstQuestionId: r.questionId, competencyCode: r.competencyCode
+      })
+    }
+    router.push({ path: `/interview/${s.id}`, query })
   } catch (e) {
     if (e instanceof ApiError) ElMessage.error(e.message)
   } finally { busy.value = '' }

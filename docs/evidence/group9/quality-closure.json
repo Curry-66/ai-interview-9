@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-28",
+  "junit": {
+    "total": 159,
+    "passed": 159,
+    "failed": 0,
+    "endpointTests": 71,
+    "instructionCoverage": 84.24,
+    "lineCoverage": 86.66,
+    "methodCoverage": 86.01
+  },
+  "latestSingleJar": {
+    "builtBy": "node scripts/deploy.mjs",
+    "indexAsset": "/assets/index-DS69DL2J.js",
+    "transferAsset": "TransferView-xqxCM4WO.js",
+    "provider": "fake (offline deterministic for UI/API regression)",
+    "contract": "71/71",
+    "apiSmoke": "123/123",
+    "pageRegression": "57/57",
+    "uiFlow": "passed, /report/237"
+  },
+  "realProvider": {
+    "model": "deepseek-chat",
+    "consistency": "23/23",
+    "p1p4EvidenceScript": "26/26",
+    "p3ReportAttemptsObserved": ["FAILED", "COMPLETED"]
+  },
+  "p1DualReview": {
+    "pairFingerprint": "62565a70a799f2ac",
+    "reviewerIds": [1, 187],
+    "reviewIds": [5, 7],
+    "normalCovered": 1,
+    "customCovered": 3,
+    "agreement": "3/3 tasks agreed",
+    "screenshot": "p1-dual-review-consensus.png",
+    "limitation": "Second reviewer is a local test admin account operated by same tester; proves UI/data aggregation, not real inter-rater reliability."
+  },
+  "p2AutoLink": {
+    "firstSessionId": 240,
+    "variantSessionId": 241,
+    "comparisonId": 4,
+    "screenshots": ["p2-autolink-prefill.png", "p2-autolink-imported.png"],
+    "result": "Dialog auto-linked Q1/Q12 and session 240/241; leaving answers blank imported both real session answers server-side into anonymous pending comparison #4."
+  },
+  "concurrency": {
+    "test": "ConcurrencyFlowTest",
+    "testCases": 2,
+    "stressRunsAfterFix": 3,
+    "bugFoundAndFixed": "D3 duplicate-key race under REPEATABLE READ could return null row and NPE; changed to locking current read FOR UPDATE with 409 fallback."
+  },
+  "robustness": {
+    "test": "SessionServiceTest.report_derivesTotalWhenLlmTotalIsNotNumeric",
+    "case": "totalScore=NaN, answered Q1=4, unanswered Q2 ignored",
+    "result": "COMPLETED, totalScore=4.00, totalScoreSource=perQuestionAverage, Q2 score=null"
+  },
+  "retrievalBenchmark": {
+    "queries": 6,
+    "legacyRecallAt3": "0/6",
+    "legacyMrr": 0,
+    "currentRecallAt3": "6/6",
+    "currentMrr": 1.0,
+    "dataset": "controlled synonym-only queries in KnowledgeRetrieverTest; not a claim about open-world retrieval quality"
+  },
+  "teamEvidence": {
+    "verifiedRepositoryAuthors": ["Curry-66 <3529887917@qq.com>"],
+    "fabricatedContributions": false,
+    "note": "No member names, commits, reviews, or contribution splits were invented."
+  },
+  "realUserControlledTrial": "not conducted; no learning-gain or pass-rate claims"
+}

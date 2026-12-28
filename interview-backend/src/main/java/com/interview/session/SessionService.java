@@ -872,8 +872,13 @@ public class SessionService {
                 reportMapper.insert(row);   // session_id UNIQUE = D3 数据层互斥
                 freshlyCreated = true;
             } catch (DuplicateKeyException e) {
+                // 并发首次生成：本事务前面的普通 SELECT 已建立 REPEATABLE READ 快照，
+                // 唯一键等待后普通 SELECT 仍可能看不到对方刚提交的行；必须用当前读 FOR UPDATE。
                 row = reportMapper.selectOne(new LambdaQueryWrapper<Report>()
-                        .eq(Report::getSessionId, sessionId).last("LIMIT 1"));
+                        .eq(Report::getSessionId, sessionId).last("FOR UPDATE"));
+                if (row == null) {
+                    throw BizException.conflict("REPORT_GENERATING", "报告正在生成或刚被其他请求创建，请稍候查询");
+                }
             }
         }
         if (!freshlyCreated) {
@@ -1086,11 +1091,28 @@ public class SessionService {
                             + "跨轮改口将旧 USER 轮及旧追问标 SUPERSEDED，报告仅引用 VALID 轮；"
                             + "kbRefs 逐编号映射到有效/作废轮次，池外编号仍被硬过滤"));
 
+            // 真实模型偶尔把 totalScore 输出成 "NaN"/"N/A" 等不可解析值。
+            // 不编造分数：优先取模型数字；只有无法解析时才用“已作答逐题分的算术平均”回算，并标明来源。
+            BigDecimal parsedTotal = parseTotalScore(payload.get("totalScore"));
+            BigDecimal totalScore;
+            if (parsedTotal != null) {
+                totalScore = parsedTotal;
+                payload.put("totalScoreSource", "llm");
+            } else {
+                totalScore = averageAnsweredScore(perQ);
+                if (totalScore == null) {
+                    throw new IllegalStateException("评分无法解析且没有可回算的已作答逐题分数");
+                }
+                payload.put("totalScoreSource", "perQuestionAverage");
+                payload.put("totalScoreNormalization", "LLM 总分缺失或不是数字，按已作答逐题分数均值回算");
+            }
+            payload.put("totalScore", totalScore);
+
             int answered = items.size() - unanswered.size();
             reportMapper.update(null, new LambdaUpdateWrapper<Report>()
                     .eq(Report::getId, row.getId())
                     .set(Report::getStatus, Report.STATUS_COMPLETED)
-                    .set(Report::getTotalScore, new BigDecimal(String.valueOf(payload.get("totalScore"))))
+                    .set(Report::getTotalScore, totalScore)
                     .set(Report::getAnsweredCount, answered)   // BR3：分母只含 ANSWERED
                     .set(Report::getPayload, objectMapper.writeValueAsString(payload))
                     .set(Report::getGeneratedAt, LocalDateTime.now()));
@@ -1113,6 +1135,41 @@ public class SessionService {
             v.setPayload(Map.of("failReason", "报告生成失败：AI 输出未通过证据校验或服务异常，可重新生成"));
             return v;
         }
+    }
+
+    /** 兼容数字、"8.0"、"8/10" 等文本；NaN/Infinity/无数字返回 null，交给逐题分回算。 */
+    private static BigDecimal parseTotalScore(Object raw) {
+        if (raw == null) return null;
+        if (raw instanceof Number n) {
+            double d = n.doubleValue();
+            if (!Double.isFinite(d)) return null;
+            return BigDecimal.valueOf(d);
+        }
+        String s = String.valueOf(raw).trim();
+        if (s.isEmpty()) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("-?\\d+(?:\\.\\d+)?").matcher(s);
+        if (!m.find()) return null;
+        try {
+            return new BigDecimal(m.group());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** 回算只使用归一化后的已作答逐题分（未作答 score 已清为 null），绝不把未作答算进分母。 */
+    private static BigDecimal averageAnsweredScore(List<Map<String, Object>> perQ) {
+        BigDecimal sum = BigDecimal.ZERO;
+        int n = 0;
+        for (Map<String, Object> row : perQ) {
+            Object score = row.get("score");
+            if (!(score instanceof Number num)) continue;
+            double d = num.doubleValue();
+            if (!Double.isFinite(d)) continue;
+            sum = sum.add(BigDecimal.valueOf(d));
+            n++;
+        }
+        if (n == 0) return null;
+        return sum.divide(BigDecimal.valueOf(n), 2, java.math.RoundingMode.HALF_UP);
     }
 
     public SessionDto.ReportView getReport(Long userId, Long sessionId) {
@@ -1428,6 +1485,7 @@ public class SessionService {
         v.setQuestionItems(items.stream().map(i -> {
             SessionDto.ItemView iv = new SessionDto.ItemView();
             iv.setId(i.getId());
+            iv.setQuestionId(i.getQuestionId());
             iv.setQuestionIndex(i.getQuestionIndex());
             iv.setCategory(i.getCategory());
             iv.setDifficulty(i.getDifficulty());

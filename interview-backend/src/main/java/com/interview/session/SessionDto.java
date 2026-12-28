@@ -72,6 +72,8 @@ public class SessionDto {
     @Data
     public static class ItemView {
         private Long id;
+        /** 题目 ID（原文题号；用于从变式会话回填迁移复答对照） */
+        private Long questionId;
         private Integer questionIndex;
         private String category;
         private String difficulty;

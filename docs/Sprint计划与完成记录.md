@@ -1,7 +1,7 @@
 # Sprint 计划与完成记录
 
 > 作用：补齐老师要求的「目标、分工、依赖、验收结果」，且只写仓库里能核验的事实。
-> 最近复核：2026-12-16
+> 最近复核：2026-12-28
 
 ## 0. 分工口径（先说清楚）
 
@@ -143,6 +143,31 @@
 | 61 接口通过证据 | ✅ `ApiEndpointCoverageTest` 61 条 + Surefire XML + JaCoCo 归档 |
 
 **回归**：131 JUnit（61 接口证据）/ contract-check 61 / smoke-api 123 / smoke-pages 57×2 / smoke-ui dev+jar / consistency 23 / tips-swipe 全绿。
+
+## Sprint 10（2026-12-28 晚）：按五维评分做收口，不新增无证据的功能面
+
+**目标**：把已实现的 P1–P4 转成评分能直接核验的材料，并补单 jar、双评界面、迁移复答入口、真实并发与模型容错四个完整度缺口。
+
+**可核验分工（据实记录）**：
+
+- 本仓库全部提交作者仍为 `Curry-66 <3529887917@qq.com>`（杜彬）；本轮新增的代码、测试、文档与提交均由该仓库账号完成。
+- 仓库没有其他成员的独立提交、分支或评审记录，因此本记录**不虚构**其他成员的分工、产物或贡献比例；若其他成员在仓库外确有兴趣/测试/设计贡献，应另附可核验的原件，不能用提交作者或问卷代填。
+- 产品/需求、后端、前端、测试、文档与发布角色均由杜彬承担，AI 工具仅作执行辅助，不列为项目成员。
+
+**周任务与验收**：
+
+| 项 | 产物 | 验收结果 |
+|---|---|---|
+| P1/P2 UI 闭环 | `CompetencyAdminPanel.vue` 双评复核面板；`ReviewQueueView/InterviewView/TransferView` 会话自动带入匿名对照 | 管理端双评真实并列 2 位管理员记录、结论一致；P2 自动关联真实两段会话并成功导入回答；最新单 jar 上截图验收通过 |
+| 真实模型容错 | `SessionService` 报告总分归一化（非数字时从已作答逐题分回算，标明来源） | `SessionServiceTest` 新增 `NaN` 场景通过；正常模型数值口径保持兼容 |
+| 并发与检索难度证据 | `ConcurrencyFlowTest` 两线程真实 MySQL 并发；`KnowledgeRetrieverTest` 受控 6 查询同义基准 | 发现并修复首次报告并发生成时重复键异常后的快照读 NPE（改 `FOR UPDATE` 当前读 + 409 兜底）；并发用例连续 3 轮全过；受控基准 Recall@3 0/6→6/6、MRR 1.0 |
+| 全量回归与证据归档 | `mvn test`、JUnit/JaCoCo/契约证据、真实运行证据 | **159/159 JUnit、71/71 接口、指令 84.24% / 行 86.66% / 方法 86.01%**；契约 71/71、API 123/123、页面 57/57、UI 5 步通过 |
+| 单 jar 交付形态 | `node scripts/deploy.mjs` 重新构建并嵌入最新前端 | 单 jar 8081 上 `smoke-ui`、`smoke-pages`、`smoke-api`、`smoke-contract` 全通过；新页面在单 jar 上完成双评与自动带入截图 |
+| 评分材料刷新 | 实用增量、同类对照、技术难点、数据库设计、提交材料索引、README、验证记录 | 全部增加 P1–P4 与实测数字；没有真实用户对照试验/其他成员产物等缺口如实标注，不编造 |
+
+**关键修复记录**：`generateReport` 并发首次创建时，唯一键等待后原事务在 MySQL REPEATABLE READ 下普通 SELECT 可能仍看不到对方刚提交的报告行，导致 NPE；已改为 `SELECT ... FOR UPDATE` 当前读，并在仍不可见时返回明确的 409 `REPORT_GENERATING`。该问题由新增并发测试暴露，修复后连续复跑通过。
+
+**本轮证据入口**：`docs/第九组后续改进验证记录.md`、`docs/evidence/group9/`、`docs/evidence/endpoint-coverage.md`、`docs/evidence/junit/`、`docs/evidence/jacoco/`。
 
 ## 复核路径
 

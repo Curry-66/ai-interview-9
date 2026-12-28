@@ -140,13 +140,17 @@
           <b>本次两种背景使用同一组评分要点</b>
           <div class="rubric-tags"><el-tag v-for="p in createForm.rubricPoints" :key="p" size="small" effect="plain">{{ p }}</el-tag></div>
         </div>
+        <el-alert v-if="hasLinkedSession" type="success" :closable="false" class="linked-alert"
+          :title="`已自动关联会话：首答 #${createForm.firstSessionId} → 变式复答 #${createForm.variantSessionId}。回答原文由服务端从本人会话导入，留空即可；无需手工复制。`" />
+        <el-button v-if="hasLinkedSession" link size="small" class="unlink-btn" @click="unlinkSessions">取消自动关联，改为手动填写回答</el-button>
         <div class="form-pair">
           <el-form-item label="首答题目（原始业务背景）">
             <el-select v-model="createForm.firstQuestionId" style="width:100%">
               <el-option v-for="q in currentVariants" :key="q.questionId" :label="`${q.variantGroup || '未分组'} · Q${q.questionId}`" :value="q.questionId" />
             </el-select>
             <div class="q-preview">{{ currentVariants.find(q => q.questionId === createForm.firstQuestionId)?.stem }}</div>
-            <el-input v-model="createForm.firstAnswer" type="textarea" :rows="4" maxlength="2000" show-word-limit placeholder="粘贴/填写首答原文；须与复答使用同一个能力要点" />
+            <el-input v-model="createForm.firstAnswer" type="textarea" :rows="4" maxlength="2000" show-word-limit
+              :placeholder="createForm.firstSessionId ? '已关联首答会话，可留空自动导入；如填写须与会话原话一致' : '粘贴/填写首答原文；须与复答使用同一个能力要点'" />
           </el-form-item>
           <el-form-item label="变式复答题目（至少间隔一周后，换成不同业务背景）">
             <el-select v-model="createForm.variantQuestionId" style="width:100%">
@@ -154,7 +158,8 @@
                 :disabled="sameGroup(q)" />
             </el-select>
             <div class="q-preview">{{ currentVariants.find(q => q.questionId === createForm.variantQuestionId)?.stem }}</div>
-            <el-input v-model="createForm.variantAnswer" type="textarea" :rows="4" maxlength="2000" show-word-limit placeholder="粘贴/填写陌生变式题的复答原文" />
+            <el-input v-model="createForm.variantAnswer" type="textarea" :rows="4" maxlength="2000" show-word-limit
+              :placeholder="createForm.variantSessionId ? '已关联本次变式会话，可留空自动导入；如填写须与会话原话一致' : '粘贴/填写陌生变式题的复答原文'" />
           </el-form-item>
         </div>
         <el-alert type="info" :closable="false" title="保存后只返回匿名 A/B 两份答案与共用要点；来源与题目编号在你提交盲评前不会返回。" />
@@ -169,6 +174,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   apiPositions, apiVariants, apiComparisons, apiCreateComparison, apiReviewComparison
@@ -176,6 +182,7 @@ import {
 import { ApiError, ERROR_TEXT } from '../api/error'
 
 const CAT = { TECH: '技术知识', PROJECT: '项目深挖', SCENARIO: '场景题', BEHAVIOR: '行为题' }
+const route = useRoute()
 const positions = ref([])
 const positionId = ref(null)
 const groups = ref([])
@@ -188,16 +195,23 @@ const creating = ref(false)
 const reviewForm = reactive({ judgments: [], verdict: 'TRANSFER', explanation: '' })
 const createForm = reactive({
   competencyCode: '', firstQuestionId: null, variantQuestionId: null,
-  firstAnswer: '', variantAnswer: '', rubricPoints: []
+  firstAnswer: '', variantAnswer: '', rubricPoints: [],
+  firstSessionId: null, variantSessionId: null
 })
 const revealedRecords = computed(() => records.value.filter(r => r.status === 'REVEALED'))
+const hasLinkedSession = computed(() => Boolean(createForm.firstSessionId && createForm.variantSessionId))
 const currentGroup = computed(() => groups.value.find(g => g.competencyCode === createForm.competencyCode))
 const currentVariants = computed(() => currentGroup.value?.variants || [])
 
 onMounted(async () => {
   try {
     positions.value = await apiPositions()
-    if (positions.value.length) { positionId.value = positions.value[0].id; await loadPosition() }
+    const wanted = Number(route.query.positionId)
+    positionId.value = positions.value.find(p => p.id === wanted)?.id || positions.value[0]?.id
+    if (positionId.value) {
+      await loadPosition()
+      if (route.query.firstSessionId && route.query.variantSessionId && route.query.competencyCode) openPrefillFromRoute()
+    }
   } catch (e) { if (e instanceof ApiError) ElMessage.error(e.message) }
 })
 
@@ -254,8 +268,36 @@ function applyGroup(code) {
   Object.assign(createForm, {
     competencyCode: code || '', rubricPoints: g?.rubricPoints || [],
     firstQuestionId: first?.questionId || null, variantQuestionId: variant?.questionId || null,
-    firstAnswer: '', variantAnswer: ''
+    firstAnswer: '', variantAnswer: '', firstSessionId: null, variantSessionId: null
   })
+}
+
+/** P2：从 InterviewView「生成迁移对照」进入，自动选好两段会话与同能力两题，回答由后端按会话导入。 */
+function openPrefillFromRoute() {
+  const code = String(route.query.competencyCode || '')
+  const g = groups.value.find(x => x.competencyCode === code)
+  if (!g) {
+    ElMessage.warning('关联会话的能力项尚未配置可用的不同变式组，无法自动带入对照')
+    return
+  }
+  applyGroup(code)
+  const firstId = Number(route.query.firstQuestionId)
+  const variantId = Number(route.query.variantQuestionId)
+  const firstQ = g.variants.find(q => q.questionId === firstId)
+  const variantQ = g.variants.find(q => q.questionId === variantId)
+  if (!firstQ || !variantQ || firstQ.variantGroup === variantQ.variantGroup) {
+    ElMessage.warning('关联会话中的两道题不属于该能力的两个不同变式组，请手动选择后复制回答')
+    return
+  }
+  createForm.firstQuestionId = firstId
+  createForm.variantQuestionId = variantId
+  createForm.firstSessionId = Number(route.query.firstSessionId) || null
+  createForm.variantSessionId = Number(route.query.variantSessionId) || null
+  createDialog.value = true
+}
+function unlinkSessions() {
+  createForm.firstSessionId = null
+  createForm.variantSessionId = null
 }
 
 function sameGroup(q) {
@@ -269,7 +311,8 @@ async function createComparison() {
   if (!first || !variant || first.variantGroup === variant.variantGroup) {
     return ElMessage.warning('请选择同能力、不同变式组的两道题')
   }
-  if (!createForm.firstAnswer.trim() || !createForm.variantAnswer.trim()) {
+  if ((!createForm.firstAnswer.trim() && !createForm.firstSessionId)
+    || (!createForm.variantAnswer.trim() && !createForm.variantSessionId)) {
     return ElMessage.warning('请填写首答与变式复答原文')
   }
   creating.value = true
@@ -277,7 +320,8 @@ async function createComparison() {
     const created = await apiCreateComparison({
       positionId: positionId.value, competencyCode: createForm.competencyCode,
       firstQuestionId: createForm.firstQuestionId, variantQuestionId: createForm.variantQuestionId,
-      firstAnswer: createForm.firstAnswer.trim(), variantAnswer: createForm.variantAnswer.trim()
+      firstAnswer: createForm.firstAnswer.trim(), variantAnswer: createForm.variantAnswer.trim(),
+      firstSessionId: createForm.firstSessionId, variantSessionId: createForm.variantSessionId
     })
     records.value = [created, ...records.value]
     createDialog.value = false
@@ -295,6 +339,8 @@ async function createComparison() {
 .hint { font-size: 12px; color: #6b675c; line-height: 1.6; }
 .code { font-family: Consolas, 'Courier New', monospace; font-size: 12px; color: #77715f; }
 .rubric-box { background: #faf8f1; border: 1px solid #ece6d4; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; }
+.linked-alert { margin-bottom: 12px; }
+.unlink-btn { margin: -4px 0 10px; }
 .rubric-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .answer-pair, .form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 12px 0; }
 .answer-box { border: 1px solid #e5dfcf; border-radius: 8px; padding: 12px 14px; background: #fffdf8; min-width: 0; }
