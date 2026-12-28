@@ -1,0 +1,119 @@
+{
+  "generatedAt": "2026-12-28T08:38:14.816Z",
+  "api": "http://localhost:8081/api/v1",
+  "gitCommit": "8c77880",
+  "provider": "DeepSeek deepseek-chat（真实 Provider，后端 --interview.llm.provider=deepseek）",
+  "sessionId": 229,
+  "modelMode": "DeepSeek deepseek-chat（真实 Provider，后端 --interview.llm.provider=deepseek）",
+  "citedKbRefs": [
+    "KB-001",
+    "KB-011",
+    "KB-002"
+  ],
+  "kbEvidence": [
+    {
+      "code": "KB-001",
+      "inPool": true,
+      "rounds": [
+        {
+          "seq": 1,
+          "role": "USER",
+          "roundKey": "Q1-R1",
+          "retryCount": 0,
+          "questionIndex": 1,
+          "evidenceStatus": "SUPERSEDED"
+        },
+        {
+          "seq": 3,
+          "role": "USER",
+          "roundKey": "Q1-R3",
+          "retryCount": 0,
+          "questionIndex": 1,
+          "evidenceStatus": "VALID"
+        }
+      ],
+      "citedIn": [
+        "contentScores.correctness",
+        "contentScores.depth",
+        "plan[0].kbRef"
+      ],
+      "validRoundKeys": [
+        "Q1-R3"
+      ],
+      "supersededRoundKeys": [
+        "Q1-R1"
+      ]
+    },
+    {
+      "code": "KB-011",
+      "inPool": true,
+      "rounds": [
+        {
+          "seq": 1,
+          "role": "USER",
+          "roundKey": "Q1-R1",
+          "retryCount": 0,
+          "questionIndex": 1,
+          "evidenceStatus": "SUPERSEDED"
+        },
+        {
+          "seq": 3,
+          "role": "USER",
+          "roundKey": "Q1-R3",
+          "retryCount": 0,
+          "questionIndex": 1,
+          "evidenceStatus": "VALID"
+        }
+      ],
+      "citedIn": [
+        "plan[1].kbRef"
+      ],
+      "validRoundKeys": [
+        "Q1-R3"
+      ],
+      "supersededRoundKeys": [
+        "Q1-R1"
+      ]
+    },
+    {
+      "code": "KB-002",
+      "inPool": true,
+      "rounds": [
+        {
+          "seq": 1,
+          "role": "USER",
+          "roundKey": "Q1-R1",
+          "retryCount": 0,
+          "questionIndex": 1,
+          "evidenceStatus": "SUPERSEDED"
+        },
+        {
+          "seq": 3,
+          "role": "USER",
+          "roundKey": "Q1-R3",
+          "retryCount": 0,
+          "questionIndex": 1,
+          "evidenceStatus": "VALID"
+        }
+      ],
+      "citedIn": [
+        "plan[2].kbRef"
+      ],
+      "validRoundKeys": [
+        "Q1-R3"
+      ],
+      "supersededRoundKeys": [
+        "Q1-R1"
+      ]
+    }
+  ],
+  "retryRecovery": {
+    "rule": "追问超时/失败仅置轮次 FAILED，答案不丢；重试复用同一 qa_round；跨轮改口将旧 USER 轮及旧追问标 SUPERSEDED，报告仅引用 VALID 轮；kbRefs 逐编号映射到有效/作废轮次，池外编号仍被硬过滤",
+    "retriedRounds": 0,
+    "revisionCount": 3,
+    "readyFollowUps": 1,
+    "failedFollowUps": 0,
+    "supersededRounds": 2
+  },
+  "note": "IDF 权重、同义召回、分类硬过滤的数值/排序断言见 JUnit KnowledgeRetrieverTest 与 CompetencyFlowTest.p4*。"
+}

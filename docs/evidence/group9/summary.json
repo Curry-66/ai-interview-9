@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-12-28T08:38:14.816Z",
+  "api": "http://localhost:8081/api/v1",
+  "gitCommit": "8c77880",
+  "provider": "DeepSeek deepseek-chat（真实 Provider，后端 --interview.llm.provider=deepseek）",
+  "assertionsPassed": 26,
+  "files": [
+    "p1-blind-review.json",
+    "p2-comparison.json",
+    "p3-correction.json",
+    "p4-report-retrieval.json"
+  ],
+  "junitEvidence": [
+    "CompetencyFlowTest.p1BlindReviewWithThreeTasksAndTraceableEvidence",
+    "CompetencyFlowTest.p1RejectsCoverageClaimPointingOutsidePaper",
+    "CompetencyFlowTest.p2AnonymousComparisonRevealsMissingAndKeptPoints",
+    "CompetencyFlowTest.p2SessionAnswersCanBeImportedAnonymously",
+    "CompetencyFlowTest.p2ReviewQueuePrefersVariantAfterInterval",
+    "CompetencyFlowTest.p3CrossRoundCorrectionSupersedesOldClaimAndFollowUp",
+    "CompetencyFlowTest.p3FailedFollowUpRetriesSameRoundAndReportsRecovery",
+    "CompetencyFlowTest.p3SseTimeoutMarksSameRoundFailedWithoutNewRound",
+    "CompetencyFlowTest.p4IdfCategoryAndSynonymRecall",
+    "CompetencyFlowTest.p4ReportPoolIsBoundedAndEveryRefHasValidRound",
+    "KnowledgeRetrieverTest.rareTermOutranksCommonTermByWeight",
+    "KnowledgeRetrieverTest.synonymPhrasesShareCanonicalToken",
+    "KnowledgeRetrieverTest.categoryNeverFallsBackToOtherCategories",
+    "KnowledgeRetrieverTest.topKLimitAndStableTieBreak"
+  ]
+}

@@ -1,0 +1,349 @@
+{
+  "generatedAt": "2026-12-28T08:38:14.815Z",
+  "api": "http://localhost:8081/api/v1",
+  "gitCommit": "8c77880",
+  "provider": "DeepSeek deepseek-chat（真实 Provider，后端 --interview.llm.provider=deepseek）",
+  "positionId": 1,
+  "sessionId": 229,
+  "question": {
+    "questionId": 1,
+    "stem": "请讲讲 MySQL 的 InnoDB 为什么选择 B+ 树作为索引结构，相比哈希索引和 B 树优势在哪？",
+    "category": "TECH",
+    "competencyCode": "DB-INDEX",
+    "variantGroup": "BPLUS-TREE"
+  },
+  "modelMode": "DeepSeek deepseek-chat（真实 Provider，后端 --interview.llm.provider=deepseek）",
+  "firstAnswer": "我负责生产环境的部署与发布流程，包括上线窗口安排和回滚预案。",
+  "correctionAnswer": "澄清一下：我只参与测试与回归，并不负责部署，也不负责发布回滚。",
+  "firstAnswerResult": {
+    "followUpState": "READY",
+    "followUpContent": "你刚才讲的是发布流程，我们先回到索引本身：InnoDB 的 B+ 树索引在插入大量随机数据时会触发页分裂，你能具体说说页分裂和页合并是怎么发生的、对性能有什么影响，以及 InnoDB 的自适应哈希索引在什么条件下会被启用、为什么它不能替代 B+ 树做范围查询吗？"
+  },
+  "roundsAfterCorrection": [
+    {
+      "seq": 0,
+      "role": "INTERVIEWER",
+      "content": "请讲讲 MySQL 的 InnoDB 为什么选择 B+ 树作为索引结构，相比哈希索引和 B 树优势在哪？",
+      "finalizedAt": null,
+      "followUpState": null,
+      "evidenceStatus": "VALID",
+      "revisionNote": null,
+      "supersedesSeq": null,
+      "supersededBySeq": null,
+      "retryCount": 0,
+      "lastError": null
+    },
+    {
+      "seq": 1,
+      "role": "USER",
+      "content": "我负责生产环境的部署与发布流程，包括上线窗口安排和回滚预案。",
+      "finalizedAt": "2026-12-28T16:38:03",
+      "followUpState": null,
+      "evidenceStatus": "SUPERSEDED",
+      "revisionNote": "被后续更正轮 Q1-R3 作废",
+      "supersedesSeq": null,
+      "supersededBySeq": 3,
+      "retryCount": 0,
+      "lastError": null
+    },
+    {
+      "seq": 2,
+      "role": "INTERVIEWER",
+      "content": "你刚才讲的是发布流程，我们先回到索引本身：InnoDB 的 B+ 树索引在插入大量随机数据时会触发页分裂，你能具体说说页分裂和页合并是怎么发生的、对性能有什么影响，以及 InnoDB 的自适应哈希索引在什么条件下会被启用、为什么它不能替代 B+ 树做范围查询吗？",
+      "finalizedAt": null,
+      "followUpState": "READY",
+      "evidenceStatus": "SUPERSEDED",
+      "revisionNote": "被后续更正轮 Q1-R3 作废",
+      "supersedesSeq": null,
+      "supersededBySeq": 3,
+      "retryCount": 0,
+      "lastError": null
+    },
+    {
+      "seq": 3,
+      "role": "USER",
+      "content": "澄清一下：我只参与测试与回归，并不负责部署，也不负责发布回滚。",
+      "finalizedAt": "2026-12-28T16:38:06",
+      "followUpState": null,
+      "evidenceStatus": "VALID",
+      "revisionNote": "跨轮改口：以 Q1-R3 更正 Q1-R1 的事实，旧说法不再进入后续追问与报告结论",
+      "supersedesSeq": 1,
+      "supersededBySeq": null,
+      "retryCount": 0,
+      "lastError": null
+    }
+  ],
+  "reportAttempts": [
+    {
+      "attempt": 1,
+      "status": "FAILED",
+      "failReason": null
+    },
+    {
+      "attempt": 2,
+      "status": "COMPLETED",
+      "failReason": null
+    }
+  ],
+  "report": {
+    "status": "COMPLETED",
+    "totalScore": 1,
+    "answeredCount": 1,
+    "payload": {
+      "plan": [
+        {
+          "kbRef": "KB-001",
+          "topic": "InnoDB B+ 树索引结构与哈希/B 树对比",
+          "suggestion": "系统学习 B+ 树非叶子节点仅存键值、叶子节点存数据并双向链表相连的特点，理解其范围查询优势；对比哈希索引不支持范围扫描、B 树节点存数据导致树更高的差异；同时掌握联合索引最左前缀原则及范围查询后列失效的场景。"
+        },
+        {
+          "kbRef": "KB-011",
+          "topic": "MySQL 事务隔离与锁机制",
+          "suggestion": "学习可重复读下 MVCC 快照读与当前读的区别，理解临键锁（记录锁+间隙锁）如何阻止幻读、间隙锁在等值查询命中记录时退化为记录锁，并练习使用 show engine innodb status 排查死锁。"
+        },
+        {
+          "kbRef": "KB-002",
+          "topic": "MySQL 慢查询排查链路",
+          "suggestion": "掌握接口变慢的排查顺序：监控定位、慢查询日志、EXPLAIN 执行计划分析，重点识别隐式转换、函数作用于索引列、最左前缀破坏、or 连接非索引列等索引失效场景。"
+        }
+      ],
+      "expression": {
+        "clarity": null,
+        "speedWpm": null,
+        "confidence": null
+      },
+      "highlights": [],
+      "kbEvidence": [
+        {
+          "code": "KB-001",
+          "inPool": true,
+          "rounds": [
+            {
+              "seq": 1,
+              "role": "USER",
+              "roundKey": "Q1-R1",
+              "retryCount": 0,
+              "questionIndex": 1,
+              "evidenceStatus": "SUPERSEDED"
+            },
+            {
+              "seq": 3,
+              "role": "USER",
+              "roundKey": "Q1-R3",
+              "retryCount": 0,
+              "questionIndex": 1,
+              "evidenceStatus": "VALID"
+            }
+          ],
+          "citedIn": [
+            "contentScores.correctness",
+            "contentScores.depth",
+            "plan[0].kbRef"
+          ],
+          "validRoundKeys": [
+            "Q1-R3"
+          ],
+          "supersededRoundKeys": [
+            "Q1-R1"
+          ]
+        },
+        {
+          "code": "KB-011",
+          "inPool": true,
+          "rounds": [
+            {
+              "seq": 1,
+              "role": "USER",
+              "roundKey": "Q1-R1",
+              "retryCount": 0,
+              "questionIndex": 1,
+              "evidenceStatus": "SUPERSEDED"
+            },
+            {
+              "seq": 3,
+              "role": "USER",
+              "roundKey": "Q1-R3",
+              "retryCount": 0,
+              "questionIndex": 1,
+              "evidenceStatus": "VALID"
+            }
+          ],
+          "citedIn": [
+            "plan[1].kbRef"
+          ],
+          "validRoundKeys": [
+            "Q1-R3"
+          ],
+          "supersededRoundKeys": [
+            "Q1-R1"
+          ]
+        },
+        {
+          "code": "KB-002",
+          "inPool": true,
+          "rounds": [
+            {
+              "seq": 1,
+              "role": "USER",
+              "roundKey": "Q1-R1",
+              "retryCount": 0,
+              "questionIndex": 1,
+              "evidenceStatus": "SUPERSEDED"
+            },
+            {
+              "seq": 3,
+              "role": "USER",
+              "roundKey": "Q1-R3",
+              "retryCount": 0,
+              "questionIndex": 1,
+              "evidenceStatus": "VALID"
+            }
+          ],
+          "citedIn": [
+            "plan[2].kbRef"
+          ],
+          "validRoundKeys": [
+            "Q1-R3"
+          ],
+          "supersededRoundKeys": [
+            "Q1-R1"
+          ]
+        }
+      ],
+      "totalScore": 1,
+      "weaknesses": [
+        "未掌握 InnoDB B+ 树索引结构及其与哈希索引、B 树的对比优势。",
+        "回答偏离问题，未展示后端开发岗位所需的技术知识。",
+        "缺乏对数据库索引原理的系统性理解。"
+      ],
+      "perQuestion": [
+        {
+          "score": 1,
+          "comment": "未回答 InnoDB 选择 B+ 树的原因及与哈希、B 树的对比，仅澄清自身不负责部署与发布回滚，属于答非所问。",
+          "category": "TECH",
+          "highlight": "无",
+          "questionIndex": 1,
+          "validRoundKeys": [
+            "Q1-R0",
+            "Q1-R3"
+          ],
+          "evidenceRoundKeys": [
+            "Q1-R0",
+            "Q1-R1",
+            "Q1-R2",
+            "Q1-R3"
+          ]
+        }
+      ],
+      "answeredCount": 1,
+      "contentScores": {
+        "depth": {
+          "score": 1,
+          "kbRefs": [
+            "KB-001"
+          ],
+          "comment": "未展开任何技术原理或对比分析，深度不足。"
+        },
+        "logic": {
+          "score": 1,
+          "kbRefs": [],
+          "comment": "回答与问题无逻辑关联，未形成有效论证。"
+        },
+        "match": {
+          "score": 1,
+          "kbRefs": [],
+          "comment": "目标岗位为 Java 后端开发工程师，回答仅说明测试与回归职责，与岗位技术能力要求不匹配。"
+        },
+        "correctness": {
+          "score": 1,
+          "kbRefs": [
+            "KB-001"
+          ],
+          "comment": "回答未涉及 B+ 树、哈希索引、B 树的任何技术内容，而是澄清职责范围，无法判断技术正确性。"
+        }
+      },
+      "retryRecovery": {
+        "rule": "追问超时/失败仅置轮次 FAILED，答案不丢；重试复用同一 qa_round；跨轮改口将旧 USER 轮及旧追问标 SUPERSEDED，报告仅引用 VALID 轮；kbRefs 逐编号映射到有效/作废轮次，池外编号仍被硬过滤",
+        "retriedRounds": 0,
+        "revisionCount": 3,
+        "readyFollowUps": 1,
+        "failedFollowUps": 0,
+        "supersededRounds": 2
+      },
+      "evidenceRounds": [
+        {
+          "seq": 0,
+          "role": "INTERVIEWER",
+          "kbRefs": [],
+          "content": "请讲讲 MySQL 的 InnoDB 为什么选择 B+ 树作为索引结构，相比哈希索引和 B 树优势在哪？",
+          "roundId": 1826,
+          "roundKey": "Q1-R0",
+          "lastError": null,
+          "retryCount": 0,
+          "revisionNote": null,
+          "followUpState": null,
+          "questionIndex": 1,
+          "supersedesSeq": null,
+          "evidenceStatus": "VALID",
+          "supersededBySeq": null
+        },
+        {
+          "seq": 1,
+          "role": "USER",
+          "kbRefs": [
+            "KB-001",
+            "KB-011",
+            "KB-002"
+          ],
+          "content": "我负责生产环境的部署与发布流程，包括上线窗口安排和回滚预案。",
+          "roundId": 1827,
+          "roundKey": "Q1-R1",
+          "lastError": null,
+          "retryCount": 0,
+          "revisionNote": "被后续更正轮 Q1-R3 作废",
+          "followUpState": null,
+          "questionIndex": 1,
+          "supersedesSeq": null,
+          "evidenceStatus": "SUPERSEDED",
+          "supersededBySeq": 3
+        },
+        {
+          "seq": 2,
+          "role": "INTERVIEWER",
+          "kbRefs": [],
+          "content": "你刚才讲的是发布流程，我们先回到索引本身：InnoDB 的 B+ 树索引在插入大量随机数据时会触发页分裂，你能具体说说页分裂和页合并是怎么发生的、对性能有什么影响，以及 InnoDB 的自适应哈希索引在什么条件下会被启用、为什么它不能替代 B+ 树做范围查询吗？",
+          "roundId": 1828,
+          "roundKey": "Q1-R2",
+          "lastError": null,
+          "retryCount": 0,
+          "revisionNote": "被后续更正轮 Q1-R3 作废",
+          "followUpState": "READY",
+          "questionIndex": 1,
+          "supersedesSeq": null,
+          "evidenceStatus": "SUPERSEDED",
+          "supersededBySeq": 3
+        },
+        {
+          "seq": 3,
+          "role": "USER",
+          "kbRefs": [
+            "KB-001",
+            "KB-011",
+            "KB-002"
+          ],
+          "content": "澄清一下：我只参与测试与回归，并不负责部署，也不负责发布回滚。",
+          "roundId": 1829,
+          "roundKey": "Q1-R3",
+          "lastError": null,
+          "retryCount": 0,
+          "revisionNote": "跨轮改口：以 Q1-R3 更正 Q1-R1 的事实，旧说法不再进入后续追问与报告结论",
+          "followUpState": null,
+          "questionIndex": 1,
+          "supersedesSeq": 1,
+          "evidenceStatus": "VALID",
+          "supersededBySeq": null
+        }
+      ]
+    }
+  }
+}

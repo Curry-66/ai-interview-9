@@ -72,7 +72,7 @@ class CompetencyFlowTest {
     void p1BlindReviewWithThreeTasksAndTraceableEvidence() {
         long pid = adminService.createPosition("P1盲评基准-" + UUID.randomUUID(), "第九组验证用虚构岗位").getId();
         // 普通卷：先建 5 题且不命中 JD，四类均衡；只有 1 题带能力标注
-        Question normalTech = adminService.createQuestion(pid, "TECH", "MEDIUM", "请用生活例子说明先分类再处理的方法。", List.of("分类"));
+        Question normalTech = adminService.createQuestion(pid, "TECH", "MEDIUM", "请用一个生活例子解释：为什么按顺序排列的数据更适合做范围查找？", List.of("有序性", "范围查找"));
         adminService.createQuestion(pid, "PROJECT", "MEDIUM", "介绍一次你参加过的校园志愿活动，以及你承担的部分。", List.of("职责"));
         adminService.createQuestion(pid, "SCENARIO", "MEDIUM", "如果原定行程突然改变，你会按什么顺序调整？", List.of("优先级"));
         adminService.createQuestion(pid, "BEHAVIOR", "MEDIUM", "请讲一次你接受他人不同意见的经历。", List.of("倾听"));

@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-23T03:47:18.568Z",
+  "generatedAt": "2026-12-28T08:39:27.655Z",
   "command": "mvn -f interview-backend/pom.xml test",
   "junit": {
-    "total": 131,
-    "passed": 131,
+    "total": 155,
+    "passed": 155,
     "failed": 0,
     "skipped": 0,
     "suites": [
@@ -14,7 +14,7 @@
         "failures": 0,
         "errors": 0,
         "skipped": 0,
-        "time": 2.685
+        "time": 2.771
       },
       {
         "file": "docs/evidence/junit/TEST-com.interview.auth.AuthServiceTest.xml",
@@ -23,7 +23,7 @@
         "failures": 0,
         "errors": 0,
         "skipped": 0,
-        "time": 0.269
+        "time": 0.233
       },
       {
         "file": "docs/evidence/junit/TEST-com.interview.common.TokenStoreTest.xml",
@@ -32,7 +32,7 @@
         "failures": 0,
         "errors": 0,
         "skipped": 0,
-        "time": 0.097
+        "time": 0.104
       },
       {
         "file": "docs/evidence/junit/TEST-com.interview.growth.GrowthServiceTest.xml",
@@ -41,16 +41,25 @@
         "failures": 0,
         "errors": 0,
         "skipped": 0,
-        "time": 0.114
+        "time": 0.127
       },
       {
         "file": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml",
         "name": "com.interview.it.ApiEndpointCoverageTest",
-        "tests": 61,
+        "tests": 71,
         "failures": 0,
         "errors": 0,
         "skipped": 0,
-        "time": 23.423
+        "time": 25.178
+      },
+      {
+        "file": "docs/evidence/junit/TEST-com.interview.it.CompetencyFlowTest.xml",
+        "name": "com.interview.it.CompetencyFlowTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 5.738
       },
       {
         "file": "docs/evidence/junit/TEST-com.interview.it.FullFlowIntegrationTest.xml",
@@ -59,7 +68,7 @@
         "failures": 0,
         "errors": 0,
         "skipped": 0,
-        "time": 0.848
+        "time": 0.85
       },
       {
         "file": "docs/evidence/junit/TEST-com.interview.plan.PlanServiceTest.xml",
@@ -68,7 +77,16 @@
         "failures": 0,
         "errors": 0,
         "skipped": 0,
-        "time": 0.235
+        "time": 0.252
+      },
+      {
+        "file": "docs/evidence/junit/TEST-com.interview.session.KnowledgeRetrieverTest.xml",
+        "name": "com.interview.session.KnowledgeRetrieverTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": 0.023
       },
       {
         "file": "docs/evidence/junit/TEST-com.interview.session.ReportExportServiceTest.xml",
@@ -77,7 +95,7 @@
         "failures": 0,
         "errors": 0,
         "skipped": 0,
-        "time": 0.108
+        "time": 0.135
       },
       {
         "file": "docs/evidence/junit/TEST-com.interview.session.SessionModeTest.xml",
@@ -86,7 +104,7 @@
         "failures": 0,
         "errors": 0,
         "skipped": 0,
-        "time": 0.361
+        "time": 0.329
       },
       {
         "file": "docs/evidence/junit/TEST-com.interview.session.SessionServiceTest.xml",
@@ -95,13 +113,13 @@
         "failures": 0,
         "errors": 0,
         "skipped": 0,
-        "time": 0.106
+        "time": 0.091
       }
     ]
   },
   "endpointCoverage": {
-    "total": 61,
-    "passed": 61,
+    "total": 71,
+    "passed": 71,
     "failed": 0,
     "testClass": "interview-backend/src/test/java/com/interview/it/ApiEndpointCoverageTest.java",
     "endpoints": [
@@ -113,7 +131,7 @@
         "junitMethod": "adminDeleteKnowledgeItemEndpoint",
         "displayName": "DELETE /admin/knowledge-items/{itemId}",
         "status": "PASSED",
-        "timeSeconds": 0.092,
+        "timeSeconds": 0.093,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -124,7 +142,7 @@
         "junitMethod": "adminDeleteQuestionEndpoint",
         "displayName": "DELETE /admin/questions/{questionId}",
         "status": "PASSED",
-        "timeSeconds": 0.096,
+        "timeSeconds": 0.093,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -135,7 +153,7 @@
         "junitMethod": "favoriteRemoveEndpoint",
         "displayName": "DELETE /me/favorites/{questionId}",
         "status": "PASSED",
-        "timeSeconds": 0.078,
+        "timeSeconds": 0.081,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -146,7 +164,7 @@
         "junitMethod": "paperDeleteEndpoint",
         "displayName": "DELETE /me/papers/{paperId}",
         "status": "PASSED",
-        "timeSeconds": 0.091,
+        "timeSeconds": 0.089,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -157,7 +175,7 @@
         "junitMethod": "archivePlanEndpoint",
         "displayName": "DELETE /me/plans/{planId}",
         "status": "PASSED",
-        "timeSeconds": 0.453,
+        "timeSeconds": 0.465,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -168,7 +186,7 @@
         "junitMethod": "clearSessionsEndpoint",
         "displayName": "DELETE /sessions",
         "status": "PASSED",
-        "timeSeconds": 0.104,
+        "timeSeconds": 0.103,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -179,7 +197,7 @@
         "junitMethod": "deleteSessionEndpoint",
         "displayName": "DELETE /sessions/{sessionId}",
         "status": "PASSED",
-        "timeSeconds": 0.103,
+        "timeSeconds": 0.096,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -190,7 +208,7 @@
         "junitMethod": "adminKnowledgeItemsEndpoint",
         "displayName": "GET /admin/knowledge-items",
         "status": "PASSED",
-        "timeSeconds": 0.076,
+        "timeSeconds": 0.074,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -201,7 +219,40 @@
         "junitMethod": "adminPositionsEndpoint",
         "displayName": "GET /admin/positions",
         "status": "PASSED",
-        "timeSeconds": 0.068,
+        "timeSeconds": 0.071,
+        "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
+      },
+      {
+        "endpoint": "GET /admin/positions/{positionId}/blind-review",
+        "method": "GET",
+        "path": "/admin/positions/{positionId}/blind-review",
+        "junitClass": "com.interview.it.ApiEndpointCoverageTest",
+        "junitMethod": "adminBlindPaperEndpoint",
+        "displayName": "GET /admin/positions/{positionId}/blind-review",
+        "status": "PASSED",
+        "timeSeconds": 0.074,
+        "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
+      },
+      {
+        "endpoint": "GET /admin/positions/{positionId}/blind-review/records",
+        "method": "GET",
+        "path": "/admin/positions/{positionId}/blind-review/records",
+        "junitClass": "com.interview.it.ApiEndpointCoverageTest",
+        "junitMethod": "adminBlindRecordsEndpoint",
+        "displayName": "GET /admin/positions/{positionId}/blind-review/records",
+        "status": "PASSED",
+        "timeSeconds": 0.095,
+        "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
+      },
+      {
+        "endpoint": "GET /admin/positions/{positionId}/competencies",
+        "method": "GET",
+        "path": "/admin/positions/{positionId}/competencies",
+        "junitClass": "com.interview.it.ApiEndpointCoverageTest",
+        "junitMethod": "adminCompetenciesEndpoint",
+        "displayName": "GET /admin/positions/{positionId}/competencies",
+        "status": "PASSED",
+        "timeSeconds": 0.074,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -212,7 +263,7 @@
         "junitMethod": "adminGetJdEndpoint",
         "displayName": "GET /admin/positions/{positionId}/jd",
         "status": "PASSED",
-        "timeSeconds": 0.122,
+        "timeSeconds": 0.13,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -223,7 +274,7 @@
         "junitMethod": "adminJdPreviewEndpoint",
         "displayName": "GET /admin/positions/{positionId}/jd/match-preview",
         "status": "PASSED",
-        "timeSeconds": 0.117,
+        "timeSeconds": 0.116,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -234,7 +285,18 @@
         "junitMethod": "adminQuestionsEndpoint",
         "displayName": "GET /admin/questions",
         "status": "PASSED",
-        "timeSeconds": 0.081,
+        "timeSeconds": 0.084,
+        "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
+      },
+      {
+        "endpoint": "GET /admin/stats",
+        "method": "GET",
+        "path": "/admin/stats",
+        "junitClass": "com.interview.it.ApiEndpointCoverageTest",
+        "junitMethod": "adminStatsEndpoint",
+        "displayName": "GET /admin/stats",
+        "status": "PASSED",
+        "timeSeconds": 0.112,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -245,7 +307,18 @@
         "junitMethod": "getMeEndpoint",
         "displayName": "GET /auth/me",
         "status": "PASSED",
-        "timeSeconds": 0.067,
+        "timeSeconds": 0.07,
+        "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
+      },
+      {
+        "endpoint": "GET /me/answer-comparisons",
+        "method": "GET",
+        "path": "/me/answer-comparisons",
+        "junitClass": "com.interview.it.ApiEndpointCoverageTest",
+        "junitMethod": "getComparisonsEndpoint",
+        "displayName": "GET /me/answer-comparisons",
+        "status": "PASSED",
+        "timeSeconds": 0.075,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -256,7 +329,7 @@
         "junitMethod": "auditLogEndpoint",
         "displayName": "GET /me/audit-log",
         "status": "PASSED",
-        "timeSeconds": 0.537,
+        "timeSeconds": 0.542,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -267,7 +340,7 @@
         "junitMethod": "consistencyEndpoint",
         "displayName": "GET /me/consistency",
         "status": "PASSED",
-        "timeSeconds": 0.443,
+        "timeSeconds": 0.463,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -278,7 +351,7 @@
         "junitMethod": "favoritesListEndpoint",
         "displayName": "GET /me/favorites",
         "status": "PASSED",
-        "timeSeconds": 0.068,
+        "timeSeconds": 0.07,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -289,7 +362,7 @@
         "junitMethod": "growthEndpoint",
         "displayName": "GET /me/growth",
         "status": "PASSED",
-        "timeSeconds": 0.455,
+        "timeSeconds": 0.466,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -300,7 +373,7 @@
         "junitMethod": "papersListEndpoint",
         "displayName": "GET /me/papers",
         "status": "PASSED",
-        "timeSeconds": 0.068,
+        "timeSeconds": 0.066,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -311,7 +384,7 @@
         "junitMethod": "paperDetailEndpoint",
         "displayName": "GET /me/papers/{paperId}",
         "status": "PASSED",
-        "timeSeconds": 0.106,
+        "timeSeconds": 0.107,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -322,7 +395,7 @@
         "junitMethod": "listPlansEndpoint",
         "displayName": "GET /me/plans",
         "status": "PASSED",
-        "timeSeconds": 0.445,
+        "timeSeconds": 0.451,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -333,7 +406,7 @@
         "junitMethod": "planDetailEndpoint",
         "displayName": "GET /me/plans/{planId}",
         "status": "PASSED",
-        "timeSeconds": 0.461,
+        "timeSeconds": 0.453,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -344,7 +417,7 @@
         "junitMethod": "planStatsEndpoint",
         "displayName": "GET /me/plans/stats",
         "status": "PASSED",
-        "timeSeconds": 0.927,
+        "timeSeconds": 0.981,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -355,7 +428,7 @@
         "junitMethod": "quotaEndpoint",
         "displayName": "GET /me/quota",
         "status": "PASSED",
-        "timeSeconds": 0.077,
+        "timeSeconds": 0.073,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -366,7 +439,7 @@
         "junitMethod": "reviewQueueListEndpoint",
         "displayName": "GET /me/review-queue",
         "status": "PASSED",
-        "timeSeconds": 0.087,
+        "timeSeconds": 0.088,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -377,7 +450,7 @@
         "junitMethod": "weaknessesEndpoint",
         "displayName": "GET /me/weaknesses",
         "status": "PASSED",
-        "timeSeconds": 0.457,
+        "timeSeconds": 0.448,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -388,7 +461,7 @@
         "junitMethod": "listPositionsEndpoint",
         "displayName": "GET /positions",
         "status": "PASSED",
-        "timeSeconds": 0.213,
+        "timeSeconds": 0.492,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -399,7 +472,7 @@
         "junitMethod": "publicJdEndpoint",
         "displayName": "GET /positions/{positionId}/jd",
         "status": "PASSED",
-        "timeSeconds": 0.182,
+        "timeSeconds": 0.183,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -414,6 +487,17 @@
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
+        "endpoint": "GET /positions/{positionId}/variants",
+        "method": "GET",
+        "path": "/positions/{positionId}/variants",
+        "junitClass": "com.interview.it.ApiEndpointCoverageTest",
+        "junitMethod": "publicVariantsEndpoint",
+        "displayName": "GET /positions/{positionId}/variants",
+        "status": "PASSED",
+        "timeSeconds": 0.087,
+        "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
+      },
+      {
         "endpoint": "GET /sessions",
         "method": "GET",
         "path": "/sessions",
@@ -421,7 +505,7 @@
         "junitMethod": "historyEndpoint",
         "displayName": "GET /sessions",
         "status": "PASSED",
-        "timeSeconds": 0.521,
+        "timeSeconds": 0.522,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -432,7 +516,7 @@
         "junitMethod": "sessionDetailEndpoint",
         "displayName": "GET /sessions/{sessionId}",
         "status": "PASSED",
-        "timeSeconds": 0.42,
+        "timeSeconds": 0.453,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -443,7 +527,7 @@
         "junitMethod": "evidenceEndpoint",
         "displayName": "GET /sessions/{sessionId}/evidence",
         "status": "PASSED",
-        "timeSeconds": 0.483,
+        "timeSeconds": 0.519,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -454,7 +538,7 @@
         "junitMethod": "followUpStreamEndpoint",
         "displayName": "GET /sessions/{sessionId}/questions/{itemId}/follow-up/stream",
         "status": "PASSED",
-        "timeSeconds": 0.459,
+        "timeSeconds": 0.462,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -465,7 +549,7 @@
         "junitMethod": "getReportEndpoint",
         "displayName": "GET /sessions/{sessionId}/report",
         "status": "PASSED",
-        "timeSeconds": 0.467,
+        "timeSeconds": 0.473,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -476,7 +560,7 @@
         "junitMethod": "exportReportEndpoint",
         "displayName": "GET /sessions/{sessionId}/report/export",
         "status": "PASSED",
-        "timeSeconds": 0.484,
+        "timeSeconds": 0.489,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -487,7 +571,7 @@
         "junitMethod": "adminCreateKnowledgeItemEndpoint",
         "displayName": "POST /admin/knowledge-items",
         "status": "PASSED",
-        "timeSeconds": 0.084,
+        "timeSeconds": 0.081,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -498,7 +582,18 @@
         "junitMethod": "adminCreatePositionEndpoint",
         "displayName": "POST /admin/positions",
         "status": "PASSED",
-        "timeSeconds": 0.071,
+        "timeSeconds": 0.07,
+        "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
+      },
+      {
+        "endpoint": "POST /admin/positions/{positionId}/blind-review",
+        "method": "POST",
+        "path": "/admin/positions/{positionId}/blind-review",
+        "junitClass": "com.interview.it.ApiEndpointCoverageTest",
+        "junitMethod": "adminBlindSubmitEndpoint",
+        "displayName": "POST /admin/positions/{positionId}/blind-review",
+        "status": "PASSED",
+        "timeSeconds": 0.12,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -509,7 +604,7 @@
         "junitMethod": "adminCreateQuestionEndpoint",
         "displayName": "POST /admin/questions",
         "status": "PASSED",
-        "timeSeconds": 0.08,
+        "timeSeconds": 0.077,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -520,7 +615,7 @@
         "junitMethod": "deactivateEndpoint",
         "displayName": "POST /auth/deactivate",
         "status": "PASSED",
-        "timeSeconds": 0.096,
+        "timeSeconds": 0.097,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -542,7 +637,7 @@
         "junitMethod": "logoutEndpoint",
         "displayName": "POST /auth/logout",
         "status": "PASSED",
-        "timeSeconds": 0.075,
+        "timeSeconds": 0.072,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -553,7 +648,29 @@
         "junitMethod": "registerEndpoint",
         "displayName": "POST /auth/register",
         "status": "PASSED",
-        "timeSeconds": 0.124,
+        "timeSeconds": 0.121,
+        "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
+      },
+      {
+        "endpoint": "POST /me/answer-comparisons",
+        "method": "POST",
+        "path": "/me/answer-comparisons",
+        "junitClass": "com.interview.it.ApiEndpointCoverageTest",
+        "junitMethod": "saveComparisonEndpoint",
+        "displayName": "POST /me/answer-comparisons",
+        "status": "PASSED",
+        "timeSeconds": 0.128,
+        "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
+      },
+      {
+        "endpoint": "POST /me/answer-comparisons/{id}/review",
+        "method": "POST",
+        "path": "/me/answer-comparisons/{id}/review",
+        "junitClass": "com.interview.it.ApiEndpointCoverageTest",
+        "junitMethod": "reviewComparisonEndpoint",
+        "displayName": "POST /me/answer-comparisons/{id}/review",
+        "status": "PASSED",
+        "timeSeconds": 0.098,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -564,7 +681,7 @@
         "junitMethod": "favoriteAddEndpoint",
         "displayName": "POST /me/favorites",
         "status": "PASSED",
-        "timeSeconds": 0.083,
+        "timeSeconds": 0.087,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -586,7 +703,7 @@
         "junitMethod": "paperStartSessionEndpoint",
         "displayName": "POST /me/papers/{paperId}/sessions",
         "status": "PASSED",
-        "timeSeconds": 0.101,
+        "timeSeconds": 0.099,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -597,7 +714,7 @@
         "junitMethod": "createPlanEndpoint",
         "displayName": "POST /me/plans",
         "status": "PASSED",
-        "timeSeconds": 0.429,
+        "timeSeconds": 0.455,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -608,7 +725,7 @@
         "junitMethod": "planCheckinEndpoint",
         "displayName": "POST /me/plans/{planId}/check-in",
         "status": "PASSED",
-        "timeSeconds": 0.463,
+        "timeSeconds": 0.471,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -630,7 +747,7 @@
         "junitMethod": "reviewQueueDrillEndpoint",
         "displayName": "POST /me/review-queue/{id}/drill",
         "status": "PASSED",
-        "timeSeconds": 0.109,
+        "timeSeconds": 0.106,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -641,7 +758,7 @@
         "junitMethod": "reviewQueueMasterEndpoint",
         "displayName": "POST /me/review-queue/{id}/master",
         "status": "PASSED",
-        "timeSeconds": 0.103,
+        "timeSeconds": 0.104,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -652,7 +769,7 @@
         "junitMethod": "reviewQueueImportEndpoint",
         "displayName": "POST /me/review-queue/from-weaknesses",
         "status": "PASSED",
-        "timeSeconds": 0.463,
+        "timeSeconds": 0.483,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -663,7 +780,7 @@
         "junitMethod": "createSessionEndpoint",
         "displayName": "POST /sessions",
         "status": "PASSED",
-        "timeSeconds": 0.084,
+        "timeSeconds": 0.081,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -674,7 +791,7 @@
         "junitMethod": "submitAnswerEndpoint",
         "displayName": "POST /sessions/{sessionId}/answers",
         "status": "PASSED",
-        "timeSeconds": 0.104,
+        "timeSeconds": 0.109,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -685,7 +802,7 @@
         "junitMethod": "finishSessionEndpoint",
         "displayName": "POST /sessions/{sessionId}/finish",
         "status": "PASSED",
-        "timeSeconds": 0.102,
+        "timeSeconds": 0.128,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -696,7 +813,7 @@
         "junitMethod": "retryFollowUpEndpoint",
         "displayName": "POST /sessions/{sessionId}/questions/{itemId}/follow-up/retry",
         "status": "PASSED",
-        "timeSeconds": 0.432,
+        "timeSeconds": 0.449,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -707,7 +824,7 @@
         "junitMethod": "generateReportEndpoint",
         "displayName": "POST /sessions/{sessionId}/report",
         "status": "PASSED",
-        "timeSeconds": 0.432,
+        "timeSeconds": 0.445,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -718,7 +835,7 @@
         "junitMethod": "adminUpdateKnowledgeItemEndpoint",
         "displayName": "PUT /admin/knowledge-items/{itemId}",
         "status": "PASSED",
-        "timeSeconds": 0.119,
+        "timeSeconds": 0.125,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -729,7 +846,18 @@
         "junitMethod": "adminUpdatePositionEndpoint",
         "displayName": "PUT /admin/positions/{positionId}",
         "status": "PASSED",
-        "timeSeconds": 0.085,
+        "timeSeconds": 0.084,
+        "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
+      },
+      {
+        "endpoint": "PUT /admin/positions/{positionId}/competencies",
+        "method": "PUT",
+        "path": "/admin/positions/{positionId}/competencies",
+        "junitClass": "com.interview.it.ApiEndpointCoverageTest",
+        "junitMethod": "adminSaveCompetenciesEndpoint",
+        "displayName": "PUT /admin/positions/{positionId}/competencies",
+        "status": "PASSED",
+        "timeSeconds": 0.112,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -740,7 +868,7 @@
         "junitMethod": "adminUpsertJdEndpoint",
         "displayName": "PUT /admin/positions/{positionId}/jd",
         "status": "PASSED",
-        "timeSeconds": 0.104,
+        "timeSeconds": 0.098,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -751,7 +879,7 @@
         "junitMethod": "adminUpdateQuestionEndpoint",
         "displayName": "PUT /admin/questions/{questionId}",
         "status": "PASSED",
-        "timeSeconds": 0.092,
+        "timeSeconds": 0.095,
         "surefireXml": "docs/evidence/junit/TEST-com.interview.it.ApiEndpointCoverageTest.xml"
       },
       {
@@ -783,34 +911,34 @@
     "reportXml": "docs/evidence/jacoco/jacoco.xml",
     "counters": {
       "INSTRUCTION": {
-        "missed": 3113,
-        "covered": 12056,
-        "total": 15169,
-        "coveredPercent": 79.48
+        "missed": 3492,
+        "covered": 18386,
+        "total": 21878,
+        "coveredPercent": 84.04
       },
       "BRANCH": {
-        "missed": 578,
-        "covered": 722,
-        "total": 1300,
-        "coveredPercent": 55.54
+        "missed": 845,
+        "covered": 1260,
+        "total": 2105,
+        "coveredPercent": 59.86
       },
       "LINE": {
-        "missed": 492,
-        "covered": 2249,
-        "total": 2741,
-        "coveredPercent": 82.05
+        "missed": 524,
+        "covered": 3338,
+        "total": 3862,
+        "coveredPercent": 86.43
       },
       "METHOD": {
-        "missed": 71,
-        "covered": 339,
-        "total": 410,
-        "coveredPercent": 82.68
+        "missed": 74,
+        "covered": 453,
+        "total": 527,
+        "coveredPercent": 85.96
       },
       "CLASS": {
-        "missed": 10,
-        "covered": 54,
-        "total": 64,
-        "coveredPercent": 84.38
+        "missed": 11,
+        "covered": 60,
+        "total": 71,
+        "coveredPercent": 84.51
       }
     }
   },

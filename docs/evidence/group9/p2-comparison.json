@@ -1,0 +1,173 @@
+{
+  "generatedAt": "2026-12-28T08:38:03.151Z",
+  "api": "http://localhost:8081/api/v1",
+  "gitCommit": "8c77880",
+  "provider": "DeepSeek deepseek-chat（真实 Provider，后端 --interview.llm.provider=deepseek）",
+  "positionId": 1,
+  "competencyCode": "DB-INDEX",
+  "competencyName": "数据库与索引设计",
+  "firstQuestion": {
+    "questionId": 1,
+    "stem": "请讲讲 MySQL 的 InnoDB 为什么选择 B+ 树作为索引结构，相比哈希索引和 B 树优势在哪？",
+    "category": "TECH",
+    "competencyCode": "DB-INDEX",
+    "variantGroup": "BPLUS-TREE"
+  },
+  "variantQuestion": {
+    "questionId": 12,
+    "stem": "讲讲 MySQL 事务的隔离级别和各自解决什么问题。",
+    "category": "TECH",
+    "competencyCode": "DB-INDEX",
+    "variantGroup": "TXN-ISOLATION"
+  },
+  "sharedRubric": [
+    "索引结构与适用场景（B+树/哈希/联合索引）",
+    "事务隔离级别与并发异常",
+    "锁范围与幻读治理（间隙锁/临键锁）",
+    "执行计划与索引失效排查"
+  ],
+  "anonymousBeforeReveal": {
+    "id": 3,
+    "userId": 182,
+    "positionId": 1,
+    "competencyCode": "DB-INDEX",
+    "competencyName": "数据库与索引设计",
+    "status": "PENDING",
+    "rubricPoints": [
+      "索引结构与适用场景（B+树/哈希/联合索引）",
+      "事务隔离级别与并发异常",
+      "锁范围与幻读治理（间隙锁/临键锁）",
+      "执行计划与索引失效排查"
+    ],
+    "answerA": "变式复答：换到可重复读下的间隙锁场景，我会先看查询走的是快照读还是当前读，再用临键锁范围解释为什么能阻止其他事务插入，以及什么时候会退化成记录锁。",
+    "answerB": "首答：我知道 InnoDB 索引底层用 B+ 树，叶子节点有序并保存数据，所以范围查询是顺序扫描；但事务隔离和锁这块我只能背出定义。",
+    "createdAt": "2026-12-28 16:38:03",
+    "updatedAt": "2026-12-28 16:38:03",
+    "firstQuestionId": null,
+    "variantQuestionId": null,
+    "firstStem": null,
+    "variantStem": null,
+    "firstAnswer": null,
+    "variantAnswer": null,
+    "answerASource": null,
+    "answerBSource": null,
+    "pointJudgments": null,
+    "missingPoints": null,
+    "keptPoints": null,
+    "firstHitPoints": null,
+    "variantHitPoints": null,
+    "bothHitPoints": null,
+    "explanation": null,
+    "verdict": "PENDING",
+    "reviewerId": null,
+    "reviewedAt": null,
+    "firstSessionId": null,
+    "variantSessionId": null
+  },
+  "blindPointJudgments": [
+    {
+      "point": "索引结构与适用场景（B+树/哈希/联合索引）",
+      "hitA": false,
+      "hitB": true
+    },
+    {
+      "point": "事务隔离级别与并发异常",
+      "hitA": true,
+      "hitB": true
+    },
+    {
+      "point": "锁范围与幻读治理（间隙锁/临键锁）",
+      "hitA": true,
+      "hitB": true
+    },
+    {
+      "point": "执行计划与索引失效排查",
+      "hitA": true,
+      "hitB": false
+    }
+  ],
+  "reveal": {
+    "id": 3,
+    "userId": 182,
+    "positionId": 1,
+    "competencyCode": "DB-INDEX",
+    "competencyName": "数据库与索引设计",
+    "status": "REVEALED",
+    "rubricPoints": [
+      "索引结构与适用场景（B+树/哈希/联合索引）",
+      "事务隔离级别与并发异常",
+      "锁范围与幻读治理（间隙锁/临键锁）",
+      "执行计划与索引失效排查"
+    ],
+    "answerA": "变式复答：换到可重复读下的间隙锁场景，我会先看查询走的是快照读还是当前读，再用临键锁范围解释为什么能阻止其他事务插入，以及什么时候会退化成记录锁。",
+    "answerB": "首答：我知道 InnoDB 索引底层用 B+ 树，叶子节点有序并保存数据，所以范围查询是顺序扫描；但事务隔离和锁这块我只能背出定义。",
+    "createdAt": "2026-12-28 16:38:03",
+    "updatedAt": "2026-12-28 16:38:03",
+    "firstQuestionId": 1,
+    "variantQuestionId": 12,
+    "firstStem": "请讲讲 MySQL 的 InnoDB 为什么选择 B+ 树作为索引结构，相比哈希索引和 B 树优势在哪？",
+    "variantStem": "讲讲 MySQL 事务的隔离级别和各自解决什么问题。",
+    "firstAnswer": "首答：我知道 InnoDB 索引底层用 B+ 树，叶子节点有序并保存数据，所以范围查询是顺序扫描；但事务隔离和锁这块我只能背出定义。",
+    "variantAnswer": "变式复答：换到可重复读下的间隙锁场景，我会先看查询走的是快照读还是当前读，再用临键锁范围解释为什么能阻止其他事务插入，以及什么时候会退化成记录锁。",
+    "answerASource": "VARIANT",
+    "answerBSource": "ORIGINAL",
+    "pointJudgments": [
+      {
+        "point": "索引结构与适用场景（B+树/哈希/联合索引）",
+        "hitA": false,
+        "hitB": true,
+        "hitOriginal": true,
+        "hitVariant": false
+      },
+      {
+        "point": "事务隔离级别与并发异常",
+        "hitA": true,
+        "hitB": true,
+        "hitOriginal": true,
+        "hitVariant": true
+      },
+      {
+        "point": "锁范围与幻读治理（间隙锁/临键锁）",
+        "hitA": true,
+        "hitB": true,
+        "hitOriginal": true,
+        "hitVariant": true
+      },
+      {
+        "point": "执行计划与索引失效排查",
+        "hitA": true,
+        "hitB": false,
+        "hitOriginal": false,
+        "hitVariant": true
+      }
+    ],
+    "missingPoints": [
+      "执行计划与索引失效排查"
+    ],
+    "keptPoints": [
+      "事务隔离级别与并发异常",
+      "锁范围与幻读治理（间隙锁/临键锁）",
+      "执行计划与索引失效排查"
+    ],
+    "firstHitPoints": [
+      "索引结构与适用场景（B+树/哈希/联合索引）",
+      "事务隔离级别与并发异常",
+      "锁范围与幻读治理（间隙锁/临键锁）"
+    ],
+    "variantHitPoints": [
+      "事务隔离级别与并发异常",
+      "锁范围与幻读治理（间隙锁/临键锁）",
+      "执行计划与索引失效排查"
+    ],
+    "bothHitPoints": [
+      "事务隔离级别与并发异常",
+      "锁范围与幻读治理（间隙锁/临键锁）"
+    ],
+    "explanation": "首答能把 B+ 树结构讲清楚，但事务锁治理是空白；一周后换到完全不同的间隙锁业务背景，复答仍能按“隔离级别→读类型→锁范围→并发异常”的同一组要点解释清楚，并说明了锁退化边界，因此判定为迁移应用而不是复述原题。",
+    "verdict": "TRANSFER",
+    "reviewerId": 182,
+    "reviewedAt": "2026-12-28 16:38:03",
+    "firstSessionId": null,
+    "variantSessionId": null
+  }
+}
