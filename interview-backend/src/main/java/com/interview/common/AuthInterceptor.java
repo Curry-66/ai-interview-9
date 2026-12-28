@@ -20,11 +20,19 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // EventSource（SSE）无法携带 Authorization 头，仅追问流允许 ?token= 兜底；
+        // 其他接口仍只认 Authorization 头，避免把长期凭据扩散到普通请求 URL/日志。
+        String token = null;
         String auth = request.getHeader("Authorization");
-        if (auth == null || !auth.startsWith("Bearer ")) {
+        if (auth != null && auth.startsWith("Bearer ")) {
+            token = auth.substring(7).trim();
+        } else if (request.getRequestURI().endsWith("/follow-up/stream")) {
+            token = request.getParameter("token");
+        }
+        if (token == null || token.isBlank()) {
             throw BizException.unauthorized("未登录或凭据缺失");
         }
-        LoginUser user = tokenStore.resolve(auth.substring(7).trim());
+        LoginUser user = tokenStore.resolve(token);
         if (user == null) {
             throw BizException.unauthorized("凭据无效或已过期，请重新登录");
         }

@@ -45,7 +45,7 @@ public class SessionService {
     private final QuestionMapper questionMapper;
     private final PositionMapper positionMapper;
     private final ReportMapper reportMapper;
-    private final KnowledgeItemMapper knowledgeItemMapper;
+    private final KnowledgeRetriever knowledgeRetriever;
     private final LlmClient llmClient;
     private final LlmProperties llmProps;
     private final InterviewProperties props;
@@ -73,7 +73,7 @@ public class SessionService {
     public SessionService(InterviewSessionMapper sessionMapper, QuestionItemMapper questionItemMapper,
                           QaRoundMapper qaRoundMapper, QuestionMapper questionMapper,
                           PositionMapper positionMapper, ReportMapper reportMapper,
-                          KnowledgeItemMapper knowledgeItemMapper,
+                          KnowledgeRetriever knowledgeRetriever,
                           LlmClient llmClient, LlmProperties llmProps,
                           InterviewProperties props, PlatformTransactionManager txManager,
                           ObjectMapper objectMapper,
@@ -84,7 +84,7 @@ public class SessionService {
         this.questionMapper = questionMapper;
         this.positionMapper = positionMapper;
         this.reportMapper = reportMapper;
-        this.knowledgeItemMapper = knowledgeItemMapper;
+        this.knowledgeRetriever = knowledgeRetriever;
         this.llmClient = llmClient;
         this.llmProps = llmProps;
         this.props = props;
@@ -144,7 +144,8 @@ public class SessionService {
         if (focusCategory != null) dedupW.eq(InterviewSession::getFocusCategory, focusCategory);
         if (paperId != null) dedupW.eq(InterviewSession::getPaperId, paperId);
         if (jdMatched) dedupW.eq(InterviewSession::getJdMatched, true);
-        InterviewSession dedup = sessionMapper.selectOne(dedupW);
+        boolean variantDrill = req.getVariantQuestionIds() != null && !req.getVariantQuestionIds().isEmpty();
+        InterviewSession dedup = variantDrill ? null : sessionMapper.selectOne(dedupW);
         if (dedup != null) {
             created[0] = false;
             return detailOf(dedup.getId());
@@ -172,7 +173,10 @@ public class SessionService {
 
         int count = InterviewSession.MODE_QUICK.equals(mode) ? 3 : props.getSession().getQuestionCount();
         List<Question> picked;
-        if (InterviewSession.MODE_PAPER.equals(mode)) {
+        if (variantDrill) {
+            picked = pickByIds(positionId, req.getVariantQuestionIds(), count);
+            count = picked.size();
+        } else if (InterviewSession.MODE_PAPER.equals(mode)) {
             picked = pickByPaper(userId, paperId, positionId);
             if (picked.isEmpty()) {
                 throw BizException.badRequest("自建套卷暂无可用题目，请先添加题目");
@@ -277,6 +281,23 @@ public class SessionService {
         return picked;
     }
 
+    /** P2 变式复答：严格按指定变式题 ID 取题，保证「同能力、陌生题干」 */
+    private List<Question> pickByIds(Long positionId, List<Long> ids, int limit) {
+        List<Question> all = questionMapper.selectList(new LambdaQueryWrapper<Question>()
+                .eq(Question::getPositionId, positionId)
+                .eq(Question::getDeleted, 0L)
+                .in(Question::getId, ids));
+        Map<Long, Question> byId = all.stream().collect(Collectors.toMap(Question::getId, q -> q, (a, b) -> a));
+        List<Question> out = new ArrayList<>();
+        for (Long id : ids) {
+            Question q = byId.get(id);
+            if (q != null && out.stream().noneMatch(x -> x.getId().equals(q.getId()))) out.add(q);
+            if (out.size() >= limit) break;
+        }
+        if (out.isEmpty()) throw BizException.badRequest("变式题不存在或不属于该岗位");
+        return out;
+    }
+
     /** 压力面：难题优先（HARD → MEDIUM → EASY），同难度按 id 稳定选取 */
     private List<Question> pickStress(Long positionId, int count) {
         List<Question> all = questionMapper.selectList(new LambdaQueryWrapper<Question>()
@@ -369,7 +390,10 @@ public class SessionService {
 
     // ==================== 提交答案（S04/S05，D1/D2/D5） ====================
 
-    @Transactional
+    /**
+     * 不加外层 @Transactional：答案 + PENDING 追问必须在事务段提交后才调用 LLM。
+     * 否则慢 Provider 会一直占着未提交行，SSE 永远看不到 PENDING、也无法在超时后驱动同轮重试。
+     */
     public SessionDto.AnswerResult submitAnswer(Long userId, Long sessionId, SessionDto.AnswerReq req) {
         InterviewSession s = ownedSession(userId, sessionId);
         if (!InterviewSession.STATUS_IN_PROGRESS.equals(s.getStatus())) {
@@ -418,7 +442,15 @@ public class SessionService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        boolean willFollowUp = item.getFollowUpCount() < props.getSession().getMaxFollowUp();
+        // P3 跨轮改口：显式声明优先，兼容「更正/澄清」等确定性措辞；旧说法及被旧说法带偏的追问一并作废
+        boolean explicitCorrection = Boolean.TRUE.equals(req.getCorrectsPrevious());
+        Integer priorUserSeq = latestValidUserSeq(item.getId());
+        boolean correction = explicitCorrection || isCrossRoundCorrection(latest, priorUserSeq, req.getContent());
+        if (explicitCorrection && (priorUserSeq == null || latest == null
+                || !QaRound.ROLE_INTERVIEWER.equals(latest.getRole()) || latest.getSeq() == null || latest.getSeq() == 0)) {
+            throw BizException.badRequest("只有回答追问时才能声明更正前文；主问阶段没有可更正的说法");
+        }
+        boolean willFollowUp = !correction && item.getFollowUpCount() < props.getSession().getMaxFollowUp();
 
         // —— 事务段：乐观锁前进 + 定稿轮落库 + 追问轮 PENDING 落库（BR4，设计 3.7 写入流程）——
         QaRound fupRow;
@@ -439,7 +471,23 @@ public class SessionService {
             answer.setSeq(maxSeq + 1);
             answer.setRole(QaRound.ROLE_USER);
             answer.setContent(req.getContent());
+            answer.setEvidenceStatus(QaRound.EVIDENCE_VALID);
+            if (correction) {
+                String note = "被后续更正轮 Q" + item.getQuestionIndex() + "-R" + (maxSeq + 1) + " 作废";
+                qaRoundMapper.update(null, new LambdaUpdateWrapper<QaRound>()
+                        .eq(QaRound::getQuestionItemId, item.getId())
+                        .lt(QaRound::getSeq, maxSeq + 1)
+                        .and(w -> w.eq(QaRound::getRole, QaRound.ROLE_USER)
+                                .or().eq(QaRound::getRole, QaRound.ROLE_INTERVIEWER).gt(QaRound::getSeq, 0))
+                        .set(QaRound::getEvidenceStatus, QaRound.EVIDENCE_SUPERSEDED)
+                        .set(QaRound::getRevisionNote, note)
+                        .set(QaRound::getSupersededBySeq, maxSeq + 1));
+                answer.setSupersedesSeq(priorUserSeq);
+                answer.setRevisionNote("跨轮改口：以 Q" + item.getQuestionIndex() + "-R" + (maxSeq + 1)
+                        + " 更正 Q" + item.getQuestionIndex() + "-R" + priorUserSeq + " 的事实，旧说法不再进入后续追问与报告结论");
+            }
             answer.setAnswerToken(req.getAnswerToken());
+            answer.setRetryCount(0);
             // 截断到秒：DB DATETIME 会把小数秒四舍五入，写入前对齐避免重放比对差 1 秒
             answer.setFinalizedAt(now.truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
             answer.setCreatedAt(now);
@@ -450,6 +498,8 @@ public class SessionService {
                 fup.setSeq(maxSeq + 2);
                 fup.setRole(QaRound.ROLE_INTERVIEWER);
                 fup.setFollowUpState(QaRound.FUP_PENDING);
+                fup.setEvidenceStatus(QaRound.EVIDENCE_VALID);
+                fup.setRetryCount(0);
                 fup.setCreatedAt(now);
                 qaRoundMapper.insert(fup);
                 questionItemMapper.update(null, new LambdaUpdateWrapper<QuestionItem>()
@@ -504,6 +554,31 @@ public class SessionService {
         return r;
     }
 
+    /**
+     * P3 跨轮改口的确定性兜底：只在「回答旧追问」且本题存在前序有效 USER 轮时生效。
+     * 显式 correctsPrevious=true 不依赖措辞；关键词只收强更正语义，避免把正常补充误判为改口。
+     */
+    private boolean isCrossRoundCorrection(QaRound latest, Integer priorUserSeq, String content) {
+        if (priorUserSeq == null || latest == null || !QaRound.ROLE_INTERVIEWER.equals(latest.getRole())
+                || latest.getSeq() == null || latest.getSeq() == 0
+                || content == null || content.isBlank()) return false;
+        return List.of("更正一下", "我更正", "纠正一下", "我纠正", "我修正", "修正一下",
+                "重新说明一下", "前面说错了", "刚才说错了", "收回刚才",
+                "改为只参与", "只参与", "仅参与", "实际上我没有", "其实我没有",
+                "不是负责", "并不负责", "不负责", "没有负责", "不是我负责", "并非我负责")
+                .stream().anyMatch(content::contains);
+    }
+
+    private Integer latestValidUserSeq(Long itemId) {
+        QaRound r = qaRoundMapper.selectOne(new LambdaQueryWrapper<QaRound>()
+                .eq(QaRound::getQuestionItemId, itemId)
+                .eq(QaRound::getRole, QaRound.ROLE_USER)
+                .and(w -> w.isNull(QaRound::getEvidenceStatus)
+                        .or().ne(QaRound::getEvidenceStatus, QaRound.EVIDENCE_SUPERSEDED))
+                .orderByDesc(QaRound::getSeq).last("LIMIT 1"));
+        return r == null ? null : r.getSeq();
+    }
+
     /** 调 LLM 生成追问并落库。调用前提：轮次已存在且为 PENDING（D2 先查库原则由调用方保证） */
     private String generateFollowUp(QuestionItem item, QaRound fup) {
         try {
@@ -513,19 +588,24 @@ public class SessionService {
             String json = llmClient.generateFollowUp(new LlmClient.FollowUpRequest(
                     positionName, item.getStem(), lastUserAnswer(item.getId()),
                     parseHints(item), item.getFollowUpCount(),
-                    sess == null ? List.of() : retrieveKb(sess.getPositionId(), item.getStem(), 2)));
+                    sess == null ? List.of() : retrieveKb(sess.getPositionId(), item.getStem(), 2, item.getCategory())));
             String content = extractString(json, "followUp");
             if (content == null || content.isBlank()) throw new IllegalStateException("empty followUp");
-            qaRoundMapper.update(null, new LambdaUpdateWrapper<QaRound>()
+            int updated = qaRoundMapper.update(null, new LambdaUpdateWrapper<QaRound>()
                     .eq(QaRound::getId, fup.getId())
+                    .ne(QaRound::getEvidenceStatus, QaRound.EVIDENCE_SUPERSEDED)
                     .set(QaRound::getFollowUpState, QaRound.FUP_READY)
-                    .set(QaRound::getContent, content));
+                    .set(QaRound::getContent, content)
+                    .set(QaRound::getLastError, null));
+            if (updated == 0) return null; // 生成期间已被跨轮改口作废：旧追问不得复活
             return QaRound.FUP_READY;
         } catch (Exception e) {
             log.warn("follow-up generation failed for item {}: {}", item.getId(), e.getMessage());
             qaRoundMapper.update(null, new LambdaUpdateWrapper<QaRound>()
                     .eq(QaRound::getId, fup.getId())
-                    .set(QaRound::getFollowUpState, QaRound.FUP_FAILED));
+                    .ne(QaRound::getEvidenceStatus, QaRound.EVIDENCE_SUPERSEDED)
+                    .set(QaRound::getFollowUpState, QaRound.FUP_FAILED)
+                    .set(QaRound::getLastError, truncate("FOLLOW_UP_FAILED: " + e.getMessage(), 240)));
             return QaRound.FUP_FAILED;
         }
     }
@@ -567,71 +647,69 @@ public class SessionService {
     }
 
     /**
-     * 报告的引用池（2026-12-23 检索升级）：不再全量注入，按本场题干与知识条目的
-     * 字符二元组重合度打分取 top-k（上限 8 条）。题库增长后 prompt 长度可控，
-     * 语义红线不变：kbRefs 只能从本池选（sanitizeKbRefs 硬过滤）。
+     * 追问轻量检索（P4）：岗位硬隔离 + 题目分类硬过滤 + IDF 加权，取最相关的 k 条。
+     * 检索不到相关条目时返回空，宁缺毋滥（空列表渲染成「无检索片段」，模型不会编造编号）。
      */
-    private List<LlmClient.ReportRequest.Kb> knowledgePool(Long positionId, String query) {
-        if (positionId == null) return List.of();
-        List<KnowledgeItem> all = knowledgeItemMapper.selectList(new LambdaQueryWrapper<KnowledgeItem>()
-                .eq(KnowledgeItem::getPositionId, positionId)
-                .eq(KnowledgeItem::getDeleted, 0L));
-        if (all.size() <= KB_POOL_LIMIT) {
-            return all.stream()
-                    .map(k -> new LlmClient.ReportRequest.Kb(k.getKbCode(), k.getTopic(), k.getContent()))
-                    .toList();
-        }
-        Set<String> q = bigrams(query);
-        record Scored(KnowledgeItem item, int hit) {}
-        List<Scored> scored = all.stream()
-                .map(it -> new Scored(it, overlap(q, bigrams(it.getTopic() + it.getContent()))))
-                .toList();
-        return scored.stream()
-                .sorted((a, b) -> Integer.compare(b.hit(), a.hit()))
-                .limit(KB_POOL_LIMIT)
-                .map(s -> new LlmClient.ReportRequest.Kb(
-                        s.item().getKbCode(), s.item().getTopic(), s.item().getContent()))
-                .toList();
-    }
-
-    /**
-     * 追问用的轻量检索：按字符二元组重合度挑最相关的 k 条。
-     * 与报告引用池同一套打分；检索不到相关条目时返回空，宁缺毋滥
-     * （空列表会渲染成「无检索片段」，模型不会因此编造编号）。
-     */
-    private List<String> retrieveKb(Long positionId, String query, int k) {
-        if (positionId == null || query == null || query.isBlank()) return List.of();
-        Set<String> q = bigrams(query);
-        if (q.isEmpty()) return List.of();
-        record Scored(KnowledgeItem item, int hit) {}
-        return knowledgeItemMapper.selectList(new LambdaQueryWrapper<KnowledgeItem>()
-                        .eq(KnowledgeItem::getPositionId, positionId)
-                        .eq(KnowledgeItem::getDeleted, 0L)).stream()
-                .map(it -> new Scored(it, overlap(q, bigrams(it.getTopic() + it.getContent()))))
-                .filter(s -> s.hit() > 0)
-                .sorted((a, b) -> Integer.compare(b.hit(), a.hit()))
-                .limit(k)
+    private List<String> retrieveKb(Long positionId, String query, int k, String category) {
+        return knowledgeRetriever.search(positionId, query, category, k).stream()
                 .map(s -> s.item().getKbCode() + " " + s.item().getTopic() + "：" + s.item().getContent())
                 .toList();
     }
 
-    /** 中文二元组：不引分词器也能有可用的重合度指标 */
-    private static Set<String> bigrams(String s) {
-        if (s == null) return Set.of();
-        String t = s.replaceAll("[\\s\\p{Punct}，。！？；：、（）：]", "");
-        Set<String> out = new HashSet<>();
-        for (int i = 0; i + 1 < t.length(); i++) out.add(t.substring(i, i + 2));
-        return out;
+    /** 报告里每个被保留的 kbRef 都反查到轮次；A/B 之外的作废轮也保留状态供复核 */
+    @SuppressWarnings("unchecked")
+    private void collectCitedKbRefs(Map<String, Object> payload, Map<String, List<String>> cited) {
+        if (payload.get("contentScores") instanceof Map<?, ?> scores) {
+            for (Map.Entry<?, ?> e : scores.entrySet()) {
+                if (!(e.getValue() instanceof Map<?, ?> dim)) continue;
+                addCitations(cited, "contentScores." + e.getKey(), dim.get("kbRefs"));
+            }
+        }
+        if (payload.get("perQuestion") instanceof List<?> perQ) {
+            for (Object o : perQ) {
+                if (!(o instanceof Map<?, ?> q)) continue;
+                addCitations(cited, "perQuestion[" + q.get("questionIndex") + "].kbRefs", q.get("kbRefs"));
+            }
+        }
+        if (payload.get("plan") instanceof List<?> plan) {
+            for (int i = 0; i < plan.size(); i++) {
+                if (!(plan.get(i) instanceof Map<?, ?> p)) continue;
+                addCitations(cited, "plan[" + i + "].kbRef", List.of(p.get("kbRef") == null ? "" : p.get("kbRef")));
+            }
+        }
     }
 
-    private static int overlap(Set<String> a, Set<String> b) {
-        int n = 0;
-        for (String g : a) if (b.contains(g)) n++;
-        return n;
+    private static void addCitations(Map<String, List<String>> cited, String scope, Object refs) {
+        if (!(refs instanceof List<?> list)) return;
+        for (Object o : list) {
+            if (o == null) continue;
+            String code = String.valueOf(o);
+            if (code.isBlank()) continue;
+            List<String> scopes = cited.computeIfAbsent(code, k -> new ArrayList<>());
+            if (!scopes.contains(scope)) scopes.add(scope);
+        }
     }
+
+    private static String evidenceStatusOf(QaRound r) {
+        return r.getEvidenceStatus() == null ? QaRound.EVIDENCE_VALID : r.getEvidenceStatus();
+    }
+
+    private static String roundKey(Integer questionIndex, Integer seq) {
+        return "Q" + questionIndex + "-R" + seq;
+    }
+
+    private static String truncate(String s, int max) {
+        if (s == null) return null;
+        return s.length() <= max ? s : s.substring(0, max);
+    }
+
+    private static String nullToEmpty(String s) {
+        return s == null ? "" : s;
+    }
+
+    private record ReportRound(QuestionItem item, QaRound round, String key, String status) {}
 
     /** 追问手动重试（C1）：先查库，PENDING/READY 直接返回，仅 FAILED 才真调 LLM */
-    @Transactional
     public SessionDto.AnswerResult retryFollowUp(Long userId, Long sessionId, Long itemId) {
         ownedSession(userId, sessionId);
         QuestionItem item = questionItemMapper.selectById(itemId);
@@ -640,6 +718,9 @@ public class SessionService {
         }
         QaRound fup = latestFollowUpRound(itemId);
         if (fup == null) throw BizException.badRequest("该题没有待生成的追问");
+        if (QaRound.EVIDENCE_SUPERSEDED.equals(fup.getEvidenceStatus())) {
+            throw BizException.conflict("FOLLOW_UP_SUPERSEDED", "该追问已随跨轮改口作废，不可再次生成");
+        }
         if (QaRound.FUP_PENDING.equals(fup.getFollowUpState())) {
             return simpleResult(item, QaRound.FUP_PENDING, null);
         }
@@ -648,6 +729,18 @@ public class SessionService {
         }
         if (!llmClient.isAvailable()) {
             throw BizException.aiUnavailable("AI 服务仍不可用，请稍后再试");
+        }
+        // 同轮重试：FAILED → PENDING 的条件更新兼作抢占，不新增 qa_round；超时/失败后的 seq 保持不变
+        int claimed = qaRoundMapper.update(null, new LambdaUpdateWrapper<QaRound>()
+                .eq(QaRound::getId, fup.getId())
+                .eq(QaRound::getFollowUpState, QaRound.FUP_FAILED)
+                .set(QaRound::getFollowUpState, QaRound.FUP_PENDING)
+                .set(QaRound::getLastError, null)
+                .setSql("retry_count = retry_count + 1"));
+        if (claimed == 0) {
+            QaRound now = qaRoundMapper.selectById(fup.getId());
+            return simpleResult(item, now == null ? fup.getFollowUpState() : now.getFollowUpState(),
+                    now != null && QaRound.FUP_READY.equals(now.getFollowUpState()) ? now.getContent() : null);
         }
         String state = generateFollowUp(item, fup);
         return simpleResult(item, state,
@@ -674,21 +767,39 @@ public class SessionService {
                     QaRound cur = qaRoundMapper.selectById(fup.getId());
                     if (QaRound.FUP_READY.equals(cur.getFollowUpState())) {
                         emitter.send(SseEmitter.event().name("follow_up")
-                                .data(objectMapper.writeValueAsString(Map.of("content", cur.getContent()))));
+                                .data(objectMapper.writeValueAsString(Map.of(
+                                        "content", cur.getContent() == null ? "" : cur.getContent(),
+                                        "roundId", cur.getId(), "seq", cur.getSeq(),
+                                        "retryCount", cur.getRetryCount() == null ? 0 : cur.getRetryCount()))));
                         emitter.send(SseEmitter.event().name("done"));
                         emitter.complete();
                         return;
                     }
                     if (QaRound.FUP_FAILED.equals(cur.getFollowUpState())) {
-                        emitter.send(SseEmitter.event().name("error")
-                                .data("{\"code\":\"FOLLOW_UP_FAILED\"}"));
+                        Map<String, Object> err = new LinkedHashMap<>();
+                        err.put("code", "FOLLOW_UP_FAILED");
+                        err.put("roundId", cur.getId());
+                        err.put("seq", cur.getSeq());
+                        err.put("message", cur.getLastError() == null ? "追问生成失败，答案已保存，可重试" : cur.getLastError());
+                        emitter.send(SseEmitter.event().name("error").data(objectMapper.writeValueAsString(err)));
                         emitter.complete();
                         return;
                     }
                     Thread.sleep(300);
                 }
-                emitter.send(SseEmitter.event().name("error")
-                        .data("{\"code\":\"FOLLOW_UP_TIMEOUT\"}"));
+                // SSE 等待超时：同一 qa_round 标 FAILED 并记录原因，客户端重试走同轮生成，不新增轮次
+                int timedOut = qaRoundMapper.update(null, new LambdaUpdateWrapper<QaRound>()
+                        .eq(QaRound::getId, fup.getId())
+                        .eq(QaRound::getFollowUpState, QaRound.FUP_PENDING)
+                        .set(QaRound::getFollowUpState, QaRound.FUP_FAILED)
+                        .set(QaRound::getLastError, "FOLLOW_UP_TIMEOUT: SSE 等待追问超时"));
+                Map<String, Object> err = new LinkedHashMap<>();
+                err.put("code", "FOLLOW_UP_TIMEOUT");
+                err.put("roundId", fup.getId());
+                err.put("seq", fup.getSeq());
+                err.put("stateChanged", timedOut > 0);
+                err.put("message", "等待追问超时，答案已保存；可对同一轮重试");
+                emitter.send(SseEmitter.event().name("error").data(objectMapper.writeValueAsString(err)));
                 emitter.complete();
             } catch (Exception e) {
                 emitter.completeWithError(e);
@@ -801,20 +912,98 @@ public class SessionService {
                     .filter(i -> QuestionItem.STATUS_UNANSWERED.equals(i.getStatus()))
                     .map(QuestionItem::getQuestionIndex).toList();
             List<LlmClient.ReportRequest.QaSnapshot> chain = new ArrayList<>();
+            List<ReportRound> reportRounds = new ArrayList<>();
+            Map<Integer, List<String>> allRoundKeys = new LinkedHashMap<>();
+            Map<Integer, List<String>> validRoundKeys = new LinkedHashMap<>();
+            Map<String, List<String>> refsByRound = new LinkedHashMap<>();
+            Map<String, List<Map<String, Object>>> codeRoundRefs = new LinkedHashMap<>();
+            int failedFollowUps = 0, readyFollowUps = 0, supersededRounds = 0, revisionCount = 0, retriedRounds = 0;
             for (QuestionItem item : items) {
+                List<QaRound> allRounds = qaRoundMapper.selectList(new LambdaQueryWrapper<QaRound>()
+                        .eq(QaRound::getQuestionItemId, item.getId())
+                        .orderByAsc(QaRound::getSeq));
+                List<String> keys = new ArrayList<>();
+                List<String> validKeys = new ArrayList<>();
+                for (QaRound r : allRounds) {
+                    String st = evidenceStatusOf(r);
+                    String key = roundKey(item.getQuestionIndex(), r.getSeq());
+                    reportRounds.add(new ReportRound(item, r, key, st));
+                    keys.add(key);
+                    if (QaRound.EVIDENCE_VALID.equals(st)) validKeys.add(key);
+                    if (QaRound.EVIDENCE_SUPERSEDED.equals(st)) supersededRounds++;
+                    if (r.getRevisionNote() != null && !r.getRevisionNote().isBlank()) revisionCount++;
+                    if (QaRound.FUP_FAILED.equals(r.getFollowUpState())) failedFollowUps++;
+                    if (QaRound.FUP_READY.equals(r.getFollowUpState())) readyFollowUps++;
+                    if (r.getRetryCount() != null && r.getRetryCount() > 0) retriedRounds++;
+                }
+                allRoundKeys.put(item.getQuestionIndex(), keys);
+                validRoundKeys.put(item.getQuestionIndex(), validKeys);
                 if (QuestionItem.STATUS_UNANSWERED.equals(item.getStatus())) continue;  // BR3 分母
-                List<String> rounds = qaRoundMapper.selectList(new LambdaQueryWrapper<QaRound>()
-                                .eq(QaRound::getQuestionItemId, item.getId())
-                                .orderByAsc(QaRound::getSeq)).stream()
-                        .map(r -> r.getRole() + ": " + r.getContent()).toList();
+                // P3：跨轮改口后旧 USER 轮与其带偏的旧追问均标 SUPERSEDED，不进入评分上下文
+                List<String> rounds = allRounds.stream()
+                        .filter(r -> QaRound.EVIDENCE_VALID.equals(evidenceStatusOf(r)))
+                        .map(r -> r.getRole() + "[" + roundKey(item.getQuestionIndex(), r.getSeq()) + "]: " + r.getContent()).toList();
                 chain.add(new LlmClient.ReportRequest.QaSnapshot(
                         item.getQuestionIndex(), item.getCategory(), item.getStem(), rounds));
             }
-            String stemQuery = chain.stream()
-                    .map(LlmClient.ReportRequest.QaSnapshot::stem)
-                    .filter(java.util.Objects::nonNull)
-                    .reduce("", (a, b) -> a + "\n" + b);
-            List<LlmClient.ReportRequest.Kb> kb = knowledgePool(s.getPositionId(), stemQuery);
+
+            // P4：每道已答题的每个有效 USER 轮按题目分类检索；引用池取各轮 top3 的并集再按 IDF 分数取前 8
+            Map<String, KnowledgeRetriever.Hit> poolByCode = new LinkedHashMap<>();
+            for (ReportRound rr : reportRounds) {
+                if (!QaRound.ROLE_USER.equals(rr.round().getRole())) continue;
+                if (!QaRound.EVIDENCE_VALID.equals(rr.status()) && !QaRound.EVIDENCE_SUPERSEDED.equals(rr.status())) continue;
+                if (QuestionItem.STATUS_UNANSWERED.equals(rr.item().getStatus())) continue;
+                List<KnowledgeRetriever.Hit> hits = knowledgeRetriever.search(s.getPositionId(),
+                        nullToEmpty(rr.item().getStem()) + "\n" + nullToEmpty(rr.round().getContent()),
+                        rr.item().getCategory(), 3);
+                List<String> codes = new ArrayList<>();
+                for (KnowledgeRetriever.Hit h : hits) {
+                    String code = h.item().getKbCode();
+                    codes.add(code);
+                    Map<String, Object> ref = new LinkedHashMap<>();
+                    ref.put("roundKey", rr.key());
+                    ref.put("questionIndex", rr.item().getQuestionIndex());
+                    ref.put("seq", rr.round().getSeq());
+                    ref.put("role", rr.round().getRole());
+                    ref.put("evidenceStatus", rr.status());
+                    ref.put("retryCount", rr.round().getRetryCount() == null ? 0 : rr.round().getRetryCount());
+                    codeRoundRefs.computeIfAbsent(code, k -> new ArrayList<>()).add(ref);
+                    if (QaRound.EVIDENCE_VALID.equals(rr.status())) {
+                        poolByCode.merge(code, h, (a, b) -> a.score() >= b.score() ? a : b);
+                    }
+                }
+                refsByRound.put(rr.key(), codes);
+            }
+            List<KnowledgeRetriever.Hit> chosenHits = poolByCode.values().stream()
+                    .sorted(Comparator.comparingDouble((KnowledgeRetriever.Hit h) -> -h.score())
+                            .thenComparing(h -> h.item().getId()))
+                    .limit(KB_POOL_LIMIT).toList();
+            List<LlmClient.ReportRequest.Kb> kb = chosenHits.stream()
+                    .map(h -> new LlmClient.ReportRequest.Kb(
+                            h.item().getKbCode(), h.item().getTopic(), h.item().getContent()))
+                    .toList();
+
+            List<Map<String, Object>> evidenceRounds = new ArrayList<>();
+            for (ReportRound rr : reportRounds) {
+                QaRound r = rr.round();
+                Map<String, Object> er = new LinkedHashMap<>();
+                er.put("roundId", r.getId());
+                er.put("roundKey", rr.key());
+                er.put("questionIndex", rr.item().getQuestionIndex());
+                er.put("seq", r.getSeq());
+                er.put("role", r.getRole());
+                er.put("evidenceStatus", rr.status());
+                er.put("followUpState", r.getFollowUpState());
+                er.put("revisionNote", r.getRevisionNote());
+                er.put("supersedesSeq", r.getSupersedesSeq());
+                er.put("supersededBySeq", r.getSupersededBySeq());
+                er.put("retryCount", r.getRetryCount() == null ? 0 : r.getRetryCount());
+                er.put("lastError", r.getLastError());
+                er.put("kbRefs", refsByRound.getOrDefault(rr.key(), List.of()));
+                er.put("content", r.getContent());
+                evidenceRounds.add(er);
+            }
+
             String json = llmClient.generateReport(new LlmClient.ReportRequest(
                     s.getPositionName(), chain, unanswered, kb));
             Map<String, Object> payload = objectMapper.readValue(json, Map.class);
@@ -860,6 +1049,42 @@ public class SessionService {
                 }
             }
             payload.put("perQuestion", perQ);
+            for (Map<String, Object> pq : perQ) {
+                int idx = pq.get("questionIndex") instanceof Number n ? n.intValue() : -1;
+                pq.put("evidenceRoundKeys", allRoundKeys.getOrDefault(idx, List.of()));
+                pq.put("validRoundKeys", validRoundKeys.getOrDefault(idx, List.of()));
+            }
+
+            // P3/P4：报告评分回指有效轮次；kbRefs 保持字符串兼容，同时给出逐编号→轮次/作废状态映射
+            Map<String, List<String>> citedIn = new LinkedHashMap<>();
+            collectCitedKbRefs(payload, citedIn);
+            List<Map<String, Object>> kbEvidence = new ArrayList<>();
+            citedIn.forEach((code, scopes) -> {
+                List<Map<String, Object>> refs = codeRoundRefs.getOrDefault(code, List.of());
+                Map<String, Object> ev = new LinkedHashMap<>();
+                ev.put("code", code);
+                ev.put("inPool", true);
+                ev.put("citedIn", scopes);
+                ev.put("rounds", refs);
+                ev.put("validRoundKeys", refs.stream().filter(x -> QaRound.EVIDENCE_VALID.equals(x.get("evidenceStatus")))
+                        .map(x -> x.get("roundKey")).toList());
+                ev.put("supersededRoundKeys", refs.stream().filter(x -> QaRound.EVIDENCE_SUPERSEDED.equals(x.get("evidenceStatus")))
+                        .map(x -> x.get("roundKey")).toList());
+                kbEvidence.add(ev);
+            });
+
+            // P3：轮次证据映射与 SSE 追问超时/重试恢复口径随报告固化，可逐轮核验
+            payload.put("evidenceRounds", evidenceRounds);
+            payload.put("kbEvidence", kbEvidence);
+            payload.put("retryRecovery", Map.of(
+                    "failedFollowUps", failedFollowUps,
+                    "readyFollowUps", readyFollowUps,
+                    "supersededRounds", supersededRounds,
+                    "revisionCount", revisionCount,
+                    "retriedRounds", retriedRounds,
+                    "rule", "追问超时/失败仅置轮次 FAILED，答案不丢；重试复用同一 qa_round；"
+                            + "跨轮改口将旧 USER 轮及旧追问标 SUPERSEDED，报告仅引用 VALID 轮；"
+                            + "kbRefs 逐编号映射到有效/作废轮次，池外编号仍被硬过滤"));
 
             int answered = items.size() - unanswered.size();
             reportMapper.update(null, new LambdaUpdateWrapper<Report>()
@@ -1215,6 +1440,12 @@ public class SessionService {
                 rv.setContent(r.getContent());
                 rv.setFinalizedAt(r.getFinalizedAt());
                 rv.setFollowUpState(r.getFollowUpState());
+                rv.setEvidenceStatus(evidenceStatusOf(r));
+                rv.setRevisionNote(r.getRevisionNote());
+                rv.setSupersedesSeq(r.getSupersedesSeq());
+                rv.setSupersededBySeq(r.getSupersededBySeq());
+                rv.setRetryCount(r.getRetryCount());
+                rv.setLastError(r.getLastError());
                 return rv;
             }).toList());
             return iv;

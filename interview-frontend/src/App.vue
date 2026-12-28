@@ -74,7 +74,7 @@
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Briefcase, Files, TrendCharts, Setting, SwitchButton, Close, ArrowRight, Notebook, VideoPlay, Calendar, Clock, Collection } from '@element-plus/icons-vue'
+import { Briefcase, Files, TrendCharts, Setting, SwitchButton, Close, ArrowRight, Notebook, VideoPlay, Calendar, Clock, Collection, Connection } from '@element-plus/icons-vue'
 import { currentUser, clearSession } from './api/session'
 import { apiLogout, apiDeactivate } from './api/http'
 
@@ -92,6 +92,7 @@ const USER_NAV = [
   { to: '/weakness', label: '错题本', icon: Notebook },
   { to: '/plans', label: '练习计划', icon: Calendar },
   { to: '/review-queue', label: '复习队列', icon: Clock },
+  { to: '/transfer', label: '迁移复答', icon: Connection },
   { to: '/papers', label: '我的套卷', icon: Collection }
 ]
 const ADMIN_NAV = [{ to: '/admin', label: '管理后台', icon: Setting }]
@@ -176,6 +177,11 @@ const TIPS_BY_ROUTE = {
     '计划从最近一场报告的最弱两个维度生成',
     '每个任务每天只能打卡一次，累计三次完成',
     '全部任务完成后计划自动标记为已完成'
+  ],
+  '/transfer': [
+    '先看首答缺了哪些能力要点，一周后再换陌生背景复答',
+    '盲评时先分别判定 A/B 是否命中同一组要点，再揭晓来源',
+    '结论要能解释“为什么换一道题仍然答对”，而不是只写分数'
   ],
   '/profile': [
     '邮箱是登录身份，这里改不了',

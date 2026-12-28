@@ -1,6 +1,6 @@
 # =============================================================================
 # AI 模拟面试与能力提升平台 — 接口契约（OpenAPI 3.0.3）
-# 全项目唯一契约来源；接口总数 61 = Identity 7 + Practice 15 + Growth 4 + Plan 6 + Review 5 + Paper 8 + Jd 4 + Audit 1 + Admin 11（按 HTTP 操作计；路径数 45）
+# 全项目唯一契约来源；接口总数 71 = Identity 7 + Practice 15 + Growth 4 + Plan 6 + Review 5 + Paper 8 + Jd 4 + Competency 9 + Audit 1 + Admin 12（按 HTTP 操作计；路径数 52）
 # 依据：docs/需求基线.md v1.1 ／ docs/原型/prototype-v1.html
 # 纪律：
 #   - 登录墙：除 auth/register、auth/login 外所有接口需 Bearer Token
@@ -1191,6 +1191,133 @@ paths:
         - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
         '200': { description: JD 摘要与关键词视图 }
+  /admin/stats:
+    get:
+      tags: [Admin]
+      summary: 管理端统计聚合总览（仅管理员）
+      responses:
+        '200': { description: overview / positionStats / checkin / last7Days / scoreTrend }
+        '403': { description: 非管理员拒绝 }
+  /admin/positions/{positionId}/competencies:
+    get:
+      tags: [Competency]
+      summary: 岗位能力项与题目标注列表（仅管理员）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: 能力项与题目能力/变式组标注 }
+        '404': { description: 岗位不存在 }
+    put:
+      tags: [Competency]
+      summary: 保存岗位能力项与题目能力/变式组标注（仅管理员）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [competencies], properties: { competencies: { type: array, items: { type: object } }, questions: { type: array, items: { type: object } } } }
+      responses:
+        '200': { description: 保存后的能力项与题目标注 }
+        '400': { description: 编码重复或题目不属于该岗位 }
+  /admin/positions/{positionId}/blind-review:
+    get:
+      tags: [Competency]
+      summary: 生成匿名 A/B 对照卷与能力任务清单（仅管理员，不暴露来源）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: reviewId / 匿名卷 A、B / 能力任务清单 }
+        '400': { description: 未标注能力项或题目不足 }
+    post:
+      tags: [Competency]
+      summary: 提交逐题覆盖判断并揭晓来源与能力覆盖差异（仅管理员）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: reviewId, in: query, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [judgments], properties: { judgments: { type: array, items: { type: object } } } }
+      responses:
+        '200': { description: 揭晓 NORMAL/CUSTOM 来源、覆盖差异与重复题数 }
+        '400': { description: 判断为空或无效 }
+        '404': { description: 盲评记录不存在 }
+  /admin/positions/{positionId}/blind-review/records:
+    get:
+      tags: [Competency]
+      summary: 查询岗位盲评历史记录（仅管理员）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: 最近 20 条盲评记录 }
+  /positions/{positionId}/variants:
+    get:
+      tags: [Competency]
+      summary: 同能力陌生变式题组（练习者）
+      parameters:
+        - { name: positionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: 按能力项分组的不同变式题列表 }
+  /me/answer-comparisons:
+    get:
+      tags: [Competency]
+      summary: 查询本人首答与变式题复答对照记录
+      responses:
+        '200': { description: 最近 50 条对照记录 }
+    post:
+      tags: [Competency]
+      summary: 创建同能力匿名复答对照（只返回 A/B 答案与共用要点；来源、题号与判定在盲评揭晓前隐藏）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [competencyCode, firstQuestionId, variantQuestionId]
+              properties:
+                positionId: { type: integer, format: int64 }
+                competencyCode: { type: string }
+                firstQuestionId: { type: integer, format: int64 }
+                variantQuestionId: { type: integer, format: int64 }
+                firstAnswer: { type: string }
+                variantAnswer: { type: string }
+                firstSessionId: { type: integer, format: int64, description: 可选：从本人首答会话导入回答 }
+                variantSessionId: { type: integer, format: int64, description: 可选：从本人变式复答会话导入回答 }
+      responses:
+        '200': { description: 匿名对照记录，status=PENDING；未揭晓字段为 null }
+        '400': { description: 两题不同能力或同变式组、无回答文本、来源会话回答不一致 }
+  /me/answer-comparisons/{id}/review:
+    post:
+      tags: [Competency]
+      summary: 提交匿名对照盲评：按同一组能力要点分别判定 A/B，揭晓来源并回填首答缺项与复答命中
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pointJudgments, verdict, explanation]
+              properties:
+                pointJudgments:
+                  type: array
+                  items:
+                    type: object
+                    required: [point, hitA, hitB]
+                    properties:
+                      point: { type: string }
+                      hitA: { type: boolean }
+                      hitB: { type: boolean }
+                verdict: { type: string, enum: [TRANSFER, MEMORIZED] }
+                explanation: { type: string, maxLength: 1000, description: '必填：说明两种业务背景如何对应同一能力' }
+      responses:
+        '200': { description: 揭晓后的对照记录（includes firstQuestionId/variantQuestionId/missingPoints/keptPoints/explanation） }
+        '400': { description: 评分要点未逐条判定、说明缺失；判迁移但没有任何要点命中 }
+        '404': { description: 对照记录不存在或非本人 }
+        '409': { description: COMPARISON_ALREADY_REVIEWED：已揭晓的盲评不可覆盖 }
 components:
   securitySchemes:
     bearerAuth:
@@ -1599,13 +1726,17 @@ components:
         id: { type: integer, format: int64 }
         kbCode: { type: string, example: KB-018, description: 对外引用编号（报告证据用） }
         positionId: { type: integer, format: int64 }
+        category: { type: string, enum: [TECH, PROJECT, SCENARIO, BEHAVIOR], description: 检索硬过滤分类 }
         topic: { type: string, example: Redis 持久化机制 }
         content: { type: string, description: 知识正文（RAG 检索语料） }
+        aliases: { type: string, description: '逗号分隔的同义表达/别名，只参与 IDF 召回，不进入报告正文' }
 
     KnowledgeItemUpsert:
       type: object
       required: [positionId, topic, content]
       properties:
         positionId: { type: integer, format: int64 }
+        category: { type: string, enum: [TECH, PROJECT, SCENARIO, BEHAVIOR], description: 未传时创建默认 TECH，更新保持原值 }
         topic: { type: string, maxLength: 100 }
         content: { type: string, maxLength: 5000 }
+        aliases: { type: string, maxLength: 500, description: 逗号分隔同义表达，用于 IDF 同义召回 }

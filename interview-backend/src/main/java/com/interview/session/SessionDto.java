@@ -21,6 +21,8 @@ public class SessionDto {
         private String focusCategory;
         /** 仅 PAPER 必填：自建套卷 ID */
         private Long paperId;
+        /** 仅 P2 变式复答：指定同能力变式题 ID 列表（按序组卷，跳过分类随机抽题） */
+        private java.util.List<Long> variantQuestionIds;
     }
 
     @Data
@@ -33,6 +35,8 @@ public class SessionDto {
         private String answerToken;     // 幂等键（D1）
         @NotNull
         private Integer clientVersion;  // 会话行乐观锁（D5）
+        /** P3：用户显式声明本轮是在更正前文事实；为 true 时后端写改口作废链且不再多开追问 */
+        private Boolean correctsPrevious;
     }
 
     @Data
@@ -83,6 +87,12 @@ public class SessionDto {
         private String content;
         private LocalDateTime finalizedAt;
         private String followUpState;   // 仅 INTERVIEWER 追问轮
+        private String evidenceStatus;  // VALID / SUPERSEDED
+        private String revisionNote;
+        private Integer supersedesSeq;
+        private Integer supersededBySeq;
+        private Integer retryCount;
+        private String lastError;
     }
 
     @Data

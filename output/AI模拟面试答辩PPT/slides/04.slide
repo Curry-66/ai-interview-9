@@ -1,0 +1,51 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>三、系统架构与关键选型｜怎样支撑业务</Text>
+    <Text style={{ fontSize: 18, color: '#E8EFF8' }}>1:15 · 技术设计</Text>
+  </Box>
+
+  <Box style={{ marginTop: 28, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 22, height: 322, justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 24, color: '#0E3F8C', fontWeight: 'bold' }}>数据流：前端 → 业务后端 → 持久化与模型服务</Text>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Box style={{ width: 230, height: 176, background: '#E8EFF8', borderRadius: 8, padding: 16, justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold' }}>前端展示层</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5 }}>Vue 3 + Vite 5<br />Element Plus<br />Scoot 黑黄主题 · 5174</Text>
+      </Box>
+      <Text style={{ fontSize: 30, color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+      <Box style={{ width: 330, height: 176, background: '#0E3F8C', borderRadius: 8, padding: 16, justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 22, color: '#FFFFFF', fontWeight: 'bold' }}>Spring Boot 3.3.5 业务层</Text>
+        <Text style={{ fontSize: 18, color: '#E8EFF8', lineHeight: 1.5 }}>Session / Review / Paper / Jd / Growth<br />幂等锁 · 全局异常 · 登录墙 · SSE 追问<br />MyBatis-Plus · 8081</Text>
+      </Box>
+      <Text style={{ fontSize: 30, color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+      <Box style={{ width: 230, height: 176, background: '#E8EFF8', borderRadius: 8, padding: 16, justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold' }}>数据层</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5 }}>MySQL 8 · 12 张表<br />Flyway V1–V12 迁移<br />快照 + 唯一约束</Text>
+      </Box>
+    </Box>
+    <Box style={{ background: '#F0F5FC', borderRadius: 6, padding: '10px 16px' }}>
+      <Text style={{ fontSize: 19, color: '#1A2230' }}>
+        旁路依赖：DeepSeek（deepseek-chat，OpenAI 兼容协议）负责追问与评分参考；<span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>模型只是参考引擎，裁决始终在业务层</span>。
+      </Text>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 22, flexDirection: 'row', gap: 18, height: 172 }}>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 18, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold' }}>选型一 · Flyway 版本化迁移</Text>
+      <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.5 }}>V1–V12 只增不改，新流程以独立表落地；历史题目与报告快照不受影响，数据库演进可复现。</Text>
+    </Box>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 18, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold' }}>选型二 · 单 jar 内嵌前端</Text>
+      <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.5 }}>静态资源打进 jar 并处理 SPA 回退，一条 java -jar 即可完整演示，避免双服务部署门槛。</Text>
+    </Box>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 18, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold' }}>选型三 · 服务端权威时钟</Text>
+      <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.5 }}>作答定稿、复习到期、超时放弃全部依据服务端时间，杜绝客户端改时间绕过规则。</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>MOCK · 第九组期末项目展示</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>04 / 12</Text>
+  </Box>
+</Slide>

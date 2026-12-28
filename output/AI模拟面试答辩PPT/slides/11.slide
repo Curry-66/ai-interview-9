@@ -1,0 +1,56 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>十、完整验收｜同一用例的三段核验</Text>
+    <Text style={{ fontSize: 18, color: '#E8EFF8' }}>4:20 · 标准面试 5 题闭环</Text>
+  </Box>
+
+  <Box style={{ marginTop: 20, flexDirection: 'row', gap: 18, height: 428 }}>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 18, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold' }}>左｜条件与预期</Text>
+      <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>
+        · 版本：单 jar 8081 + MySQL 8，练习者账号登录。<br />
+        · 初始：选择「Java 后端 · 标准模式」，库内题单 5 题。<br />
+        · 输入：逐题作答并提交定稿，每题按模型追问再补答。<br />
+        · 预期：逐题生成追问与定稿时间，5 题闭环后进入 PENDING_REPORT，报告可查看并导出。
+      </Text>
+      <Box style={{ background: '#E8EFF8', borderRadius: 6, padding: '10px 14px' }}>
+        <Text style={{ fontSize: 16, color: '#0E3F8C', fontWeight: 'bold' }}>录屏 00:20–01:35：完整操作入口</Text>
+      </Box>
+    </Box>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 18, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold' }}>中｜操作与响应</Text>
+      <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>
+        · 开场：题单快照写库，管理端改动不影响在途会话。<br />
+        · 作答：同 answerToken 重放返回 replay=true 与首次定稿时间。<br />
+        · 追问：EventSource 逐态推 follow_up / done；失败推 error 并露出重试入口。<br />
+        · 报告：异步生成，页面轮询落定后展示四维评分与知识库引用。
+      </Text>
+      <Box style={{ background: '#E8EFF8', borderRadius: 6, padding: '10px 14px' }}>
+        <Text style={{ fontSize: 16, color: '#0E3F8C', fontWeight: 'bold' }}>录屏 01:35–02:10：异常处置与恢复</Text>
+      </Box>
+    </Box>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 18, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold' }}>右｜核验与结论</Text>
+      <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>
+        · 用 session_id 关联作答、追问与报告，核对题号与轮次一致。<br />
+        · score≤2 的弱题自动入复习队列，间隔按 SM-2 排期。<br />
+        · 切换管理员校验统计与岗位配置，再切回练习者核对数据。<br />
+        · 结论：预期与实际一致，用例通过；异常均有明确错误码。
+      </Text>
+      <Box style={{ background: '#E8EFF8', borderRadius: 6, padding: '10px 14px' }}>
+        <Text style={{ fontSize: 16, color: '#0E3F8C', fontWeight: 'bold' }}>录屏 02:10–02:45：角色切换与核验</Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 12, background: '#E8EFF8', borderLeft: '6px solid #1E4FA8', borderRadius: 6, padding: '10px 24px' }}>
+    <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+      <span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>回归与局限：</span>dev 与单 jar 巡检 57/57 × 2、同题双样本 23/23 通过；当前知识库检索为词频匹配，跨语义同义表达召回有限。
+    </Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>录屏已隐去凭据；报告与证据包均来自真实服务</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>11 / 12</Text>
+  </Box>
+</Slide>

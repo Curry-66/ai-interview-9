@@ -38,6 +38,7 @@ public class ReviewQueueService {
     private final QuestionItemMapper questionItemMapper;
     private final ReportMapper reportMapper;
     private final InterviewSessionMapper sessionMapper;
+    private final PositionCompetencyMapper competencyMapper;
     private final ObjectMapper objectMapper;
     private final SessionService sessionService;
 
@@ -180,13 +181,34 @@ public class ReviewQueueService {
 
     /** 到期一键转专项加练：按该题分类开 SPECIAL 会话 */
     public SessionDto.SessionView drill(Long userId, Long id, boolean[] created) {
+        return drill(userId, id, created, true);
+    }
+
+    /** P2：variant=true 时优先组「同能力、不同变式组」的陌生题复答会话 */
+    public SessionDto.SessionView drill(Long userId, Long id, boolean[] created, boolean variant) {
         ReviewQueue row = owned(userId, id);
         SessionDto.CreateReq req = new SessionDto.CreateReq();
         req.setPositionId(row.getPositionId());
         req.setMode(InterviewSession.MODE_SPECIAL);
         req.setFocusCategory(row.getCategory());
+        if (variant) {
+            Question source = questionMapper.selectById(row.getQuestionId());
+            if (source != null && source.getCompetencyCode() != null) {
+                List<Question> variants = questionMapper.selectList(new LambdaQueryWrapper<Question>()
+                        .eq(Question::getPositionId, row.getPositionId())
+                        .eq(Question::getDeleted, 0L)
+                        .eq(Question::getCompetencyCode, source.getCompetencyCode())
+                        .ne(Question::getId, source.getId())
+                        .orderByAsc(Question::getId));
+                List<Long> ids = variants.stream()
+                        .filter(q -> source.getVariantGroup() == null || !source.getVariantGroup().equals(q.getVariantGroup()))
+                        .map(Question::getId).limit(3).toList();
+                if (!ids.isEmpty()) req.setVariantQuestionIds(ids);
+            }
+        }
         SessionDto.SessionView view = sessionService.create(userId, req, created);
-        audit(userId, "REVIEW_DRILL", "REVIEW_QUEUE", id, "category=" + row.getCategory());
+        audit(userId, variant ? "REVIEW_VARIANT_DRILL" : "REVIEW_DRILL", "REVIEW_QUEUE", id,
+                "category=" + row.getCategory() + ",variant=" + (req.getVariantQuestionIds() != null));
         return view;
     }
 
@@ -216,6 +238,28 @@ public class ReviewQueueService {
         v.setDue(ReviewQueue.STATUS_DUE.equals(r.getStatus())
                 && r.getDueAt() != null && !r.getDueAt().isAfter(LocalDateTime.now()));
         v.setUpdatedAt(r.getUpdatedAt());
+        Question source = r.getQuestionId() == null ? null : questionMapper.selectById(r.getQuestionId());
+        v.setVariantAvailable(false);
+        v.setVariantCount(0);
+        if (source != null && source.getCompetencyCode() != null && !source.getCompetencyCode().isBlank()) {
+            v.setCompetencyCode(source.getCompetencyCode());
+            PositionCompetency comp = competencyMapper.selectOne(new LambdaQueryWrapper<PositionCompetency>()
+                    .eq(PositionCompetency::getPositionId, r.getPositionId())
+                    .eq(PositionCompetency::getCode, source.getCompetencyCode()).last("LIMIT 1"));
+            if (comp != null) v.setCompetencyName(comp.getName());
+            List<Question> variants = questionMapper.selectList(new LambdaQueryWrapper<Question>()
+                    .eq(Question::getPositionId, r.getPositionId())
+                    .eq(Question::getDeleted, 0L)
+                    .eq(Question::getCompetencyCode, source.getCompetencyCode())
+                    .ne(Question::getId, source.getId()));
+            List<Question> usable = variants.stream()
+                    .filter(q -> source.getVariantGroup() == null || q.getVariantGroup() == null
+                            ? source.getVariantGroup() == null && q.getVariantGroup() != null
+                            : !source.getVariantGroup().equals(q.getVariantGroup()))
+                    .toList();
+            v.setVariantCount(usable.size());
+            v.setVariantAvailable(!usable.isEmpty());
+        }
         return v;
     }
 

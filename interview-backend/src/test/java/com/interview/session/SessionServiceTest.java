@@ -82,7 +82,7 @@ class SessionServiceTest {
         org.mockito.Mockito.when(provider.getObject())
                 .thenAnswer(inv -> new ReportAsyncRunner(ref.get()));
         service = new SessionService(sessionMapper, questionItemMapper, qaRoundMapper,
-                questionMapper, positionMapper, reportMapper, knowledgeItemMapper, llmClient,
+                questionMapper, positionMapper, reportMapper, new KnowledgeRetriever(knowledgeItemMapper), llmClient,
                 new LlmProperties(), props, txManager, objectMapper, provider);
         ref.set(service);
         when(llmClient.isAvailable()).thenReturn(true);

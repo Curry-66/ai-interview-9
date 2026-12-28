@@ -192,12 +192,23 @@ public class AdminService {
     @Transactional
     @CacheEvict(cacheNames = {"knowledgeItems", "positions"}, allEntries = true)
     public KnowledgeItem createKnowledgeItem(Long positionId, String topic, String content) {
+        return createKnowledgeItem(positionId, topic, content, null, null);
+    }
+
+    @Transactional
+    @CacheEvict(cacheNames = {"knowledgeItems", "positions"}, allEntries = true)
+    public KnowledgeItem createKnowledgeItem(Long positionId, String topic, String content,
+                                             String category, String aliases) {
         validateKnowledge(positionId, topic, content);
+        String cat = normalizeKnowledgeCategory(category, true);
+        String alias = normalizeKnowledgeAliases(aliases);
         KnowledgeItem k = new KnowledgeItem();
         k.setKbCode(nextKbCode());
         k.setPositionId(positionId);
+        k.setCategory(cat);
         k.setTopic(topic);
         k.setContent(content);
+        k.setAliases(alias);
         k.setDeleted(0L);
         k.setCreatedAt(LocalDateTime.now());
         knowledgeItemMapper.insert(k);
@@ -208,6 +219,13 @@ public class AdminService {
     @Transactional
     @CacheEvict(cacheNames = {"knowledgeItems", "positions"}, allEntries = true)
     public KnowledgeItem updateKnowledgeItem(Long id, Long positionId, String topic, String content) {
+        return updateKnowledgeItem(id, positionId, topic, content, null, null);
+    }
+
+    @Transactional
+    @CacheEvict(cacheNames = {"knowledgeItems", "positions"}, allEntries = true)
+    public KnowledgeItem updateKnowledgeItem(Long id, Long positionId, String topic, String content,
+                                             String category, String aliases) {
         KnowledgeItem k = knowledgeItemMapper.selectOne(new LambdaQueryWrapper<KnowledgeItem>()
                 .eq(KnowledgeItem::getId, id).eq(KnowledgeItem::getDeleted, 0L));
         if (k == null) throw BizException.notFound("知识条目不存在");
@@ -220,6 +238,8 @@ public class AdminService {
             if (content.isBlank() || content.length() > 5000) throw BizException.badRequest("content 长度须在 1–5000 字符");
             k.setContent(content);
         }
+        if (category != null) k.setCategory(normalizeKnowledgeCategory(category, false));
+        if (aliases != null) k.setAliases(normalizeKnowledgeAliases(aliases));
         knowledgeItemMapper.updateById(k);
         audit(null, "ADMIN_UPDATE_KB", "KNOWLEDGE_ITEM", k.getId(), k.getKbCode());
         // 历史报告引用的是 payload 快照（设计 1.7），此处修改不影响已出报告
@@ -291,6 +311,27 @@ public class AdminService {
         if (content == null || content.isBlank() || content.length() > 5000) throw BizException.badRequest("content 长度须在 1–5000 字符");
     }
 
+    /** P4：知识条目的分类参与检索硬过滤；兼容旧客户端，未传时创建默认 TECH、更新保持原值 */
+    private String normalizeKnowledgeCategory(String category, boolean defaultTech) {
+        if (category == null || category.isBlank()) {
+            if (defaultTech) return "TECH";
+            return null;
+        }
+        String c = category.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!List.of("TECH", "PROJECT", "SCENARIO", "BEHAVIOR").contains(c)) {
+            throw BizException.badRequest("category 必须是 TECH/PROJECT/SCENARIO/BEHAVIOR");
+        }
+        return c;
+    }
+
+    private String normalizeKnowledgeAliases(String aliases) {
+        if (aliases == null) return null;
+        String a = aliases.trim();
+        if (a.isEmpty()) return null;
+        if (a.length() > 500) throw BizException.badRequest("aliases（同义表达）最多 500 字");
+        return a;
+    }
+
     private String toJson(List<String> hints) {
         if (hints == null || hints.isEmpty()) return null;
         StringBuilder sb = new StringBuilder("[");
@@ -332,7 +373,9 @@ public class AdminService {
     @Data
     public static class KnowledgeUpsert {
         private Long positionId;
+        private String category;
         private String topic;
         private String content;
+        private String aliases;
     }
 }

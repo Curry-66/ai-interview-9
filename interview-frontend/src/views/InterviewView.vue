@@ -17,11 +17,16 @@
       <div class="chat" ref="chatBox">
         <template v-for="item in visibleItems" :key="item.id">
           <div class="q-divider">第 {{ item.questionIndex }} 题 · {{ catName(item.category) }} · {{ diffName(item.difficulty) }}</div>
-          <div v-for="(r, i) in item.rounds" :key="i" :class="['bubble', r.role === 'USER' ? 'mine' : 'ai']">
+          <div v-for="(r, i) in item.rounds" :key="i" :class="['bubble', r.role === 'USER' ? 'mine' : 'ai', { superseded: r.evidenceStatus === 'SUPERSEDED', correction: r.supersedesSeq != null }]">
             <div class="meta">{{ r.role === 'USER' ? '我' : 'AI 面试官' }}
               <span v-if="r.role === 'USER' && r.finalizedAt" class="time">已定稿 ✓ {{ fmt(r.finalizedAt) }}</span>
+              <el-tag v-if="r.evidenceStatus === 'SUPERSEDED'" size="small" type="info" effect="plain">已作废 · 不再引用</el-tag>
+              <el-tag v-if="r.supersedesSeq != null" size="small" type="warning" effect="plain">跨轮改口 · 更正 R{{ r.supersedesSeq }}</el-tag>
+              <el-tag v-if="r.retryCount > 0" size="small" effect="plain">同轮重试 {{ r.retryCount }} 次</el-tag>
             </div>
             <div class="content">{{ r.content }}</div>
+            <div v-if="r.evidenceStatus === 'SUPERSEDED' && r.revisionNote" class="revision">{{ r.revisionNote }}</div>
+            <div v-if="r.supersedesSeq != null && r.revisionNote" class="revision">{{ r.revisionNote }}</div>
           </div>
           <!-- 追问生成失败（C1/C3）：答案已存，可重试 -->
           <div v-if="item.id === current?.id && followUpFailed(item)" class="fup-failed">
@@ -33,6 +38,9 @@
         <div v-if="thinking" class="bubble ai"><div class="meta">AI 面试官</div><div class="content dim">正在生成追问…</div></div>
       </div>
 
+      <div v-if="detail.status === 'IN_PROGRESS' && !waitingFup && canCorrect" class="correct-row">
+        <el-checkbox v-model="correcting">这是对前文事实的更正（旧说法作废，不再多开一轮追问）</el-checkbox>
+      </div>
       <div class="input-bar" v-if="detail.status === 'IN_PROGRESS' && !waitingFup">
         <el-input v-model="answerText" type="textarea" :rows="4" maxlength="2000" show-word-limit
           placeholder="输入你的回答（1–2000 字，提交即定稿不可修改）。Ctrl+Enter 快速提交" @keydown.ctrl.enter="submit" />
@@ -52,10 +60,10 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { apiSessionDetail, apiSubmitAnswer, apiRetryFollowUp, apiFinish, apiGenerateReport } from '../api/http'
+import { apiSessionDetail, apiSubmitAnswer, apiRetryFollowUp, apiFinish, apiGenerateReport, followUpStreamUrl } from '../api/http'
 import { newAnswerToken } from '../api/session'
 import { ApiError, ERROR_TEXT } from '../api/error'
 
@@ -72,6 +80,7 @@ const reporting = ref(false)
 const finishDialog = ref(false)
 const thinking = ref(false)
 const chatBox = ref(null)
+const correcting = ref(false)
 
 const CAT = { TECH: '技术知识', PROJECT: '项目深挖', SCENARIO: '场景题', BEHAVIOR: '行为题' }
 const DIFF = { EASY: '简单', MEDIUM: '中等', HARD: '困难' }
@@ -112,6 +121,60 @@ function latestFupState(item) {
 }
 const waitingFup = computed(() => current.value && ['PENDING'].includes(latestFupState(current.value)))
 function followUpFailed(item) { return latestFupState(item) === 'FAILED' && item.id === current.value?.id && thinking.value === false }
+/** 只有回答追问时才可能出现“更正前文”；主问阶段由后端拒绝显式更正 */
+const canCorrect = computed(() => {
+  const rounds = current.value?.rounds || []
+  const last = rounds[rounds.length - 1]
+  return last?.role === 'INTERVIEWER' && last?.seq > 0
+})
+
+// ---------- SSE 追问流（A6）：替代前端盲等，后端 READY/PENDING/FAILED/超时四态实时推送 ----------
+let es = null            // 当前 EventSource 连接
+let sseRetries = 0       // 连接层断线自动重订次数（防无限循环）
+
+function closeStream() {
+  if (es) { es.close(); es = null }
+}
+
+function onFupArrived() {
+  // follow_up / done 事件：追问已落库（READY），刷新详情渲染新轮次
+  closeStream()
+  sseRetries = 0
+  load()
+}
+
+function onBusinessError() {
+  // 带数据的 error 事件：FOLLOW_UP_FAILED / FOLLOW_UP_TIMEOUT → 刷详情，UI 显示失败重试
+  closeStream()
+  sseRetries = 0
+  thinking.value = false
+  load()
+}
+
+function subscribeFollowUp() {
+  const item = current.value
+  if (!item || detail.value?.status !== 'IN_PROGRESS') return
+  if (latestFupState(item) !== 'PENDING') { thinking.value = false; sseRetries = 0; return }
+  closeStream()
+  thinking.value = true
+  es = new EventSource(followUpStreamUrl(sessionId, item.id))
+  es.addEventListener('follow_up', onFupArrived)
+  es.addEventListener('done', onFupArrived)
+  // 注意：连接层断线也触发 'error' 事件但不带 data；业务错误（MessageEvent）带 data
+  es.addEventListener('error', (e) => { if (e.data) onBusinessError() })
+  es.onerror = () => {
+    // 连接层错误：409（追问已就绪）/ 超时 / 断开 → 刷详情看真实状态，仍 PENDING 则最多重订 2 次
+    closeStream()
+    load().then(() => {
+      if (latestFupState(current.value) === 'PENDING' && sseRetries < 2) {
+        sseRetries += 1
+        subscribeFollowUp()
+      }
+    })
+  }
+}
+
+onBeforeUnmount(closeStream)
 
 const statusType = computed(() => ({ IN_PROGRESS: 'primary', PENDING_REPORT: 'warning', COMPLETED: 'success', ABANDONED: 'info' }[detail.value?.status] || 'info'))
 const statusText = computed(() => ({ IN_PROGRESS: '进行中', PENDING_REPORT: '待生成报告', COMPLETED: '已完成', ABANDONED: '已放弃' }[detail.value?.status] || ''))
@@ -122,8 +185,11 @@ async function load() {
   try {
     detail.value = await apiSessionDetail(sessionId)
     answerText.value = ''
+    correcting.value = false
     await nextTick()
     if (chatBox.value) chatBox.value.scrollTop = chatBox.value.scrollHeight
+    // 刷新后如当前题处于 PENDING（生成中），自动恢复 SSE 订阅
+    subscribeFollowUp()
   } catch (e) {
     if (e instanceof ApiError) { ElMessage.error(e.message); router.push('/history') }
   }
@@ -138,7 +204,8 @@ async function submit() {
       questionItemId: item.id,
       content: answerText.value.trim(),
       answerToken: newAnswerToken(),
-      clientVersion: detail.value.version
+      clientVersion: detail.value.version,
+      correctsPrevious: canCorrect.value ? correcting.value : false
     })
     thinking.value = result.followUpState === 'PENDING'
     await load()
@@ -148,7 +215,7 @@ async function submit() {
       ElMessage.error(ERROR_TEXT[e.code] || e.message)
       if (e.code === 'VERSION_CONFLICT' || e.code === 'SESSION_STATE_CONFLICT') await load()
     }
-  } finally { submitting.value = false; thinking.value = false }
+  } finally { submitting.value = false }
 }
 
 async function retryFup(item) {
@@ -220,11 +287,18 @@ async function genReport() {
 .bubble { max-width: 78%; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
 .bubble.ai { background: #fff; border: 1px solid var(--scoot-line-card); align-self: flex-start; }
 .bubble.mine { background: var(--scoot-yellow); color: var(--scoot-black); align-self: flex-end; }
+.bubble.superseded { opacity: .68; border-style: dashed; }
+.bubble.superseded .content { text-decoration: line-through; }
+.bubble.correction { box-shadow: inset 3px 0 0 #9a7d00; }
+.meta .el-tag { margin-left: 6px; vertical-align: middle; }
+.revision { margin-top: 6px; font-size: 11px; line-height: 1.55; color: #6b5a16; border-top: 1px dashed rgba(90, 80, 40, .25); padding-top: 4px; }
 .meta { font-size: 11px; color: var(--scoot-ink-muted); margin-bottom: 4px; }
 .time { margin-left: 6px; }
 .content { white-space: pre-wrap; }
 .dim { color: var(--scoot-ink-muted); }
 .fup-failed { max-width: 78%; align-self: flex-start; }
+.correct-row { margin-top: 10px; flex-shrink: 0; }
+.correct-row .el-checkbox { height: auto; font-size: 12px; color: #6b5a16; white-space: normal; }
 .input-bar { display: flex; gap: 10px; margin-top: 12px; align-items: flex-end; flex-shrink: 0; }
 .input-bar .el-textarea { flex: 1; }
 .hint { margin-top: 8px; color: var(--scoot-warn); font-size: 13px; flex-shrink: 0; }

@@ -15,6 +15,8 @@ public class Question {
     private Long id;
     private Long positionId;
     private String category;       // TECH / PROJECT / SCENARIO / BEHAVIOR
+    private String competencyCode; // V13 岗位能力项编码（P1/P2）
+    private String variantGroup;   // V13 同能力变式组（P2）
     private String difficulty;     // EASY / MEDIUM / HARD
     private String stem;
     private String followUpHints;  // JSON 数组字符串

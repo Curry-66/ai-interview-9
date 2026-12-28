@@ -3,7 +3,7 @@
     <div class="page-head">
       <div>
         <h2><span class="marker-title">错题复习队列</span></h2>
-        <p class="sub">把报告里的弱题按遗忘曲线排期，到期一键转成专项加练</p>
+        <p class="sub">把报告里的弱题按 1→3→7→15→30 天排期；到期优先换一道同能力、不同业务背景的陌生变式题复答</p>
       </div>
       <div class="head-actions">
         <el-select v-model="statusFilter" size="default" style="width: 128px" @change="load">
@@ -37,10 +37,12 @@
               <span v-if="r.lastScore != null">得分 {{ r.lastScore }}</span>
               <span>复习 {{ r.reviewCount || 0 }} 次 · 间隔 {{ r.intervalDays || 1 }} 天</span>
               <span>下次 {{ fmt(r.dueAt) }}</span>
+              <span v-if="r.competencyCode">{{ r.competencyName || r.competencyCode }} · 可用变式 {{ r.variantCount || 0 }} 道</span>
             </div>
           </div>
           <div class="review-actions">
-            <el-button size="small" type="primary" :loading="busy === `${r.id}-drill`" @click="drill(r)">专项加练</el-button>
+            <el-button v-if="r.variantAvailable" size="small" type="primary" :loading="busy === `${r.id}-variant`" @click="drill(r, true)">变式复答</el-button>
+            <el-button size="small" :type="r.variantAvailable ? 'default' : 'primary'" :loading="busy === `${r.id}-drill`" @click="drill(r, false)">同分类加练</el-button>
             <el-button size="small" :disabled="r.status === 'MASTERED'" :loading="busy === `${r.id}-master`" @click="master(r)">标记掌握</el-button>
             <el-button size="small" link :disabled="r.status === 'MASTERED'" :loading="busy === `${r.id}-defer`" @click="defer(r)">延后 1 天</el-button>
           </div>
@@ -120,10 +122,10 @@ async function defer(r) {
   } finally { busy.value = '' }
 }
 
-async function drill(r) {
-  busy.value = `${r.id}-drill`
+async function drill(r, variant) {
+  busy.value = `${r.id}-${variant ? 'variant' : 'drill'}`
   try {
-    const s = await apiReviewDrill(r.id)
+    const s = await apiReviewDrill(r.id, variant)
     router.push(`/interview/${s.id}`)
   } catch (e) {
     if (e instanceof ApiError) ElMessage.error(e.message)

@@ -17,10 +17,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -93,7 +95,7 @@ class ApiEndpointCoverageTest {
     }
 
     private JsonNode json(MvcResult r) throws Exception {
-        return om.readTree(r.getResponse().getContentAsString());
+        return om.readTree(r.getResponse().getContentAsString(StandardCharsets.UTF_8));
     }
 
     private MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder b) {
@@ -359,10 +361,11 @@ class ApiEndpointCoverageTest {
 
     @Test @DisplayName("GET /sessions/{sessionId}/questions/{itemId}/follow-up/stream")
     void followUpStreamEndpoint() throws Exception {
-        // READY 状态走契约快速路径 409 FOLLOW_UP_ALREADY_READY（覆盖 SSE 控制器映射，不阻塞线程）
-        mvc.perform(auth(get(API + "/sessions/" + doneSession()
+        // READY 状态走契约快速路径 409 FOLLOW_UP_ALREADY_READY（覆盖 SSE 控制器映射，不阻塞线程）；
+        // 不带 Authorization 头，仅凭 ?token= 查询参数通过鉴权（EventSource 无法携带请求头）
+        mvc.perform(get(API + "/sessions/" + doneSession()
                         + "/questions/" + answeredItemId + "/follow-up/stream")
-                        .param("token", userToken)))
+                        .param("token", userToken))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("FOLLOW_UP_ALREADY_READY"));
     }
 
@@ -467,7 +470,19 @@ class ApiEndpointCoverageTest {
                 .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("attachment")));
     }
 
-    // ==================== Admin（11） ====================
+    // ==================== Admin（12） ====================
+
+    @Test @DisplayName("GET /admin/stats")
+    void adminStatsEndpoint() throws Exception {
+        mvc.perform(admin(get(API + "/admin/stats")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overview.sessionTotal").isNumber())
+                .andExpect(jsonPath("$.overview.userTotal").isNumber())
+                .andExpect(jsonPath("$.positionStats").isArray())
+                .andExpect(jsonPath("$.checkin.completionRate").isNumber())
+                .andExpect(jsonPath("$.last7Days.length()").value(7))
+                .andExpect(jsonPath("$.scoreTrend.length()").value(14));
+    }
 
     @Test @DisplayName("GET /admin/positions")
     void adminPositionsEndpoint() throws Exception {
@@ -728,5 +743,131 @@ class ApiEndpointCoverageTest {
         MvcResult r = mvc.perform(auth(get(API + "/positions/" + posId + "/jd")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.hasJd").value(true)).andReturn();
         assertTrue(json(r).path("jdText").isNull(), "练习者接口不应暴露 JD 全文");
+    }
+
+    // ==================== P1/P2 岗位能力、盲评与变式复答（V13/V14，8） ====================
+
+    @Test @DisplayName("GET /admin/positions/{positionId}/competencies")
+    void adminCompetenciesEndpoint() throws Exception {
+        mvc.perform(admin(get(API + "/admin/positions/1/competencies")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.competencies.length()").value(4))
+                .andExpect(jsonPath("$.questions").isArray());
+    }
+
+    @Test @DisplayName("PUT /admin/positions/{positionId}/competencies")
+    void adminSaveCompetenciesEndpoint() throws Exception {
+        long posId = createAdminPosition();
+        long qid = createAdminQuestion(posId);
+        var comp = new LinkedHashMap<String, Object>();
+        comp.put("code", "CUSTOM-DESIGN");
+        comp.put("name", "自定义能力项");
+        var tag = new LinkedHashMap<String, Object>();
+        tag.put("questionId", qid);
+        tag.put("competencyCode", "CUSTOM-DESIGN");
+        tag.put("variantGroup", "V1");
+        mvc.perform(admin(put(API + "/admin/positions/" + posId + "/competencies"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("competencies", List.of(comp), "questions", List.of(tag)))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.competencies[0].code").value("CUSTOM-DESIGN"))
+                .andExpect(jsonPath("$.questions[0].competencyCode").value("CUSTOM-DESIGN"));
+    }
+
+    @Test @DisplayName("GET /admin/positions/{positionId}/blind-review")
+    void adminBlindPaperEndpoint() throws Exception {
+        mvc.perform(admin(get(API + "/admin/positions/1/blind-review")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.revealed").value(false))
+                .andExpect(jsonPath("$.tasks.length()").value(4))
+                .andExpect(jsonPath("$.paperA.questions").isArray())
+                .andExpect(jsonPath("$.paperB.questions").isArray());
+    }
+
+    @Test @DisplayName("POST /admin/positions/{positionId}/blind-review")
+    void adminBlindSubmitEndpoint() throws Exception {
+        JsonNode paper = json(admin(get(API + "/admin/positions/1/blind-review")));
+        long reviewId = paper.path("reviewId").asLong();
+        String code = paper.path("tasks").get(0).path("code").asText();
+        List<Map<String, Object>> judgments = new ArrayList<>();
+        for (String label : List.of("A", "B")) {
+            for (JsonNode q : paper.path("paper" + label).path("questions")) {
+                Map<String, Object> j = new LinkedHashMap<>();
+                j.put("paper", label);
+                j.put("questionId", q.path("questionId").asLong());
+                j.put("coveredCodes", label.equals("A") && judgments.size() % 2 == 0 ? List.of(code) : List.of());
+                judgments.add(j);
+            }
+        }
+        mvc.perform(admin(post(API + "/admin/positions/1/blind-review").param("reviewId", String.valueOf(reviewId)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("judgments", judgments))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.revealed").value(true))
+                .andExpect(jsonPath("$.paperASource").isString())
+                .andExpect(jsonPath("$.coverageDelta").isNumber())
+                .andExpect(jsonPath("$.questionCoverage.length()").value(judgments.size()))
+                .andExpect(jsonPath("$.pairFingerprint").isString());
+    }
+
+    @Test @DisplayName("GET /admin/positions/{positionId}/blind-review/records")
+    void adminBlindRecordsEndpoint() throws Exception {
+        mvc.perform(admin(get(API + "/admin/positions/1/blind-review/records")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
+    @Test @DisplayName("GET /positions/{positionId}/variants")
+    void publicVariantsEndpoint() throws Exception {
+        mvc.perform(auth(get(API + "/positions/1/variants")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[0].variants.length()").isNumber());
+    }
+
+    @Test @DisplayName("GET /me/answer-comparisons")
+    void getComparisonsEndpoint() throws Exception {
+        mvc.perform(auth(get(API + "/me/answer-comparisons")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
+    @Test @DisplayName("POST /me/answer-comparisons")
+    void saveComparisonEndpoint() throws Exception {
+        JsonNode groups = json(auth(get(API + "/positions/1/variants")));
+        String code = groups.get(0).path("competencyCode").asText();
+        long first = groups.get(0).path("variants").get(0).path("questionId").asLong();
+        JsonNode second = groups.get(0).path("variants").get(1);
+        long variant = second.path("questionId").asLong();
+        JsonNode created = json(mvc.perform(auth(post(API + "/me/answer-comparisons"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("positionId", 1L, "competencyCode", code,
+                                "firstQuestionId", first, "variantQuestionId", variant,
+                                "firstAnswer", "首答只提到 B+ 树结构",
+                                "variantAnswer", "复答能解释间隙锁与幻读"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.firstQuestionId").doesNotExist())
+                .andReturn());
+        JsonNode pending = created;
+        List<Map<String, Object>> marks = new ArrayList<>();
+        for (JsonNode p : pending.path("rubricPoints")) {
+            marks.add(Map.of("point", p.asText(), "hitA", true, "hitB", true));
+        }
+        mvc.perform(auth(post(API + "/me/answer-comparisons/" + pending.path("id").asLong() + "/review"))
+                        .contentType(MediaType.APPLICATION_JSON).characterEncoding("UTF-8")
+                        .content(body(Map.of("pointJudgments", marks, "verdict", "TRANSFER",
+                                "explanation", "换到新业务背景后仍能解释锁范围与幻读，说明用了同一能力。"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REVEALED"))
+                .andExpect(jsonPath("$.verdict").value("TRANSFER"))
+                .andExpect(jsonPath("$.competencyCode").value(code))
+                .andExpect(jsonPath("$.firstQuestionId").value(first));
+    }
+
+    @Test @DisplayName("POST /me/answer-comparisons/{id}/review")
+    void reviewComparisonEndpoint() throws Exception {
+        // 独立端点证据：创建→匿名→盲评→揭晓语义与上一条保存证据互补
+        saveComparisonEndpoint();
     }
 }

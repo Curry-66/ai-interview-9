@@ -72,6 +72,9 @@ public class EvidenceService {
         int unansweredCount = 0;
         int roundCount = 0;
         int quotedFollowUpCount = 0;
+        int supersededRoundCount = 0;
+        int revisionCount = 0;
+        int failedFollowUpCount = 0;
 
         for (QuestionItem item : items) {
             List<QaRound> rounds = roundsByItem.getOrDefault(item.getId(), List.of());
@@ -115,6 +118,16 @@ public class EvidenceService {
                 rv.put("content", r.getContent());
                 rv.put("finalizedAt", text(r.getFinalizedAt()));
                 rv.put("followUpState", r.getFollowUpState());
+                String evStatus = r.getEvidenceStatus() == null ? QaRound.EVIDENCE_VALID : r.getEvidenceStatus();
+                rv.put("evidenceStatus", evStatus);
+                rv.put("revisionNote", r.getRevisionNote());
+                rv.put("supersedesSeq", r.getSupersedesSeq());
+                rv.put("supersededBySeq", r.getSupersededBySeq());
+                rv.put("retryCount", r.getRetryCount());
+                rv.put("lastError", r.getLastError());
+                if (QaRound.EVIDENCE_SUPERSEDED.equals(evStatus)) supersededRoundCount++;
+                if (r.getRevisionNote() != null && !r.getRevisionNote().isBlank()) revisionCount++;
+                if (QaRound.FUP_FAILED.equals(r.getFollowUpState())) failedFollowUpCount++;
                 rv.put("quotedInNextFollowUp", false);
                 rv.put("quoteMatches", List.of());
 
@@ -162,6 +175,7 @@ public class EvidenceService {
         root.put("report", reportView);
         root.put("contentScores", dimensions);
         root.put("questions", questions);
+        root.put("kbEvidence", payload != null && payload.get("kbEvidence") instanceof List<?> kbEv ? kbEv : List.of());
 
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("questionCount", items.size());
@@ -170,7 +184,16 @@ public class EvidenceService {
         summary.put("roundCount", roundCount);
         summary.put("quotedFollowUpCount", quotedFollowUpCount);
         summary.put("kbRefCount", allKbRefs.size());
+        summary.put("supersededRoundCount", supersededRoundCount);
+        summary.put("revisionCount", revisionCount);
+        summary.put("failedFollowUpCount", failedFollowUpCount);
         root.put("summary", summary);
+        root.put("retryRecovery", Map.of(
+                "failedFollowUps", failedFollowUpCount,
+                "revisions", revisionCount,
+                "rule", "追问超时/失败仅置 FAILED，答案不丢；重试复用同一 qa_round 且 seq 不变；"
+                        + "跨轮改口旧 USER 轮及旧追问标 SUPERSEDED，报告只引用 VALID 轮；"
+                        + "kbEvidence 将引用编号反查到轮次并标注是否作废"));
         return root;
     }
 

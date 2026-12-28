@@ -77,8 +77,12 @@
         </div>
         <el-table :data="knowledge">
           <el-table-column prop="kbCode" label="编号" width="90" />
+          <el-table-column label="分类" width="82">
+            <template #default="{ row }">{{ CAT[row.category] || '技术知识' }}</template>
+          </el-table-column>
           <el-table-column prop="topic" label="主题" width="180" show-overflow-tooltip />
           <el-table-column prop="content" label="正文" show-overflow-tooltip />
+          <el-table-column prop="aliases" label="同义表达" width="160" show-overflow-tooltip />
           <el-table-column label="操作" width="150">
             <template #default="{ row }">
               <el-button size="small" @click="openKDialog(row)">编辑</el-button>
@@ -120,6 +124,11 @@
             <template #default="{ row }">{{ (row.hits || []).join('、') }}</template>
           </el-table-column>
         </el-table>
+      </el-tab-pane>
+
+      <!-- ============ 岗位能力标注 + 定制卷盲评（第九组 P1） ============ -->
+      <el-tab-pane label="能力盲评" name="competency">
+        <CompetencyAdminPanel :positions="positions" />
       </el-tab-pane>
       </el-tabs>
       </div>
@@ -207,8 +216,16 @@
           </el-select>
         </el-form-item>
         <el-form-item label="主题"><el-input v-model="kForm.topic" maxlength="100" /></el-form-item>
+        <el-form-item label="知识分类（检索时按分类硬过滤，避免跨类串库）">
+          <el-select v-model="kForm.category" style="width:100%">
+            <el-option v-for="(label, key) in CAT" :key="key" :label="label" :value="key" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="正文（RAG 检索语料）">
           <el-input v-model="kForm.content" type="textarea" :rows="6" maxlength="5000" show-word-limit />
+        </el-form-item>
+        <el-form-item label="同义表达 / 别名（逗号分隔，用于提升 IDF 召回；不作为报告正文引用）">
+          <el-input v-model="kForm.aliases" maxlength="500" placeholder="慢SQL,查询卡顿,执行计划,索引失效" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -229,6 +246,7 @@ import {
   apiPositions, apiAdminJd, apiAdminUpsertJd, apiAdminJdPreview
 } from '../api/http'
 import { ApiError, ERROR_TEXT } from '../api/error'
+import CompetencyAdminPanel from '../components/CompetencyAdminPanel.vue'
 
 const tab = ref('positions')
 const positions = ref([])
@@ -264,7 +282,7 @@ const posForm = reactive({ id: null, name: '', description: '' })
 const qDialog = ref(false)
 const qForm = reactive({ id: null, positionId: null, category: 'TECH', difficulty: 'MEDIUM', stem: '', hintsText: '' })
 const kDialog = ref(false)
-const kForm = reactive({ id: null, positionId: null, topic: '', content: '' })
+const kForm = reactive({ id: null, positionId: null, category: 'TECH', topic: '', content: '', aliases: '' })
 
 onMounted(async () => {
   await loadPositions()
@@ -391,12 +409,15 @@ function openKDialog(row) {
   Object.assign(kForm, {
     id: row?.id || null,
     positionId: row?.positionId || positions.value[0]?.id,
-    topic: row?.topic || '', content: row?.content || ''
+    category: row?.category || 'TECH', topic: row?.topic || '', content: row?.content || '', aliases: row?.aliases || ''
   })
   kDialog.value = true
 }
 async function saveK() {
-  const body = { positionId: kForm.positionId, topic: kForm.topic, content: kForm.content }
+  const body = {
+    positionId: kForm.positionId, category: kForm.category, topic: kForm.topic,
+    content: kForm.content, aliases: kForm.aliases
+  }
   saving.value = true
   try {
     if (kForm.id) await apiAdminUpdateKnowledge(kForm.id, body)

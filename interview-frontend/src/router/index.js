@@ -12,6 +12,7 @@ const routes = [
   { path: '/weakness', name: 'weakness', component: () => import('../views/WeaknessView.vue'), meta: { roles: ['USER'] } },
   { path: '/plans', name: 'plans', component: () => import('../views/PlanView.vue'), meta: { roles: ['USER'] } },
   { path: '/review-queue', name: 'review-queue', component: () => import('../views/ReviewQueueView.vue'), meta: { roles: ['USER'] } },
+  { path: '/transfer', name: 'transfer', component: () => import('../views/TransferView.vue'), meta: { roles: ['USER'] } },
   { path: '/papers', name: 'papers', component: () => import('../views/PaperView.vue'), meta: { roles: ['USER'] } },
   { path: '/review', name: 'review-list', component: () => import('../views/ReviewListView.vue'), meta: { roles: ['USER'] } },
   { path: '/review/:sessionId', name: 'review', component: () => import('../views/ReviewView.vue'), meta: { roles: ['USER'] } },

@@ -24,6 +24,11 @@ public class ReviewQueueDto {
         private String status;
         private Boolean due;
         private LocalDateTime updatedAt;
+        private String competencyCode;
+        private String competencyName;
+        /** P2：同能力存在不同变式组的陌生题时为 true，到期应优先推送变式复答 */
+        private Boolean variantAvailable;
+        private Integer variantCount;
     }
 
     @Data

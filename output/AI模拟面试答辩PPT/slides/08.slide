@@ -1,0 +1,47 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>七、技术难点一｜幂等、并发与定稿纪律</Text>
+    <Text style={{ fontSize: 18, color: '#E8EFF8' }}>3:00 · 难点与方案</Text>
+  </Box>
+
+  <Box style={{ marginTop: 26, flexDirection: 'row', gap: 20, height: 286 }}>
+    <Box style={{ width: 580, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 20, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 24, color: '#0E3F8C', fontWeight: 'bold' }}>问题：网络抖动与并发写如何不破坏数据？</Text>
+      <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.55 }}>
+        双击「提交定稿」、两端同题作答、点击创建会话连发两次、生成报告并发触发——最直接的「前端禁用按钮」无法覆盖重试与多端场景。
+      </Text>
+      <Box style={{ background: '#F0F5FC', borderRadius: 6, padding: '12px 16px' }}>
+        <Text style={{ fontSize: 19, color: '#0E3F8C', lineHeight: 1.5 }}>
+          取舍：把幂等与并发下沉到<span style={{ fontWeight: 'bold' }}>数据库唯一约束＋乐观锁</span>，应用层只负责翻译错误码和引导恢复。
+        </Text>
+      </Box>
+    </Box>
+    <Box style={{ flex: 1, background: '#0E3F8C', borderRadius: 8, padding: 22, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 23, color: '#FFFFFF', fontWeight: 'bold' }}>关键实现（文件与方法）</Text>
+      <Text style={{ fontSize: 19, color: '#E8EFF8', lineHeight: 1.65 }}>
+        · SessionService.submitAnswer：answerToken UNIQUE<br />
+        · 同令牌重放 → 200 + 首次 finalizedAt + replay=true<br />
+        · interview_session.version 乐观锁 → 409 VERSION_CONFLICT<br />
+        · D4 去重键随 6 种模式扩展，10s 内复用同一会话<br />
+        · Report.session_id UNIQUE → 重复生成复用原报告
+      </Text>
+      <Text style={{ fontSize: 18, color: '#FFC107', fontWeight: 'bold' }}>定稿在轮次级：最后一轮 USER 才闭环</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 22, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: '18px 24px', height: 146, justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 24, color: '#0E3F8C', fontWeight: 'bold' }}>验证：回到触发条件看实测结果</Text>
+    <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.55 }}>
+      冒烟脚本按「同 token 重放、旧版本提交、10s 双击开场、并发生成报告、乱序作答」逐条断言；<span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>131/131 单元与集成测试通过、123/123 接口冒烟通过</span>，异常均返回明确错误码与 details（具体到题号与轮次）。
+    </Text>
+  </Box>
+
+  <Box style={{ marginTop: 18, background: '#E8EFF8', borderLeft: '6px solid #1E4FA8', borderRadius: 6, padding: '14px 24px' }}>
+    <Text style={{ fontSize: 20, color: '#1A2230' }}>范围与限制：并发约束依赖 MySQL 唯一索引；客户端仍需保存 answerToken 才能享受重放幂等。</Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>证据：docs/技术难点验证.md §1–§5 · 发布前测试记录 §15–§16</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>08 / 12</Text>
+  </Box>
+</Slide>

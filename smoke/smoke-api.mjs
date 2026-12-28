@@ -639,6 +639,24 @@ async function main() {
       && jdSession.data?.questionItems?.length === 5, `status=${jdSession.status}`)
   }
 
+  // ---------- SSE 追问流（A6）：?token= 查询参数兜底鉴权 + 四态契约 ----------
+  section('SSE 追问流（?token= 兜底）')
+  {
+    // EventSource 无法带 Authorization 头，后端 AuthInterceptor 接受 ?token= 兜底
+    const readyItem = items[0] // 主流程已把第 1 题追问推到 READY
+    const sseUrl = (item, tok) =>
+      `${BASE}/sessions/${sessionId}/questions/${item.id}/follow-up/stream?token=${encodeURIComponent(tok)}`
+    const noTok = await fetch(sseUrl(readyItem, ''))
+    check('SSE 无 token 401（兜底鉴权生效）', noTok.status === 401, `status=${noTok.status}`)
+    const badTok = await fetch(sseUrl(readyItem, 'invalid-token-xyz'))
+    check('SSE 无效 token 401', badTok.status === 401, `status=${badTok.status}`)
+    const readyRes = await fetch(sseUrl(readyItem, userToken))
+    const readyBody = await readyRes.json().catch(() => null)
+    check('SSE READY 状态 409 FOLLOW_UP_ALREADY_READY（前端收到后直接取详情）',
+      readyRes.status === 409 && readyBody?.code === 'FOLLOW_UP_ALREADY_READY',
+      `status=${readyRes.status}`)
+  }
+
   // ---------- 会话删除 / 清空（回归收尾，同时清理冒烟账号数据） ----------
   section('会话删除 / 清空历史')
   {

@@ -1,0 +1,45 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>八、技术难点二｜让大模型输出可核验</Text>
+    <Text style={{ fontSize: 18, color: '#E8EFF8' }}>3:25 · 设计取舍</Text>
+  </Box>
+
+  <Box style={{ marginTop: 20, flexDirection: 'row', gap: 20, height: 334 }}>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 18, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold' }}>约束：模型是参考引擎，不是裁决者</Text>
+      <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45 }}>
+        真实 DeepSeek 可能超时、返回格式波动，甚至引用知识库之外的说法。若直接让模型打总分，评分既不可解释也不可复现。
+      </Text>
+      <Box style={{ background: '#E8EFF8', borderRadius: 6, padding: '10px 14px' }}>
+        <Text style={{ fontSize: 17, color: '#0E3F8C', lineHeight: 1.4 }}>
+          <span style={{ fontWeight: 'bold' }}>方案：</span>先查库取证据 → 组装受限上下文 → 轻量 RAG 追问 → 业务层做池外硬过滤与维度校验，缺证据维度直接判报告 FAILED 而不编分。
+        </Text>
+      </Box>
+    </Box>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 18, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold' }}>异步报告与 SSE 追问的工程边界</Text>
+      <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.4 }}>
+        · 报告异步生成：DAO 写入与 LLM 调用分离事务，避免长事务锁表；重复触发走唯一约束复用。<br />
+        · SSE 追问四态：READY→409、PENDING→300ms 轮询推 follow_up/done、FAILED→error、超时→FOLLOW_UP_TIMEOUT。<br />
+        · ?token= 兜底鉴权，EventSource 无请求头也能安全订阅。
+      </Text>
+      <Text style={{ fontSize: 16, color: '#1E4FA8', fontWeight: 'bold' }}>前端：EventSource 订阅＋断线最多重订 2 次＋失败可重试</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 14, background: '#0E3F8C', borderRadius: 8, padding: '14px 24px', height: 124, justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 21, color: '#FFFFFF', fontWeight: 'bold' }}>验证结果（真实模型链路）</Text>
+    <Text style={{ fontSize: 18, color: '#E8EFF8', lineHeight: 1.45 }}>
+      真实 LLM 追问 1 秒返回针对作答偏差的追问；5 题 15 轮全链路报告 8 秒生成；同题双样本 <span style={{ color: '#FFC107', fontWeight: 'bold' }}>23/23</span> 通过，报告能回指出处而不虚构引用。
+    </Text>
+  </Box>
+
+  <Box style={{ marginTop: 12, background: '#E8EFF8', borderLeft: '6px solid #1E4FA8', borderRadius: 6, padding: '10px 24px' }}>
+    <Text style={{ fontSize: 18, color: '#1A2230' }}>仍有的限制：知识库检索为词频匹配，跨语义同义表达召回有限——已列入后续改进。</Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>证据：docs/技术难点验证.md §7–§9、§14 · 同题双样本验证记录</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>09 / 12</Text>
+  </Box>
+</Slide>

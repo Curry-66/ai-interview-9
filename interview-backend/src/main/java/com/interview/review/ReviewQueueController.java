@@ -39,9 +39,10 @@ public class ReviewQueueController {
     }
 
     @PostMapping("/{id}/drill")
-    public ResponseEntity<SessionDto.SessionView> drill(@PathVariable Long id) {
+    public ResponseEntity<SessionDto.SessionView> drill(@PathVariable Long id,
+                                                        @RequestParam(required = false, defaultValue = "true") boolean variant) {
         boolean[] created = new boolean[1];
-        SessionDto.SessionView view = reviewService.drill(LoginContext.userId(), id, created);
+        SessionDto.SessionView view = reviewService.drill(LoginContext.userId(), id, created, variant);
         return ResponseEntity.status(created[0] ? HttpStatus.CREATED : HttpStatus.OK).body(view);
     }
 }

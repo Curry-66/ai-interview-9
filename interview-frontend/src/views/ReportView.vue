@@ -57,7 +57,59 @@
           </template>
         </el-table-column>
         <el-table-column prop="comment" label="点评" />
+        <el-table-column label="有效证据轮次" width="170">
+          <template #default="{ row }">
+            <el-tag v-for="k in row.validRoundKeys || []" :key="k" size="small" effect="plain" class="round-key">{{ k }}</el-tag>
+            <span v-if="!(row.validRoundKeys || []).length" class="dim">—</span>
+          </template>
+        </el-table-column>
       </el-table>
+
+      <template v-if="r.payload?.evidenceRounds?.length">
+        <h4><span class="marker-title">轮次证据链</span>（评分只引用 VALID 轮；揭晓前被更正的旧说法标 SUPERSEDED）</h4>
+        <div class="evidence-summary">
+          <span>最终失败追问 <b>{{ r.payload?.retryRecovery?.failedFollowUps ?? 0 }}</b></span>
+          <span>已就绪追问 <b>{{ r.payload?.retryRecovery?.readyFollowUps ?? 0 }}</b></span>
+          <span>作废轮次 <b>{{ r.payload?.retryRecovery?.supersededRounds ?? 0 }}</b></span>
+          <span>改口更正轮 <b>{{ r.payload?.retryRecovery?.revisionCount ?? 0 }}</b></span>
+          <span>发生同轮重试 <b>{{ r.payload?.retryRecovery?.retriedRounds ?? 0 }}</b></span>
+        </div>
+        <el-table :data="r.payload.evidenceRounds" size="small" class="evidence-table">
+          <el-table-column label="固定轮次号" width="92">
+            <template #default="{ row }"><b class="round-key">{{ row.roundKey }}</b></template>
+          </el-table-column>
+          <el-table-column label="角色" width="86">
+            <template #default="{ row }">{{ row.role === 'USER' ? '我' : '面试官' }}</template>
+          </el-table-column>
+          <el-table-column label="证据状态" width="98">
+            <template #default="{ row }">
+              <el-tag size="small" :type="row.evidenceStatus === 'SUPERSEDED' ? 'info' : 'success'">
+                {{ row.evidenceStatus === 'SUPERSEDED' ? '已作废' : '有效' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="追问/重试" width="136">
+            <template #default="{ row }">
+              <span v-if="row.followUpState">{{ row.followUpState }}</span>
+              <span v-if="row.retryCount > 0" class="retry">同轮重试 {{ row.retryCount }} 次</span>
+              <span v-if="!row.followUpState && !(row.retryCount > 0)" class="dim">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="content" label="该轮原话（取证）" min-width="240" show-overflow-tooltip />
+          <el-table-column label="改口说明" min-width="200">
+            <template #default="{ row }"><span v-if="row.revisionNote" class="revision-note">{{ row.revisionNote }}</span><span v-else class="dim">—</span></template>
+          </el-table-column>
+        </el-table>
+        <div v-if="r.payload.kbEvidence?.length" class="kb-evidence">
+          <b>kbRefs → 轮次映射</b>
+          <div v-for="e in r.payload.kbEvidence" :key="e.code" class="kb-row">
+            <el-tag size="small" type="warning" effect="plain">{{ e.code }}</el-tag>
+            <span>有效轮次：{{ (e.validRoundKeys || []).join('、') || '—' }}</span>
+            <span v-if="e.supersededRoundKeys?.length" class="revoked">作废轮次：{{ e.supersededRoundKeys.join('、') }}（不计入结论）</span>
+            <span class="dim">引用位置：{{ (e.citedIn || []).join('、') }}</span>
+          </div>
+        </div>
+      </template>
 
       <h4><span class="marker-title">亮点与不足</span></h4>
       <!-- 多条内容不能串成一段：逐条列出才有可读性 -->
@@ -320,6 +372,17 @@ function again() {
   font-size: 13px; line-height: 1.65; color: var(--scoot-ink-strong);
   background: #F4F2EA; border-left: 3px solid var(--scoot-line-soft); border-radius: 4px;
 }
+.round-key { font-family: Consolas, 'Courier New', monospace; font-size: 11px; margin-right: 4px; }
+.evidence-summary { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 10px 12px; background: #f7f5ee; border-radius: 6px; font-size: 12px; color: var(--scoot-ink-body); margin-bottom: 8px; }
+.evidence-summary b { color: var(--scoot-black); font-variant-numeric: tabular-nums; }
+.evidence-table { margin-bottom: 12px; }
+.retry { margin-left: 6px; color: #8a6500; }
+.revision-note { font-size: 12px; line-height: 1.65; color: #6b5a16; }
+.kb-evidence { background: #faf8f1; border: 1px solid #ece6d4; border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.8; color: var(--scoot-ink-body); }
+.kb-evidence > b { color: var(--scoot-black); }
+.kb-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px dashed #e6dfca; }
+.kb-row:first-of-type { border-top: none; }
+.revoked { color: #8a3f3f; }
 h4 { margin: 20px 0 8px; }
 .dim { color: var(--scoot-ink-muted); }
 .radar-wrap { display: flex; justify-content: center; }

@@ -70,7 +70,7 @@ class SessionModeTest {
         props = new InterviewProperties();
         when(txManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         service = new SessionService(sessionMapper, questionItemMapper, qaRoundMapper,
-                questionMapper, positionMapper, reportMapper, knowledgeItemMapper, llmClient,
+                questionMapper, positionMapper, reportMapper, new KnowledgeRetriever(knowledgeItemMapper), llmClient,
                 new LlmProperties(), props, txManager, new ObjectMapper(), reportRunner);
         when(llmClient.isAvailable()).thenReturn(true);
 

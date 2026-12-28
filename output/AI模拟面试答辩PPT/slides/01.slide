@@ -1,0 +1,51 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#FFFFFF' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 10, background: '#1E4FA8' }} />
+
+  <Box style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginTop: 28 }}>
+    <Box style={{ width: 900 }}>
+      <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 22 }}>
+        <Box style={{ width: 72, height: 38, background: '#1E4FA8', borderRadius: 6, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 20, color: '#FFFFFF', fontWeight: 'bold' }}>09</Text>
+        </Box>
+        <Text style={{ fontSize: 22, color: '#1E4FA8', fontWeight: 'bold' }}>软件工程 1-2 班 · 第九组 · JavaWeb 期末项目展示</Text>
+      </Box>
+      <Text style={{ fontSize: 58, color: '#0E3F8C', fontWeight: 'bold', lineHeight: 1.25 }}>
+        AI 模拟面试与能力提升平台
+      </Text>
+      <Text style={{ fontSize: 23, color: '#4A5568', marginTop: 12 }}>
+        MOCK · AI Interview &amp; Capability Improvement Platform
+      </Text>
+    </Box>
+    <Box style={{ width: 260, height: 170, background: '#E8EFF8', borderRadius: 8, border: '1px solid #D6DCE5', padding: 20, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>功能定级 / 技术定级</Text>
+      <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+        <Text style={{ fontSize: 62, color: '#0E3F8C', fontWeight: 'bold', lineHeight: 1 }}>A</Text>
+        <Text style={{ fontSize: 22, color: '#4A5568', marginBottom: 8 }}>/</Text>
+        <Text style={{ fontSize: 62, color: '#1E4FA8', fontWeight: 'bold', lineHeight: 1 }}>S</Text>
+      </Box>
+      <Text style={{ fontSize: 15, color: '#4A5568' }}>61 个接口 · 全链路可验证证据</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 44, background: '#F0F5FC', borderLeft: '6px solid #1E4FA8', borderRadius: 6, padding: '22px 28px' }}>
+    <Text style={{ fontSize: 24, color: '#1A2230', lineHeight: 1.55 }}>
+      一句话定位：把「刷题式准备」变成 <span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>有岗位目标、有动态追问、有证据化评分、有间隔复习</span> 的闭环训练，让每一次练习都能回答「我到底哪里薄弱、下一步练什么」。
+    </Text>
+  </Box>
+
+  <Box style={{ marginTop: 46, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 8, padding: '22px 28px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Box>
+      <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>小组成员</Text>
+      <Text style={{ fontSize: 20, color: '#1A2230', marginTop: 8 }}>施桂宇（组长） · 杜彬 · 杜金城 · 许楷 · 文喜锐</Text>
+    </Box>
+    <Box style={{ alignItems: 'flex-end' }}>
+      <Text style={{ fontSize: 18, color: '#4A5568' }}>2026 年 12 月 28 日</Text>
+      <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6 }}>答辩时长 5 分钟 · 配套操作录屏单独提交</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 18, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>MOCK · 第九组期末项目展示</Text>
+    <Text style={{ fontSize: 14, color: '#1E4FA8' }}>01 / 12</Text>
+  </Box>
+</Slide>

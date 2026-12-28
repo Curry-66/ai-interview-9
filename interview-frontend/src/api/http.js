@@ -58,6 +58,12 @@ export const apiSubmitAnswer = (id, body) =>
   request({ method: 'post', url: `/sessions/${id}/answers`, data: body })
 export const apiRetryFollowUp = (id, itemId) =>
   request({ method: 'post', url: `/sessions/${id}/questions/${itemId}/follow-up/retry` })
+/** SSE 追问流：EventSource 无法带 Authorization 头，token 走 ?token= 查询参数（后端 AuthInterceptor 兜底解析） */
+export function followUpStreamUrl(id, itemId) {
+  const token = getToken()
+  const qs = token ? `?token=${encodeURIComponent(token)}` : ''
+  return `${API_BASE}/sessions/${id}/questions/${itemId}/follow-up/stream${qs}`
+}
 export const apiFinish = (id) => request({ method: 'post', url: `/sessions/${id}/finish` })
 export const apiGenerateReport = (id) =>
   request({ method: 'post', url: `/sessions/${id}/report`, timeout: 150000 })
@@ -100,7 +106,9 @@ export const apiReviewQueue = (params) => request({ url: '/me/review-queue', par
 export const apiImportWeaknesses = () => request({ method: 'post', url: '/me/review-queue/from-weaknesses' })
 export const apiReviewMaster = (id) => request({ method: 'post', url: `/me/review-queue/${id}/master` })
 export const apiReviewDefer = (id, body = {}) => request({ method: 'post', url: `/me/review-queue/${id}/defer`, data: body })
-export const apiReviewDrill = (id) => request({ method: 'post', url: `/me/review-queue/${id}/drill` })
+/** P2：默认 variant=true，到期优先同能力、不同业务背景的变式题；variant=false 才回退同分类专项加练 */
+export const apiReviewDrill = (id, variant = true) =>
+  request({ method: 'post', url: `/me/review-queue/${id}/drill`, params: { variant } })
 
 // ---------- 收藏夹与自建套卷（V11） ----------
 export const apiFavorites = () => request({ url: '/me/favorites' })
@@ -118,6 +126,25 @@ export const apiAdminJd = (positionId) => request({ url: `/admin/positions/${pos
 export const apiAdminUpsertJd = (positionId, body) => request({ method: 'put', url: `/admin/positions/${positionId}/jd`, data: body })
 export const apiAdminJdPreview = (positionId, limit = 5) =>
   request({ url: `/admin/positions/${positionId}/jd/match-preview`, params: { limit } })
+
+// ---------- 第九组后续改进：岗位能力 / 盲评（P1）与迁移复答（P2） ----------
+export const apiAdminCompetencies = (positionId) =>
+  request({ url: `/admin/positions/${positionId}/competencies` })
+export const apiAdminSaveCompetencies = (positionId, body) =>
+  request({ method: 'put', url: `/admin/positions/${positionId}/competencies`, data: body })
+export const apiAdminCreateBlindPaper = (positionId) =>
+  request({ url: `/admin/positions/${positionId}/blind-review` })
+export const apiAdminSubmitBlindReview = (positionId, reviewId, body) =>
+  request({ method: 'post', url: `/admin/positions/${positionId}/blind-review`, params: { reviewId }, data: body })
+export const apiAdminBlindRecords = (positionId) =>
+  request({ url: `/admin/positions/${positionId}/blind-review/records` })
+
+export const apiVariants = (positionId) => request({ url: `/positions/${positionId}/variants` })
+export const apiComparisons = () => request({ url: '/me/answer-comparisons' })
+export const apiCreateComparison = (body) =>
+  request({ method: 'post', url: '/me/answer-comparisons', data: body })
+export const apiReviewComparison = (id, body) =>
+  request({ method: 'post', url: `/me/answer-comparisons/${id}/review`, data: body })
 
 // ---------- Admin ----------
 export const apiAdminPositions = () => request({ url: '/admin/positions' })

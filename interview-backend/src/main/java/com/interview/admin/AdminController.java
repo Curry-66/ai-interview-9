@@ -16,6 +16,14 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AdminStatsService adminStatsService;
+
+    // ---- 统计面板 ----
+
+    @GetMapping("/stats")
+    public java.util.Map<String, Object> stats() {
+        return adminStatsService.stats();
+    }
 
     // ---- 岗位 ----
 
@@ -78,13 +86,15 @@ public class AdminController {
 
     @PostMapping("/knowledge-items")
     public com.interview.entity.KnowledgeItem createKnowledgeItem(@RequestBody AdminService.KnowledgeUpsert req) {
-        return adminService.createKnowledgeItem(req.getPositionId(), req.getTopic(), req.getContent());
+        return adminService.createKnowledgeItem(req.getPositionId(), req.getTopic(), req.getContent(),
+                req.getCategory(), req.getAliases());
     }
 
     @PutMapping("/knowledge-items/{itemId}")
     public com.interview.entity.KnowledgeItem updateKnowledgeItem(@PathVariable Long itemId,
                                                                   @RequestBody AdminService.KnowledgeUpsert req) {
-        return adminService.updateKnowledgeItem(itemId, req.getPositionId(), req.getTopic(), req.getContent());
+        return adminService.updateKnowledgeItem(itemId, req.getPositionId(), req.getTopic(), req.getContent(),
+                req.getCategory(), req.getAliases());
     }
 
     @DeleteMapping("/knowledge-items/{itemId}")
