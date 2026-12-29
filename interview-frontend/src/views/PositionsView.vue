@@ -55,7 +55,6 @@
           <div class="rail-bar">
             <div class="rail-bar-fill" :style="{ width: quotaPct + '%' }"></div>
           </div>
-          <div class="rail-hint">每日 {{ quota.limit }} 场，次日 0 点恢复</div>
         </div>
 
         <div class="rail-card">
@@ -75,8 +74,9 @@
 
         <div class="rail-card" v-if="monthAvg != null">
           <div class="rail-title">本月平均分</div>
-          <div class="rail-big">{{ monthAvg }}</div>
-          <div class="rail-hint">{{ monthCount }} 场已完成 · 满分 5 分</div>
+          <div class="rail-big score-line">
+            <span>{{ monthAvgParts.whole }}</span><span class="score-dec">.{{ monthAvgParts.decimal }}</span><span class="score-sep">/</span><span class="score-max">5<span class="score-max-dec">.0</span></span>
+          </div>
         </div>
       </aside>
     </div>
@@ -179,10 +179,14 @@ const monthStat = computed(() => {
     .filter(s => s.status === 'COMPLETED' && s.totalScore != null && String(s.startedAt || '').startsWith(ym))
     .map(s => Number(s.totalScore))
   if (!scores.length) return null
-  return { avg: (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1), count: scores.length }
+  return { avg: (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) }
 })
 const monthAvg = computed(() => monthStat.value?.avg ?? null)
-const monthCount = computed(() => monthStat.value?.count ?? 0)
+const monthAvgParts = computed(() => {
+  if (monthAvg.value == null) return null
+  const [whole, decimal = '0'] = String(monthAvg.value).split('.')
+  return { whole, decimal }
+})
 
 const dotClass = (s) => ({ COMPLETED: 'ok', IN_PROGRESS: 'run', PENDING_REPORT: 'wait', ABANDONED: 'gone' }[s] || 'gone')
 const statusText = (s) => ({ IN_PROGRESS: '进行中', PENDING_REPORT: '待生成报告', COMPLETED: '已完成', ABANDONED: '已放弃' }[s] || s)
@@ -275,6 +279,13 @@ async function confirmStart() {
   background: #F2F0E7; border: 1px solid #DED9C8; color: var(--scoot-ink-strong);
 }
 .mode-desc { font-size: 12.5px; line-height: 1.5; color: var(--scoot-ink-body); }
+
+/* 本月平均分：整数位为主，小数位与满分分母收小一档，读成「当前分数/5.0」 */
+.score-line { display: flex; align-items: baseline; white-space: nowrap; }
+.score-dec { font-size: 16px; font-weight: 600; }
+.score-sep { margin: 0 2px; font-size: 16px; font-weight: 400; color: var(--scoot-ink-muted); }
+.score-max { font-size: 16px; font-weight: 500; color: var(--scoot-ink-body); }
+.score-max-dec { font-size: 12px; }
 
 /* 窄屏横向卡改纵向堆叠，动作区换到信息下方 */
 @media (max-width: 640px) {
