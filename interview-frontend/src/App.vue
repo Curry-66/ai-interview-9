@@ -346,10 +346,10 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
    色相贴太近 → 看起来"糊"。压到 #2E2E2A（对比 ~11:1）后一眼可辨，
    且仍与选中态的纯黑 var(--scoot-black) 留一级差，选中黄块不失去重量 */
 .nav-item {
-  display: flex; align-items: center; gap: 10px;
-  margin: 0 14px; padding: 10px 14px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 0 14px; padding: 9px 12px;
   border-radius: 10px;
-  color: #2E2E2A; font-size: 15px; font-weight: 500; text-decoration: none;
+  color: #2E2E2A; font-size: 14px; font-weight: 500; text-decoration: none;
   transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 }
 /* 图标同步提深并放大一点，与文字同权重。
