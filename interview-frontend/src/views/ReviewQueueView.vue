@@ -6,7 +6,7 @@
         <p class="sub">把报告里的弱题按 1→3→7→15→30 天排期；到期优先换一道同能力、不同业务背景的陌生变式题复答</p>
       </div>
       <div class="head-actions">
-        <el-select v-model="statusFilter" size="default" style="width: 128px" @change="load">
+        <el-select v-model="statusFilter" placeholder="全部条目" size="default" style="width: 128px" @change="load">
           <el-option label="全部条目" value="" />
           <el-option label="待复习" value="DUE" />
           <el-option label="已掌握" value="MASTERED" />
@@ -145,9 +145,9 @@ onMounted(load)
 <style scoped>
 .mb { margin-bottom: 16px; }
 .sub { margin: 6px 0 0; font-size: 13px; color: var(--scoot-ink-body); }
-.head-actions { display: flex; align-items: center; gap: 10px; }
-/* 页头操作区居中：脱离左侧标题流，绝对定位在页头水平中点（窄屏回退为跟随流式布局） */
-.page-head > .head-actions { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
+.head-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+/* 页头操作区在右侧与副标题底部对齐，正常流布局不遮挡文字 */
+.page-head { align-items: flex-end; }
 .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .stat { text-align: center; padding: 8px 4px; }
 .stat + .stat { border-left: 1px solid #E9E6DA; }
@@ -163,6 +163,6 @@ onMounted(load)
   .review-row { flex-direction: column; align-items: flex-start; }
   .review-actions { flex-wrap: wrap; }
   .head-actions { flex-wrap: wrap; }
-  .page-head > .head-actions { position: static; transform: none; }
+  .page-head { align-items: flex-start; flex-wrap: wrap; }
 }
 </style>

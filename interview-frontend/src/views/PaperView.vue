@@ -208,10 +208,11 @@ onMounted(load)
 .item-desc { margin-top: 5px; font-size: 12px; color: var(--scoot-ink-body); }
 .item-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .pick-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 12px; color: var(--scoot-ink-body); margin-bottom: 6px; }
-/* 页头「新建套卷」居中：脱离左侧标题流，绝对定位在页头水平中点（窄屏回退为跟随流式布局） */
-.page-head > .el-button { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
+/* 页头操作区跟随正常流，在右侧贴页头底部对齐，避免压住副标题 */
+.page-head { align-items: flex-end; }
+.page-head > .el-button { flex: none; }
 @media (max-width: 640px) {
   .item-row { flex-direction: column; align-items: flex-start; }
-  .page-head > .el-button { position: static; transform: none; }
+  .page-head { align-items: flex-start; flex-wrap: wrap; }
 }
 </style>
