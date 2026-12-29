@@ -21,7 +21,7 @@
         <h3>自建套卷</h3>
         <div v-for="p in papers" :key="p.id" class="item-row">
           <div class="item-main">
-            <div class="item-title"><b>{{ p.title }}</b><span class="tag">{{ p.positionName }}</span><span class="tag">{{ p.questionCount }} 题</span></div>
+            <div class="item-title"><b>{{ p.title }}</b><span class="item-meta">{{ p.positionName }} · {{ p.questionCount }} 题</span></div>
             <div class="item-desc" v-if="p.description">{{ p.description }}</div>
           </div>
           <div class="item-actions">
@@ -204,7 +204,7 @@ onMounted(load)
 .item-main { min-width: 0; flex: 1; }
 .item-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; }
 .item-title b { font-weight: 600; color: var(--scoot-black); }
-.tag { font-size: 11px; color: var(--scoot-ink-body); background: #F2F0E7; padding: 2px 7px; border-radius: 4px; }
+.item-meta { font-size: 12px; font-weight: 400; color: var(--scoot-ink-body); font-variant-numeric: tabular-nums; }
 .item-desc { margin-top: 5px; font-size: 12px; color: var(--scoot-ink-body); }
 .item-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .pick-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 12px; color: var(--scoot-ink-body); margin-bottom: 6px; }

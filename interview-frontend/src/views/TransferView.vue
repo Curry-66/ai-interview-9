@@ -22,12 +22,11 @@
               <b>匿名复答对照 #{{ pending.id }} · {{ pending.competencyName }}</b>
               <div class="hint">A/B 哪份是首答、哪份是变式复答尚未揭晓。请按同一组评分要点分别判定，再给结论。</div>
             </div>
-            <el-tag type="warning" effect="plain">待盲评</el-tag>
           </div>
         </template>
         <div class="rubric-box">
           <b>两种业务背景共用同一份评分要点</b>
-          <div class="rubric-tags"><el-tag v-for="(p, i) in pending.rubricPoints" :key="p" size="small" effect="plain">{{ i + 1 }}. {{ p }}</el-tag></div>
+          <ol class="rubric-list"><li v-for="p in pending.rubricPoints" :key="p">{{ p }}</li></ol>
         </div>
         <div class="answer-pair">
           <div class="answer-box"><div class="answer-label">匿名回答 A</div><div class="answer-text">{{ pending.answerA }}</div></div>
@@ -65,19 +64,19 @@
         <template #header>
           <div class="card-head">
             <div><b>同能力变式题组</b><span class="hint"> 同一能力、不同业务背景；到期后优先从这些变式题开练</span></div>
-            <el-button type="primary" plain :disabled="!groups.length" @click="openCreate">新建匿名对照</el-button>
+            <el-button type="primary" plain :disabled="!groups.length" @click="openCreate()">新建匿名对照</el-button>
           </div>
         </template>
         <el-empty v-if="!loading && !groups.length" description="这个岗位还没有配置两个不同变式组的同能力题目，请联系管理员先完成岗位能力标注" :image-size="72" />
         <div v-for="g in groups" :key="g.competencyCode" class="group-block">
           <div class="group-head">
-            <div><b>{{ g.competencyName }}</b><span class="code"> {{ g.competencyCode }}</span></div>
+            <div><b>{{ g.competencyName }}</b></div>
             <span class="hint">{{ new Set(g.variants.map(q => q.variantGroup)).size }} 个变式组 · 共用 {{ g.rubricPoints.length }} 条评分要点</span>
             <el-button link type="primary" @click="openCreate(g.competencyCode)">用这组新建对照</el-button>
           </div>
           <div class="variant-grid">
             <div v-for="q in g.variants" :key="q.questionId" class="variant-item">
-              <div class="variant-meta"><el-tag size="small" effect="plain">{{ q.variantGroup || '未分组' }}</el-tag><span>{{ CAT[q.category] || q.category }}</span></div>
+              <div class="variant-meta">{{ CAT[q.category] || q.category }}</div>
               <div class="variant-stem">{{ q.stem }}</div>
             </div>
           </div>
@@ -91,37 +90,39 @@
         <div class="record-head">
           <div>
             <b>#{{ r.id }} · {{ r.competencyName }}</b>
-            <span class="hint"> {{ r.reviewedAt || r.updatedAt }} 揭晓</span>
+            <span class="hint"> · {{ r.reviewedAt || r.updatedAt }} 揭晓</span>
           </div>
-          <el-tag :type="r.verdict === 'TRANSFER' ? 'success' : 'warning'">{{ r.verdict === 'TRANSFER' ? '迁移应用' : '停留在复述' }}</el-tag>
+          <span class="verdict" :class="r.verdict === 'TRANSFER' ? 'is-transfer' : 'is-memorized'">{{ r.verdict === 'TRANSFER' ? '迁移应用' : '停留在复述' }}</span>
         </div>
         <div class="answer-pair">
           <div class="answer-box original">
-            <div class="answer-label">首答 · 原始背景 <span>Q{{ r.firstQuestionId }}</span></div>
+            <div class="answer-label">首答 · 原始背景</div>
             <div class="q-ref">{{ r.firstStem }}</div>
             <div class="answer-text">{{ r.firstAnswer }}</div>
-            <div class="point-row"><span class="point-label">首答缺失</span>
-              <el-tag v-if="!r.missingPoints?.length" size="small" type="success">无缺项</el-tag>
-              <el-tag v-for="p in r.missingPoints" :key="p" size="small" type="danger" effect="plain">{{ p }}</el-tag>
+            <div class="point-block">
+              <span class="point-label">首答缺失</span>
+              <ul v-if="r.missingPoints?.length" class="point-list"><li v-for="p in r.missingPoints" :key="p">{{ p }}</li></ul>
+              <span v-else class="point-empty">无缺项</span>
             </div>
           </div>
           <div class="answer-box variant">
-            <div class="answer-label">变式复答 · 陌生背景 <span>Q{{ r.variantQuestionId }}</span></div>
+            <div class="answer-label">变式复答 · 陌生背景</div>
             <div class="q-ref">{{ r.variantStem }}</div>
             <div class="answer-text">{{ r.variantAnswer }}</div>
-            <div class="point-row"><span class="point-label">复答已命中</span>
-              <el-tag v-if="!r.keptPoints?.length" size="small" type="info">暂未命中</el-tag>
-              <el-tag v-for="p in r.keptPoints" :key="p" size="small" type="success" effect="plain">{{ p }}</el-tag>
+            <div class="point-block">
+              <span class="point-label">复答已命中</span>
+              <ul v-if="r.keptPoints?.length" class="point-list"><li v-for="p in r.keptPoints" :key="p">{{ p }}</li></ul>
+              <span v-else class="point-empty">暂未命中</span>
             </div>
           </div>
         </div>
         <el-table :data="r.pointJudgments || []" size="small" class="mb">
           <el-table-column prop="point" label="同一评分要点" min-width="240" />
           <el-table-column label="首答" width="95" align="center">
-            <template #default="{ row }"><el-tag size="small" :type="row.hitOriginal ? 'success' : 'danger'">{{ row.hitOriginal ? '命中' : '缺失' }}</el-tag></template>
+            <template #default="{ row }"><span class="hit-text" :class="row.hitOriginal ? 'is-hit' : 'is-miss'">{{ row.hitOriginal ? '命中' : '缺失' }}</span></template>
           </el-table-column>
           <el-table-column label="变式复答" width="110" align="center">
-            <template #default="{ row }"><el-tag size="small" :type="row.hitVariant ? 'success' : 'danger'">{{ row.hitVariant ? '命中' : '缺失' }}</el-tag></template>
+            <template #default="{ row }"><span class="hit-text" :class="row.hitVariant ? 'is-hit' : 'is-miss'">{{ row.hitVariant ? '命中' : '缺失' }}</span></template>
           </el-table-column>
         </el-table>
         <div class="explain"><b>解题思路解释：</b>{{ r.explanation }}</div>
@@ -138,7 +139,7 @@
         </el-form-item>
         <div v-if="createForm.rubricPoints?.length" class="rubric-box">
           <b>本次两种背景使用同一组评分要点</b>
-          <div class="rubric-tags"><el-tag v-for="p in createForm.rubricPoints" :key="p" size="small" effect="plain">{{ p }}</el-tag></div>
+          <ol class="rubric-list"><li v-for="p in createForm.rubricPoints" :key="p">{{ p }}</li></ol>
         </div>
         <el-alert v-if="hasLinkedSession" type="success" :closable="false" class="linked-alert"
           :title="`已自动关联会话：首答 #${createForm.firstSessionId} → 变式复答 #${createForm.variantSessionId}。回答原文由服务端从本人会话导入，留空即可；无需手工复制。`" />
@@ -339,31 +340,41 @@ async function createComparison() {
 .page-head { align-items: flex-end; }
 .card-head, .record-head, .group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hint { font-size: 12px; color: #6b675c; line-height: 1.6; }
-.code { font-family: Consolas, 'Courier New', monospace; font-size: 12px; color: #77715f; }
 .rubric-box { background: #faf8f1; border: 1px solid #ece6d4; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; }
 .linked-alert { margin-bottom: 12px; }
 .unlink-btn { margin: -4px 0 10px; }
-.rubric-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rubric-list { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; line-height: 1.6; color: #332f25; }
+.rubric-list li::marker { color: #8a8474; font-variant-numeric: tabular-nums; }
 .answer-pair, .form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 12px 0; }
 .answer-box { border: 1px solid #e5dfcf; border-radius: 8px; padding: 12px 14px; background: #fffdf8; min-width: 0; }
 .answer-box.original { border-top: 3px solid #8c8573; }
 .answer-box.variant { border-top: 3px solid #d5b400; }
-.answer-label { font-size: 12px; font-weight: 600; color: #5d5748; display: flex; justify-content: space-between; }
+.answer-label { font-size: 12px; font-weight: 600; color: #5d5748; }
 .q-ref { margin: 8px 0; font-size: 12px; color: #77715f; line-height: 1.6; }
 .answer-text { white-space: pre-wrap; font-size: 13px; line-height: 1.75; color: #24221d; word-break: break-word; }
-.point-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; }
-.point-label { font-size: 12px; color: #6b675c; }
+.point-block { margin-top: 12px; }
+.point-label { display: block; font-size: 12px; font-weight: 600; color: #6b675c; margin-bottom: 4px; }
+.point-list { margin: 0; padding-left: 16px; display: grid; gap: 2px; font-size: 12.5px; line-height: 1.6; color: #3d3a32; }
+.point-list li::marker { color: #9a9484; }
+.point-empty { font-size: 12.5px; color: #8a8577; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; }
 .group-block { padding: 14px 0; border-top: 1px dashed #e7e1d1; }
 .group-block:first-of-type { border-top: none; padding-top: 0; }
 .group-head b { font-size: 14px; }
 .variant-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .variant-item { background: #f8f6ef; border-radius: 8px; padding: 10px 12px; min-width: 0; }
-.variant-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6b675c; }
+.variant-meta { font-size: 12px; color: #6b675c; }
 .variant-stem { margin-top: 6px; font-size: 13px; line-height: 1.65; color: #26241f; }
 .records-head { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 12px; flex-wrap: wrap; }
 .records-head b { font-size: 15px; }
 .record-head b { font-size: 14px; }
+.verdict { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.verdict::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.verdict.is-transfer { color: var(--scoot-ok-text); }
+.verdict.is-memorized { color: var(--scoot-warn-text); }
+.hit-text { font-size: 12px; font-weight: 600; }
+.hit-text.is-hit { color: var(--scoot-ok-text); }
+.hit-text.is-miss { color: #B04A3A; }
 .explain { background: #fff8d8; border-left: 4px solid #e3c400; border-radius: 4px; padding: 10px 12px; font-size: 13px; line-height: 1.7; color: #332f25; }
 .q-preview { margin-top: 8px; padding: 8px 10px; border-left: 3px solid #d9d2bc; background: #faf8f1; font-size: 12px; color: #605b4c; line-height: 1.6; min-height: 18px; }
 @media (max-width: 900px) {

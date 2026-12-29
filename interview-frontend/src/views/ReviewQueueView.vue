@@ -30,9 +30,9 @@
           <div class="review-main">
             <div class="review-stem">{{ r.stemSnapshot }}</div>
             <div class="review-meta">
-              <el-tag size="small" :type="r.status === 'MASTERED' ? 'success' : (r.due ? 'warning' : 'info')">
+              <span class="review-status" :class="r.status === 'MASTERED' ? 'is-done' : (r.due ? 'is-due' : 'is-idle')">
                 {{ r.status === 'MASTERED' ? '已掌握' : (r.due ? '待复习' : '未到期') }}
-              </el-tag>
+              </span>
               <span>{{ CAT_TEXT[r.category] || r.category }}</span>
               <span v-if="r.lastScore != null">得分 {{ r.lastScore }}</span>
               <span>复习 {{ r.reviewCount || 0 }} 次 · 间隔 {{ r.intervalDays || 1 }} 天</span>
@@ -157,6 +157,11 @@ onMounted(load)
 .review-main { min-width: 0; flex: 1; }
 .review-stem { font-size: 14px; font-weight: 600; color: var(--scoot-black); line-height: 1.5; }
 .review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--scoot-ink-body); }
+.review-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+.review-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.review-status.is-done { color: var(--scoot-ok-text); }
+.review-status.is-due { color: var(--scoot-warn-text); }
+.review-status.is-idle { color: var(--scoot-ink-body); }
 .review-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 @media (max-width: 900px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) {
