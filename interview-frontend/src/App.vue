@@ -357,6 +357,8 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
    el-icon 的 size 是内联样式，窄屏要缩回去只能靠 CSS 变量覆盖 */
 .nav-item .el-icon { color: #2E2E2A; }
 .nav-item .nav-ic { font-size: 18px !important; }
+/* 文字列统一预留 4 个汉字宽：三字标签与同组四项标签的图标、文字左缘对齐 */
+.nav-item > span { min-width: 4em; text-align: left; }
 .nav-item:hover { background: var(--scoot-surface-hover); color: var(--scoot-black); }
 .nav-item:hover .el-icon { color: var(--scoot-black); }
 .nav-item.router-link-active {
@@ -509,6 +511,7 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
   }
   /* 窄屏横条空间有限，图标缩回原尺寸避免顶满 */
   .nav-item .nav-ic { font-size: 16px !important; }
+  .nav-item > span { min-width: 0; }
 
   /* 贴士卡在窄屏会吃掉半屏高度，收起（桌面仍可用） */
   .tip-card { display: none; }
