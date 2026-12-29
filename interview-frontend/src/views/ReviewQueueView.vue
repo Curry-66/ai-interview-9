@@ -146,6 +146,8 @@ onMounted(load)
 .mb { margin-bottom: 16px; }
 .sub { margin: 6px 0 0; font-size: 13px; color: var(--scoot-ink-body); }
 .head-actions { display: flex; align-items: center; gap: 10px; }
+/* 页头操作区居中：脱离左侧标题流，绝对定位在页头水平中点（窄屏回退为跟随流式布局） */
+.page-head > .head-actions { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
 .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .stat { text-align: center; padding: 8px 4px; }
 .stat + .stat { border-left: 1px solid #E9E6DA; }
@@ -161,5 +163,6 @@ onMounted(load)
   .review-row { flex-direction: column; align-items: flex-start; }
   .review-actions { flex-wrap: wrap; }
   .head-actions { flex-wrap: wrap; }
+  .page-head > .head-actions { position: static; transform: none; }
 }
 </style>

@@ -335,6 +335,8 @@ async function createComparison() {
 .mb { margin-bottom: 16px; }
 .sub { margin: 6px 0 0; font-size: 13px; color: var(--scoot-ink-body); }
 .head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* 页头操作区居中：脱离左侧标题流，绝对定位在页头水平中点（窄屏回退为跟随流式布局） */
+.page-head > .head-actions { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
 .card-head, .record-head, .group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hint { font-size: 12px; color: #6b675c; line-height: 1.6; }
 .code { font-family: Consolas, 'Courier New', monospace; font-size: 12px; color: #77715f; }
@@ -366,5 +368,6 @@ async function createComparison() {
 .q-preview { margin-top: 8px; padding: 8px 10px; border-left: 3px solid #d9d2bc; background: #faf8f1; font-size: 12px; color: #605b4c; line-height: 1.6; min-height: 18px; }
 @media (max-width: 900px) {
   .answer-pair, .form-pair, .variant-grid { grid-template-columns: 1fr; }
+  .page-head > .head-actions { position: static; transform: none; }
 }
 </style>

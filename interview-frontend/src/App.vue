@@ -7,11 +7,14 @@
           <span class="brand-text">MOCK<small>AI 模拟面试与能力提升平台</small></span>
         </div>
         <nav class="nav">
-          <router-link v-for="item in navItems" :key="item.to" :to="item.to" class="nav-item"
-                       :class="{ 'is-sub-active': item.to === '/review' && route.path.startsWith('/review/') }">
-            <el-icon :size="18" class="nav-ic"><component :is="item.icon" /></el-icon>
-            <span>{{ item.label }}</span>
-          </router-link>
+          <template v-for="group in navGroups" :key="group.label">
+            <div class="nav-group-label">{{ group.label }}</div>
+            <router-link v-for="item in group.items" :key="item.to" :to="item.to" class="nav-item"
+                         :class="{ 'is-sub-active': item.to === '/review' && route.path.startsWith('/review/') }">
+              <el-icon :size="18" class="nav-ic"><component :is="item.icon" /></el-icon>
+              <span>{{ item.label }}</span>
+            </router-link>
+          </template>
         </nav>
         <!-- 底部弹簧：整个块贴住侧栏底，贴士显隐不再影响布局 -->
         <div class="sidebar-bottom">
@@ -84,21 +87,37 @@ const isPublic = computed(() => route.meta.public === true)
 /** 直接用响应式 ref —— 登录/退出/改资料都会即时反映到侧栏与头像 */
 const user = currentUser
 
-const USER_NAV = [
-  { to: '/positions', label: '岗位选择', icon: Briefcase },
-  { to: '/history', label: '历史练习', icon: Files },
-  { to: '/review', label: '面试回放', icon: VideoPlay },
-  { to: '/growth', label: '成长曲线', icon: TrendCharts },
-  { to: '/weakness', label: '错题本', icon: Notebook },
-  { to: '/plans', label: '练习计划', icon: Calendar },
-  { to: '/review-queue', label: '复习队列', icon: Clock },
-  { to: '/transfer', label: '迁移复答', icon: Connection },
-  { to: '/papers', label: '我的套卷', icon: Collection }
+/* 导航按功能分三组：面试练习（开始一场）、记录复盘（看过去）、巩固提升（练弱项） */
+const USER_NAV_GROUPS = [
+  {
+    label: '面试练习',
+    items: [
+      { to: '/positions', label: '岗位选择', icon: Briefcase },
+      { to: '/papers', label: '我的套卷', icon: Collection }
+    ]
+  },
+  {
+    label: '记录与复盘',
+    items: [
+      { to: '/history', label: '历史练习', icon: Files },
+      { to: '/review', label: '面试回放', icon: VideoPlay },
+      { to: '/growth', label: '成长曲线', icon: TrendCharts }
+    ]
+  },
+  {
+    label: '巩固提升',
+    items: [
+      { to: '/weakness', label: '错题本', icon: Notebook },
+      { to: '/plans', label: '练习计划', icon: Calendar },
+      { to: '/review-queue', label: '复习队列', icon: Clock },
+      { to: '/transfer', label: '迁移复答', icon: Connection }
+    ]
+  }
 ]
-const ADMIN_NAV = [{ to: '/admin', label: '管理后台', icon: Setting }]
-const navItems = computed(() =>
-  user.value?.role === 'ADMIN' ? ADMIN_NAV :
-  user.value?.role === 'USER' ? USER_NAV : []
+const ADMIN_NAV_GROUPS = [{ label: '管理', items: [{ to: '/admin', label: '管理后台', icon: Setting }] }]
+const navGroups = computed(() =>
+  user.value?.role === 'ADMIN' ? ADMIN_NAV_GROUPS :
+  user.value?.role === 'USER' ? USER_NAV_GROUPS : []
 )
 const avatarChar = computed(() => (user.value?.displayName || '?').slice(0, 1).toUpperCase())
 
@@ -312,6 +331,16 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
 .brand-text small { display: block; font-size: 10px; font-weight: 400; letter-spacing: 0; color: var(--scoot-ink-nav); white-space: nowrap; }
 /* 导航分区标签：离自己下面的项更近，离上方品牌区更远 */
 .nav { display: flex; flex-direction: column; gap: 8px; }
+/* 分组小标题：贴近其下方第一项（gap 8px 内），与上方项之间用更大的 margin 拉开。
+   不缩进，直接与菜单项左缘对齐 */
+.nav-group-label {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.05em;
+  color: var(--scoot-ink-muted);
+  margin: 8px 14px -2px;
+  user-select: none;
+}
+/* 紧跟分组标题的第一项不再需要额外的组间空隙补偿，标题的 margin 已承担 */
+.nav-group-label + .nav-item { margin-top: 2px; }
 /* 未选中项：文字与图标同色，都提深一档。
    var(--scoot-ink-nav) 在侧栏底 var(--scoot-surface-rail) 上虽然有 5.7:1，但两者都是低饱和暖灰，
    色相贴太近 → 看起来"糊"。压到 #2E2E2A（对比 ~11:1）后一眼可辨，
@@ -471,6 +500,8 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
     gap: 2px; overflow-x: auto; scrollbar-width: none;
   }
   .nav::-webkit-scrollbar { display: none; }
+  /* 横条模式没有纵向分组的余地，小标题隐藏，导航项顺序不变 */
+  .nav-group-label { display: none; }
   .nav-item {
     margin: 0; padding: 8px 10px; gap: 8px;
     font-size: 13px; white-space: nowrap;
