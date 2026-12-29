@@ -382,7 +382,7 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
 .tip-head { display: flex; align-items: center; justify-content: space-between; }
 .tip-badge {
   font-size: 11px; font-weight: 500; color: var(--scoot-black);
-  background: #F2F0E7; padding: 1px 7px; border-radius: 4px;
+  background: var(--scoot-yellow); padding: 1px 7px; border-radius: 4px;
 }
 .tip-close {
   border: none; background: none; cursor: pointer;
