@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2><span class="marker-title">同能力迁移复答</span></h2>
-        <p class="sub">先看首答缺了什么，再隔一周换业务背景重答；揭晓前只按 A/B 盲评，检验是记住原题还是会迁移</p>
       </div>
       <div class="head-actions">
         <el-select v-model="positionId" placeholder="选择岗位" style="width: 220px" @change="loadPosition">
@@ -20,7 +19,6 @@
           <div class="card-head">
             <div>
               <b>匿名复答对照 #{{ pending.id }} · {{ pending.competencyName }}</b>
-              <div class="hint">A/B 哪份是首答、哪份是变式复答尚未揭晓。请按同一组评分要点分别判定，再给结论。</div>
             </div>
           </div>
         </template>
@@ -63,7 +61,7 @@
       <el-card class="mb" shadow="never">
         <template #header>
           <div class="card-head">
-            <div><b>同能力变式题组</b><span class="hint"> 同一能力、不同业务背景；到期后优先从这些变式题开练</span></div>
+            <div><b>同能力变式题组</b></div>
             <el-button type="primary" plain :disabled="!groups.length" @click="openCreate()">新建匿名对照</el-button>
           </div>
         </template>
@@ -71,7 +69,6 @@
         <div v-for="g in groups" :key="g.competencyCode" class="group-block">
           <div class="group-head">
             <div><b>{{ g.competencyName }}</b></div>
-            <span class="hint">{{ new Set(g.variants.map(q => q.variantGroup)).size }} 个变式组 · 共用 {{ g.rubricPoints.length }} 条评分要点</span>
             <el-button link type="primary" @click="openCreate(g.competencyCode)">用这组新建对照</el-button>
           </div>
           <div class="variant-grid">
@@ -84,7 +81,7 @@
       </el-card>
 
       <!-- 已揭晓对照 -->
-      <div class="records-head"><b>我的复答对照记录</b><span class="hint"> 只有提交盲评后才揭晓来源并回填首答缺项；历史记录不展示未评来源</span></div>
+      <div class="records-head"><b>我的复答对照记录</b></div>
       <el-empty v-if="!loading && !records.length" description="还没有复答对照记录" :image-size="68" />
       <el-card v-for="r in revealedRecords" :key="r.id" class="mb record-card" shadow="never">
         <div class="record-head">
@@ -334,7 +331,6 @@ async function createComparison() {
 
 <style scoped>
 .mb { margin-bottom: 16px; }
-.sub { margin: 6px 0 0; font-size: 13px; color: var(--scoot-ink-body); }
 .head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: none; }
 /* 页头操作区在右侧与副标题底部对齐，正常流布局不遮挡文字 */
 .page-head { align-items: flex-end; }

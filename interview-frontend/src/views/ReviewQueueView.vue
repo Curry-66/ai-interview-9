@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2><span class="marker-title">错题复习队列</span></h2>
-        <p class="sub">把报告里的弱题按 1→3→7→15→30 天排期；到期优先换一道同能力、不同业务背景的陌生变式题复答</p>
       </div>
       <div class="head-actions">
         <el-select v-model="statusFilter" placeholder="全部条目" size="default" style="width: 128px" @change="load">
@@ -144,7 +143,6 @@ onMounted(load)
 
 <style scoped>
 .mb { margin-bottom: 16px; }
-.sub { margin: 6px 0 0; font-size: 13px; color: var(--scoot-ink-body); }
 .head-actions { display: flex; align-items: center; gap: 10px; flex: none; }
 /* 页头操作区在右侧与副标题底部对齐，正常流布局不遮挡文字 */
 .page-head { align-items: flex-end; }

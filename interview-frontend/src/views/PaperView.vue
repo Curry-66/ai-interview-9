@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2><span class="marker-title">收藏夹与自建套卷</span></h2>
-        <p class="sub">收藏值得反复练的题，按自己的节奏组一套卷子开练</p>
       </div>
       <el-button type="primary" @click="openCreate">新建套卷</el-button>
     </div>
@@ -193,7 +192,6 @@ onMounted(load)
 <style scoped>
 .mb { margin-bottom: 16px; }
 .mb h3, h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
-.sub { margin: 6px 0 0; font-size: 13px; color: var(--scoot-ink-body); }
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .stat { text-align: center; padding: 8px 4px; }
 .stat + .stat { border-left: 1px solid #E9E6DA; }
