@@ -347,7 +347,8 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
    且仍与选中态的纯黑 var(--scoot-black) 留一级差，选中黄块不失去重量 */
 .nav-item {
   display: flex; align-items: center; justify-content: center; gap: 8px;
-  margin: 0 14px; padding: 9px 12px;
+  /* 居中略向左偏：右侧留白大于左侧，使图标+文字在黄块内再向左移约 8px；选中背景不动 */
+  margin: 0 14px; padding: 9px 22px 9px 4px;
   border-radius: 10px;
   color: #2E2E2A; font-size: 14px; font-weight: 500; text-decoration: none;
   transition: background 0.15s, color 0.15s, box-shadow 0.15s;
