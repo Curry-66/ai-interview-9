@@ -323,12 +323,12 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
   width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
   background: var(--scoot-yellow); color: var(--scoot-black);
   border: 2px solid var(--scoot-black);
-  font-size: 16px; font-weight: 900;
+  font-size: 16px; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
 /* 方块只放单字母（16px 下四字母不可辨），词标另置 */
-.brand-text { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; color: var(--scoot-black); line-height: 1.25; }
-.brand-text small { display: block; font-size: 10px; font-weight: 400; letter-spacing: 0; color: var(--scoot-ink-nav); white-space: nowrap; }
+.brand-text { font-weight: 600; font-size: 15px; color: var(--scoot-black); line-height: 1.25; }
+.brand-text small { display: block; font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--scoot-ink-nav); white-space: nowrap; }
 /* 导航分区标签：离自己下面的项更近，离上方品牌区更远 */
 .nav { display: flex; flex-direction: column; gap: 8px; }
 /* 分组小标题：贴近其下方第一项（gap 8px 内），与上方项之间用更大的 margin 拉开。
@@ -379,8 +379,8 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
 }
 .tip-head { display: flex; align-items: center; justify-content: space-between; }
 .tip-badge {
-  font-size: 11px; font-weight: 600; color: var(--scoot-black);
-  background: var(--scoot-yellow); padding: 1px 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 500; color: var(--scoot-black);
+  background: #F2F0E7; padding: 1px 7px; border-radius: 4px;
 }
 .tip-close {
   border: none; background: none; cursor: pointer;
@@ -456,7 +456,7 @@ body { margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; backgro
 .avatar {
   width: 30px; height: 30px; border-radius: 50%;
   background: var(--scoot-yellow); color: var(--scoot-black);
-  font-size: 13px; font-weight: 700;
+  font-size: 13px; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }

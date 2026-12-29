@@ -203,12 +203,13 @@ function renderRadar() {
       indicator: order.map((k) => ({ name: DIM_LABELS[k], max: 5 })),
       radius: '68%',
       splitNumber: 5,
-      axisName: { color: 'var(--scoot-black)', fontSize: 13, fontWeight: 600 },
+      /* Canvas 不解析 CSS 变量，轴标签与网格必须用明确色值，否则标签会变成近白 */
+      axisName: { color: '#1F1F1B', fontSize: 13, fontWeight: 500 },
       splitArea: {
-        areaStyle: { color: ['#fafaf8', '#f2f2ee'] }
+        areaStyle: { color: ['#FAF9F5', '#F2F0E8'] }
       },
-      splitLine: { lineStyle: { color: 'var(--scoot-line-soft)' } },
-      axisLine: { lineStyle: { color: 'var(--scoot-line-soft)' } }
+      splitLine: { lineStyle: { color: '#CBC6B6' } },
+      axisLine: { lineStyle: { color: '#CBC6B6' } }
     },
     series: [{
       type: 'radar',
@@ -216,9 +217,9 @@ function renderRadar() {
         value: values,
         name: '能力四维',
         symbolSize: 6,
-        itemStyle: { color: 'var(--scoot-black)' },
-        lineStyle: { color: 'var(--scoot-black)', width: 2.5 },
-        areaStyle: { color: 'rgba(255, 233, 0, 0.55)' }
+        itemStyle: { color: '#1C1C1B' },
+        lineStyle: { color: '#1C1C1B', width: 2 },
+        areaStyle: { color: 'rgba(255, 233, 0, 0.42)' }
       }]
     }]
   })
@@ -323,7 +324,7 @@ function again() {
 .spacer { flex: 1; }
 .total { text-align: center; padding: 12px 0 4px; }
 .score {
-  font-size: 42px; font-weight: 700; color: var(--scoot-black);
+  font-size: 42px; font-weight: 600; color: var(--scoot-black);
   display: inline-block; background: linear-gradient(transparent 55%, rgba(255, 233, 0, 0.85) 55%);
   padding: 0 10px;
 }
@@ -357,7 +358,7 @@ function again() {
   color: #5f5f59; background: var(--scoot-surface-hover);
 }
 .kb-ref { color: var(--scoot-ink-body); font-size: 13px; }
-/* 亮点/不足逐条列出，线条图标前缀（原 ✅⚠️ emoji 换成图标，颜色取语义色加深档） */
+/* 亮点/不足逐条列出，线条图标前缀（原 emoji 勾选/警示符已换成线性图标，颜色取语义色加深档） */
 .feed { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .feed li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.7; color: var(--scoot-track); }
 .feed-ic { margin-top: 4px; flex-shrink: 0; color: #529b2e; }

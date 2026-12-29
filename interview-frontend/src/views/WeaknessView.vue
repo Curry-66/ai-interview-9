@@ -149,7 +149,7 @@ const fmt = (t) => (t || '').slice(0, 16).replace('T', ' ')
 .q-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .q-tag {
   font-size: 11px; font-weight: 600; padding: 1px 8px;
-  border: 1px solid var(--scoot-line-mid); border-radius: 999px; color: var(--scoot-ink-strong);
+  border: 1px solid var(--scoot-line-mid); border-radius: 4px; color: var(--scoot-ink-strong);
 }
 .diff-easy { border-color: #b5d6b0; color: var(--scoot-ok-text); }
 .diff-medium { border-color: #e3cf96; color: var(--scoot-warn-text); }
@@ -158,7 +158,7 @@ const fmt = (t) => (t || '').slice(0, 16).replace('T', ' ')
 .q-stem { font-size: 13.5px; line-height: 1.55; color: var(--scoot-black); }
 .q-comment {
   margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: var(--scoot-ink-body);
-  padding-left: 10px; border-left: 3px solid var(--scoot-yellow);
+  padding-left: 10px; border-left: 3px solid var(--scoot-line-mid);
 }
 .q-action { flex: none; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .q-action :deep(.el-button) { margin-left: 0; }

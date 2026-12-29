@@ -55,9 +55,9 @@ const fmt = (t) => (t || '').slice(0, 16).replace('T', ' ')
 .rcard {
   background: #fff; border: 1px solid var(--scoot-line-card); border-radius: 12px;
   padding: 16px; display: flex; flex-direction: column; gap: 8px;
-  transition: border-color 0.15s, transform 0.15s;
+  transition: border-color 0.15s, background-color 0.15s;
 }
-.rcard:hover { border-color: #cfcbc0; transform: translateY(-2px); }
+.rcard:hover { border-color: #cfcbc0; background: #FBFAF5; }
 .rcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .rcard-pos { font-size: 14px; font-weight: 600; color: var(--scoot-black); }
 .rcard-status { font-size: 11px; color: var(--scoot-ink-body); white-space: nowrap; }

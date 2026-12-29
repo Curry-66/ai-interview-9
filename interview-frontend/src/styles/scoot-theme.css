@@ -57,6 +57,9 @@ body {
   color: var(--scoot-black);
 }
 
+/* 正文强调与标题同档：600 足够立住层级，避免浏览器默认 700 再叠重回厚 */
+b, strong { font-weight: 600; }
+
 /* ---------- 主按钮：黄底黑字 ---------- */
 .el-button--primary {
   --el-button-text-color: var(--scoot-black);
@@ -104,13 +107,18 @@ body {
   --el-button-hover-text-color: var(--scoot-yellow-active);
 }
 
-/* ---------- 标签：黄底黑字 chip ---------- */
+/* ---------- 标签：默认暖纸中性签，把黄色留给主操作与当前状态 ----------
+   Element Plus 无 type 时输出 el-tag--primary，且其复合选择器优先级高于 .el-tag；
+   默认样式必须落在 .el-tag.el-tag--primary 上，success/warning/danger/info 保持不动 */
 .el-tag {
-  --el-tag-bg-color: var(--scoot-yellow);
-  --el-tag-border-color: var(--scoot-yellow);
-  --el-tag-text-color: var(--scoot-black);
   font-weight: 600;
   border-radius: 4px;
+}
+.el-tag.el-tag--primary {
+  --el-tag-bg-color: #F2F0E7;
+  --el-tag-border-color: #DED9C8;
+  --el-tag-text-color: var(--scoot-ink-strong);
+  font-weight: 500;
 }
 .el-tag--warning { --el-tag-bg-color: #fff3d6; --el-tag-border-color: #f3d48a; --el-tag-text-color: #8a6d1a; font-weight: 500; }
 .el-tag--info    { --el-tag-bg-color: #f0f0ee; --el-tag-border-color: #d9d9d5; --el-tag-text-color: #555; font-weight: 500; }

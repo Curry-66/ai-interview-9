@@ -229,11 +229,10 @@ async function confirmStart() {
 
 /* 横向岗位卡：一行一岗，信息左、动作右；7+ 岗位时扫读效率远高于等宽网格 */
 .cards { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
-.pos-card { transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; border-top: 2px solid transparent; }
+.pos-card { transition: border-color 0.15s, background-color 0.15s; border-top: 2px solid transparent; }
 .pos-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(28, 28, 27, 0.10);
-  border-top-color: var(--scoot-yellow);
+  background: #FBFAF5;
+  border-color: var(--scoot-line-mid);
 }
 .pos-row { display: flex; align-items: center; gap: 20px; }
 .pos-info { flex: 1; min-width: 0; }
@@ -245,15 +244,14 @@ async function confirmStart() {
 /* 不可用不再整卡压暗：opacity .65 会把正文对比度砍到 2.6:1，看着像页面没渲染完。 */
 .pos-card.off { background: #FBFAF7; }
 .pos-card.off:hover {
-  transform: none;
-  box-shadow: none;
-  border-top-color: transparent;
+  background: #FBFAF7;
+  border-color: var(--el-card-border-color);
   cursor: default;
 }
 .card-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--scoot-ink-body); }
 
 /* 面试模式选择弹层：黑白黄同一套语言，选项卡整行可点 */
-.mode-head h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--scoot-black); }
+.mode-head h3 { margin: 0; font-size: 18px; font-weight: 600; color: var(--scoot-black); }
 .mode-head p { margin: 6px 0 0; font-size: 12px; color: var(--scoot-ink-muted); }
 .mode-head .jd-hint { color: var(--scoot-ink-body); }
 .mode-list { display: flex; flex-direction: column; gap: 10px; }
@@ -273,8 +271,8 @@ async function confirmStart() {
 .mode-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .mode-name { font-size: 14px; font-weight: 600; color: var(--scoot-black); display: flex; align-items: center; gap: 8px; }
 .mode-tag {
-  font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
-  background: var(--scoot-yellow); color: var(--scoot-black);
+  font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 4px;
+  background: #F2F0E7; border: 1px solid #DED9C8; color: var(--scoot-ink-strong);
 }
 .mode-desc { font-size: 12.5px; line-height: 1.5; color: var(--scoot-ink-body); }
 

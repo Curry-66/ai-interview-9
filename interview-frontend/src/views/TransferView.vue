@@ -348,7 +348,7 @@ async function createComparison() {
 .answer-box { border: 1px solid #e5dfcf; border-radius: 8px; padding: 12px 14px; background: #fffdf8; min-width: 0; }
 .answer-box.original { border-top: 3px solid #8c8573; }
 .answer-box.variant { border-top: 3px solid #d5b400; }
-.answer-label { font-size: 12px; font-weight: 700; color: #5d5748; display: flex; justify-content: space-between; }
+.answer-label { font-size: 12px; font-weight: 600; color: #5d5748; display: flex; justify-content: space-between; }
 .q-ref { margin: 8px 0; font-size: 12px; color: #77715f; line-height: 1.6; }
 .answer-text { white-space: pre-wrap; font-size: 13px; line-height: 1.75; color: #24221d; word-break: break-word; }
 .point-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; }

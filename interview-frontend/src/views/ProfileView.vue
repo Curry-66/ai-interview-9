@@ -221,12 +221,12 @@ async function savePassword() {
   display: flex; align-items: center; justify-content: center;
   background: var(--scoot-yellow); color: var(--scoot-black);
   border-radius: 18px;
-  font-size: 30px; font-weight: 900; line-height: 1;
+  font-size: 30px; font-weight: 600; line-height: 1;
   letter-spacing: -0.02em;
 }
 .id-name {
   margin: 16px 0 4px;
-  font-size: 18px; font-weight: 700;
+  font-size: 18px; font-weight: 600;
   color: #fff;
   overflow-wrap: anywhere;
 }
@@ -245,9 +245,9 @@ async function savePassword() {
 .meta-row dt { font-size: 12px; color: var(--scoot-ink-muted); flex-shrink: 0; }
 .meta-row dd { margin: 0; font-size: 12px; color: #e8e8e2; text-align: right; font-variant-numeric: tabular-nums; }
 .role-chip {
-  display: inline-block; padding: 1px 8px; border-radius: 999px;
-  background: var(--scoot-yellow); color: var(--scoot-black);
-  font-size: 11px; font-weight: 600;
+  display: inline-block; padding: 1px 8px; border-radius: 4px;
+  background: var(--scoot-track); color: #E8E8E2;
+  font-size: 11px; font-weight: 500;
 }
 
 /* ---------- 右侧表单区 ---------- */

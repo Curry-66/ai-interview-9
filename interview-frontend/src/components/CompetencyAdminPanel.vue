@@ -387,7 +387,7 @@ const signed = (n) => n > 0 ? `+${n}` : String(n)
 .blind-q { padding: 10px 0; border-bottom: 1px dashed #e6e1d3; }
 .blind-q:last-child { border-bottom: none; padding-bottom: 0; }
 .q-text { display: flex; gap: 8px; font-size: 13px; line-height: 1.6; margin-bottom: 8px; color: #24221d; }
-.q-no { flex: none; width: 21px; height: 21px; border-radius: 50%; background: #1f1e1a; color: #ffe900; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.q-no { flex: none; width: 21px; height: 21px; border-radius: 50%; background: #1f1e1a; color: #ffe900; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
 .submit-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
 .result-card { border: 1px solid #e3decb; }
 .result-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }

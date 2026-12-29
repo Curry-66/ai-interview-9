@@ -71,7 +71,7 @@ const fmt = (t) => (t || '').slice(0, 16).replace('T', ' ')
 .q-no { font-size: 13px; font-weight: 600; }
 .q-tag {
   font-size: 11px; font-weight: 600; padding: 1px 8px;
-  border: 1px solid var(--scoot-line-mid); border-radius: 999px; color: var(--scoot-ink-strong);
+  border: 1px solid var(--scoot-line-mid); border-radius: 4px; color: var(--scoot-ink-strong);
 }
 .diff-easy { border-color: #b5d6b0; color: var(--scoot-ok-text); }
 .diff-medium { border-color: #e3cf96; color: var(--scoot-warn-text); }
@@ -95,8 +95,8 @@ const fmt = (t) => (t || '').slice(0, 16).replace('T', ' ')
 .round-me .bubble { background: #fffbe0; border-color: #f0e88a; }
 .bubble-role { font-size: 11px; color: var(--scoot-ink-muted); margin-bottom: 4px; display: flex; gap: 8px; align-items: center; }
 .follow-chip {
-  font-size: 10px; font-weight: 600; padding: 0 6px;
-  background: var(--scoot-black); color: var(--scoot-yellow); border-radius: 999px;
+  font-size: 11px; font-weight: 600; padding: 0 6px;
+  background: var(--scoot-black); color: var(--scoot-yellow); border-radius: 4px;
 }
 .bubble-text { font-size: 13.5px; line-height: 1.6; color: var(--scoot-black); white-space: pre-wrap; word-break: break-word; }
 .bubble-time { margin-top: 4px; font-size: 11px; color: #a5a49d; font-variant-numeric: tabular-nums; }

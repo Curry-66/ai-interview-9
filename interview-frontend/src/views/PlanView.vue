@@ -172,7 +172,7 @@ onMounted(load)
 .stat { text-align: center; padding: 8px 4px; }
 .stat + .stat { border-left: 1px solid #E9E6DA; }
 .stat b {
-  display: block; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums;
+  display: block; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums;
   color: var(--scoot-black);
 }
 .stat span { font-size: 12px; color: var(--scoot-ink-body); }

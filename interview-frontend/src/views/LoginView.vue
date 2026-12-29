@@ -235,12 +235,12 @@ async function doRegister() {
 .brand-mark {
   width: 34px; height: 34px; border-radius: 9px;
   background: #FFE900; color: #1C1C1B;
-  font-size: 16px; font-weight: 700;
+  font-size: 16px; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
   animation: mark-in 0.4s var(--ease-base) 0.05s both;
 }
 @keyframes mark-in { from { opacity: 0; transform: translateX(-14px) scale(0.9); } }
-.hero-brand .brand-name { font-weight: 700; letter-spacing: -0.01em; }
+.hero-brand .brand-name { font-weight: 600; }
 .hero-brand .brand-full {
   padding-left: 12px;
   border-left: 1px solid rgba(255, 255, 255, 0.18);
@@ -250,7 +250,7 @@ async function doRegister() {
 
 /* 文字压在图的上半部黑区（镜头里桌面以上本就是深墨背景），下面整片留给静物 */
 .hero-body { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding-top: 30px; }
-.hero-body h1 { font-size: 36px; line-height: 1.4; margin: 0; font-weight: 700; }
+.hero-body h1 { font-size: 36px; line-height: 1.4; margin: 0; font-weight: 600; }
 @keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 /* 标语逐行落定 */
 .hero-body h1 .line { display: inline-block; animation: riseIn 0.5s var(--ease-base) both; }

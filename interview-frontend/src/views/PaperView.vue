@@ -29,7 +29,7 @@
             <el-button size="small" link type="danger" @click="removePaper(p)">删除</el-button>
           </div>
         </div>
-        <el-empty v-if="!papers.length" description="还没有套卷——点页头中间「新建套卷」自己组一套" :image-size="70" />
+        <el-empty v-if="!papers.length" description="还没有套卷——点页头右侧「新建套卷」自己组一套" :image-size="70" />
       </el-card>
 
       <el-card>
@@ -197,7 +197,7 @@ onMounted(load)
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .stat { text-align: center; padding: 8px 4px; }
 .stat + .stat { border-left: 1px solid #E9E6DA; }
-.stat b { display: block; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--scoot-black); }
+.stat b { display: block; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--scoot-black); }
 .stat span { font-size: 12px; color: var(--scoot-ink-body); }
 .item-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 0; }
 .item-row + .item-row { border-top: 1px solid #F0EEE5; }
