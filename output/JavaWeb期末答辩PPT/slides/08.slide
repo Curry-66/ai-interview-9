@@ -1,0 +1,56 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>七、技术难点一｜幂等、并发与定稿纪律</Text>  </Box>
+
+  <Box style={{ marginTop: 48, flexDirection: 'row', gap: 16, height: 238 }}>
+    <Box style={{ width: 372, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 16, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 19, color: '#0E3F8C', fontWeight: 'bold' }}>问题：并发写如何不破坏数据？</Text>
+      <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>
+        双击「提交定稿」、两端同题作答、并发触发报告生成——「前端禁用按钮」覆盖不了重试与多端场景。
+      </Text>
+      <Box style={{ background: '#F0F5FC', borderRadius: 6, padding: '10px 14px' }}>
+        <Text style={{ fontSize: 16, color: '#0E3F8C', lineHeight: 1.4 }}>
+          取舍：把幂等与并发下沉到<span style={{ fontWeight: 'bold' }}>数据库唯一约束＋乐观锁</span>，应用层只翻译错误码。
+        </Text>
+      </Box>
+    </Box>
+    <Box style={{ flex: 1, background: '#0E3F8C', borderRadius: 8, padding: 16, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 19, color: '#FFFFFF', fontWeight: 'bold' }}>关键实现 · SessionService.submitAnswer</Text>
+      <Text style={{ fontSize: 16, color: '#E8EFF8', lineHeight: 1.5 }}>
+        <span style={{ color: '#FFC107', fontWeight: 'bold' }}>① 幂等命中</span>　按 answerToken 查库，命中即返回首次结果并标记 replay=true。<br />
+        <span style={{ color: '#FFC107', fontWeight: 'bold' }}>② 乐观锁裁决</span>　update 条件带 version，更新数为 0 抛 409 VERSION_CONFLICT。<br />
+        <span style={{ color: '#FFC107', fontWeight: 'bold' }}>③ 并发回查</span>　唯一键冲突时事务已回滚，回查首次结果补 replay=true。
+      </Text>
+      <Text style={{ fontSize: 16, color: '#FFC107', fontWeight: 'bold' }}>定稿在轮次级：最后一轮 USER 才闭环</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 14, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 12, height: 186, justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 19, color: '#0E3F8C', fontWeight: 'bold' }}>标出决定结果的几行（真实源码）</Text>
+    <Box style={{ flexDirection: 'row', gap: 12 }}>
+      <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 6, padding: '9px 12px' }}>
+        <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold', marginBottom: 4 }}>① 幂等命中 · L407–L413</Text>
+        <Text style={{ fontSize: 11, color: '#1A2230', fontFamily: 'Consolas', lineHeight: 1.35 }}>QaRound dup = qaRoundMapper.selectOne(...getAnswerToken...);{'\n'}if (dup != null) {'{'}{'\n'}  replayed = rebuildResult(item, dup); replayed.setReplay(true);{'\n'}</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 6, padding: '9px 12px' }}>
+        <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold', marginBottom: 4 }}>② 乐观锁裁决 · L459–L467</Text>
+        <Text style={{ fontSize: 11, color: '#1A2230', fontFamily: 'Consolas', lineHeight: 1.35 }}>int updated = sessionMapper.update(null,...eq(getVersion, clientVersion));{'\n'}if (updated == 0) throw BizException{'.\n'}  .conflict("VERSION_CONFLICT", "会话已被其他请求处理");</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 6, padding: '9px 12px' }}>
+        <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold', marginBottom: 4 }}>③ 并发回查 · L516–L522</Text>
+        <Text style={{ fontSize: 11, color: '#1A2230', fontFamily: 'Consolas', lineHeight: 1.35 }}> &rbrace; catch (DuplicateKeyException e) {'{'}{'\n'}  // 事务已回滚，回查首次结果{'\n'}  QaRound first = qaRoundMapper.selectOne(...); replayed.setReplay(true);{'\n'}</Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 12, background: '#E8EFF8', borderLeft: '6px solid #1E4FA8', borderRadius: 6, padding: '10px 24px' }}>
+    <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45 }}>
+      <span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>验证：</span>冒烟脚本按「同 token 重放、旧版本提交、10s 双击开场、并发生成报告、乱序作答」逐条断言，<span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>131/131 单元与集成测试、123/123 接口冒烟全绿</span>，异常均返回具体到题号与轮次的错误码。范围与限制：并发约束依赖 MySQL 唯一索引。
+    </Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>源码：interview-backend/.../session/SessionService.java L397–L525</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>08 / 12</Text>
+  </Box>
+</Slide>

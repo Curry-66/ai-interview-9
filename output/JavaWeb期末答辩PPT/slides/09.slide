@@ -1,0 +1,57 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>八、技术难点二｜让大模型输出可核验</Text>  </Box>
+
+  <Box style={{ marginTop: 48, flexDirection: 'row', gap: 16, height: 232 }}>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 16, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>约束：模型是参考引擎，不是裁决者</Text>
+      <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.42 }}>
+        真实模型可能超时、返回格式波动，甚至引用知识库之外的说法。若直接让模型打总分，评分既不可解释也不可复现。
+      </Text>
+      <Box style={{ background: '#E8EFF8', borderRadius: 6, padding: '10px 14px' }}>
+        <Text style={{ fontSize: 16, color: '#0E3F8C', lineHeight: 1.4 }}>
+          <span style={{ fontWeight: 'bold' }}>方案：</span>先查库取证据 → 组装受限上下文 → 轻量检索 → 业务层做池外硬过滤与维度校验，缺证据维度直接判报告 FAILED 而不编分。
+        </Text>
+      </Box>
+    </Box>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 16, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>异步报告与 SSE 追问的工程边界</Text>
+      <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.42 }}>
+        · 报告异步生成：DAO 写入与模型调用分离事务，避免长事务锁表；重复触发走唯一约束复用。<br />
+        · SSE 追问四态：READY→409、PENDING→300ms 轮询推 follow_up/done、FAILED→error、超时→FOLLOW_UP_TIMEOUT。<br />
+        · token 兜底鉴权：EventSource 无请求头也能安全订阅。
+      </Text>
+      <Text style={{ fontSize: 16, color: '#0E3F8C', fontWeight: 'bold' }}>前端：EventSource 订阅＋断线最多重订 2 次＋失败可重试</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 14, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 12, height: 186, justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 19, color: '#0E3F8C', fontWeight: 'bold' }}>标出决定结果的几行（真实源码 · SessionService）</Text>
+    <Box style={{ flexDirection: 'row', gap: 12 }}>
+      <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 6, padding: '9px 12px' }}>
+        <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold', marginBottom: 4 }}>① 池外引用硬过滤 · L620–L636</Text>
+        <Text style={{ fontSize: 11, color: '#1A2230', fontFamily: 'Consolas', lineHeight: 1.35 }}>Set&lt;String&gt; valid = pool codes;{'\n'}List&lt;String&gt; kept = refs.stream(){'\n'}  .filter(valid::contains).distinct().toList();{'\n'}d.put("kbRefs", kept);  // 池外编号一律剔除</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 6, padding: '9px 12px' }}>
+        <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold', marginBottom: 4 }}>② 未作答强制置空 · L1040–L1052</Text>
+        <Text style={{ fontSize: 11, color: '#1A2230', fontFamily: 'Consolas', lineHeight: 1.35 }}>if (un) {'{'}{'\n'}  r.put("score", null);{'\n'}  r.put("comment", "未作答（不计入平均分）");{'\n'}  r.remove("highlight");{'\n'}</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 6, padding: '9px 12px' }}>
+        <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold', marginBottom: 4 }}>③ 分母只算已作答 · L1159–L1172</Text>
+        <Text style={{ fontSize: 11, color: '#1A2230', fontFamily: 'Consolas', lineHeight: 1.35 }}>for (Map row : perQ) {'{'}{'\n'}  Object score = row.get("score");{'\n'}  if (!(score instanceof Number)) continue;{'\n'}  sum += d; n++;{'\\n'}  // 未作答不进分母</Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 12, background: '#0E3F8C', borderRadius: 8, padding: '11px 24px', height: 112, justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 19, color: '#FFFFFF', fontWeight: 'bold' }}>验证结果（真实模型链路）</Text>
+    <Text style={{ fontSize: 17, color: '#E8EFF8', lineHeight: 1.42 }}>
+      真实追问 1 秒返回针对作答偏差的追问；5 题 15 轮全链路报告 8 秒生成；同题双样本 <span style={{ color: '#FFC107', fontWeight: 'bold' }}>23/23</span> 通过，报告能回指出处而不虚构引用。仍有的限制：早期检索为词频匹配，跨语义同义表达召回有限——已由 P4 的 IDF 加权与同义 token 补齐。
+    </Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>源码：SessionService.java L615–L636 · L1040–L1052 · L1159–L1172</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>09 / 12</Text>
+  </Box>
+</Slide>

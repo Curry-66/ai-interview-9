@@ -1,0 +1,48 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>二、同类软件调研｜调研后改了什么设计</Text>  </Box>
+
+  <Box style={{ marginTop: 48, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: '14px 20px' }}>
+    <Text style={{ fontSize: 17, color: '#4A5568' }}>
+      对照对象（公开资料核对 2026-12-28）：<span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>牛客 AI 模拟面试</span> · <span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>面多多</span> · <span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>智面官</span> · <span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>Interview Buddy（澳）</span> · <span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>MockInterview.net</span>
+    </Text>
+  </Box>
+
+  <Box style={{ marginTop: 14, height: 356 }}>
+    <Table
+      style={{ width: '100%', height: '100%' }}
+      defaultTextStyle={{ fontSize: 18, textAlign: 'left', color: '#1A2230' }}
+      defaultCellStyle={{ border: { left: { width: 1, color: '#D6DCE5' }, right: { width: 1, color: '#D6DCE5' }, top: { width: 1, color: '#D6DCE5' }, bottom: { width: 1, color: '#D6DCE5' } } }}
+      cells={[
+        [
+          { text: '用户要完成什么', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+          { text: '同类方案已做到', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+          { text: '仍有哪些不足', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+          { text: '本组最终实现了什么', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+        ],
+        [{ text: '按岗位练面试', textStyle: { bold: true, color: '#0E3F8C' } }, '大厂面经、1 万+ 题库、12 行业 200+ 岗位', '题目与岗位脱节，无法验证岗位能力', { text: '7 岗位 / 73 题 / 四类题型；JD 关键词加权组卷＋定制套卷固定题序', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '得到可信反馈', textStyle: { bold: true, color: '#0E3F8C' } }, '四维 scorecard、逐字引用评分（仅 MockInterview.net 公开）', '分数无出处或引用锚点不指向考点', { text: '知识库条目编号引用＋池外硬过滤；缺证据维度判生成失败', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '持续补弱项', textStyle: { bold: true, color: '#0E3F8C' } }, '错题本、历史记录、单题重复轨迹', '只重复旧题，容易背答案而非迁移', { text: 'SM-2 间隔复习队列＋到期一键变式专项加练', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '复盘与计划', textStyle: { bold: true, color: '#0E3F8C' } }, '面试记录、My Interviews 追踪', '记录不可核验，缺少可执行的改进任务', { text: '同题双样本一致性对照＋报告一键生成打卡计划', textStyle: { color: '#0E3F8C', bold: true } }],
+      ]}
+    />
+  </Box>
+
+  <Box style={{ marginTop: 16, flexDirection: 'row', gap: 16, height: 118 }}>
+    <Box style={{ flex: 1, background: '#E8EFF8', borderLeft: '6px solid #1E4FA8', borderRadius: 6, padding: '14px 22px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.45 }}>
+        <span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>调研改变了设计：</span>从「提供题目」转向「按岗位组卷 → 证据化反馈 → 间隔复习 → 可执行计划」四条新增业务流程，均已成为可验收的独立闭环。
+      </Text>
+    </Box>
+    <Box style={{ width: 340, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: '14px 18px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.45 }}>
+        口径说明：「未公开」≠「不具备」；厂商自述指标不作行业基准。完整对照表见附录与 docs/同类产品对照.md。
+      </Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>依据：docs/同类产品对照.md §2 横向能力对照矩阵（核对日期 2026-12-28）</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>03 / 12</Text>
+  </Box>
+</Slide>

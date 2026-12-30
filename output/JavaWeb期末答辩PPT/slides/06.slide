@@ -1,0 +1,84 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>五、核心业务闭环｜正常与异常如何结束</Text>  </Box>
+
+  <Box style={{ marginTop: 48, flexDirection: 'row', alignItems: 'stretch', gap: 8 }}>
+    <Box style={{ width: 206, height: 214, background: '#0E3F8C', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 20, color: '#FFFFFF', fontWeight: 'bold' }}>① 发起面试</Text>
+      <Text style={{ fontSize: 15, color: '#E8EFF8', lineHeight: 1.45 }}>岗位与模式校验<br />题单快照固化<br />D4 10s 防双击</Text>
+      <Box style={{ background: '#1E4FA8', borderRadius: 5, padding: '7px 10px' }}>
+        <Text style={{ fontSize: 13, color: '#FFFFFF', lineHeight: 1.35 }}>关键判断：题库就绪且模式合法</Text>
+      </Box>
+    </Box>
+    <Box style={{ width: 26, justifyContent: 'center', alignItems: 'center' }}>
+      <Text style={{ fontSize: 24, color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+    </Box>
+    <Box style={{ width: 206, height: 214, background: '#E8EFF8', border: '1px solid #3D7BD9', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>② 提交答案</Text>
+      <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.45 }}>提交即定稿<br />answerToken 幂等<br />D5 乐观锁</Text>
+      <Box style={{ background: '#FFFFFF', border: '1px solid #C9D9F0', borderRadius: 5, padding: '7px 10px' }}>
+        <Text style={{ fontSize: 13, color: '#0E3F8C', lineHeight: 1.35 }}>关键判断：token 未命中且版本一致</Text>
+      </Box>
+    </Box>
+    <Box style={{ width: 26, justifyContent: 'center', alignItems: 'center' }}>
+      <Text style={{ fontSize: 24, color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+    </Box>
+    <Box style={{ width: 206, height: 214, background: '#E8EFF8', border: '1px solid #3D7BD9', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>③ 动态追问</Text>
+      <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.45 }}>最多 2 轮<br />先查库再调模型<br />SSE 逐态推送</Text>
+      <Box style={{ background: '#FFFFFF', border: '1px solid #C9D9F0', borderRadius: 5, padding: '7px 10px' }}>
+        <Text style={{ fontSize: 13, color: '#0E3F8C', lineHeight: 1.35 }}>关键判断：轮次未满 2 且模型返回可用</Text>
+      </Box>
+    </Box>
+    <Box style={{ width: 26, justifyContent: 'center', alignItems: 'center' }}>
+      <Text style={{ fontSize: 24, color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+    </Box>
+    <Box style={{ width: 206, height: 214, background: '#E8EFF8', border: '1px solid #3D7BD9', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>④ 证据化报告</Text>
+      <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.45 }}>四维评分<br />知识库引用<br />生成后只读</Text>
+      <Box style={{ background: '#FFFFFF', border: '1px solid #C9D9F0', borderRadius: 5, padding: '7px 10px' }}>
+        <Text style={{ fontSize: 13, color: '#0E3F8C', lineHeight: 1.35 }}>关键判断：已答数 ≥ 1 且引用在池内</Text>
+      </Box>
+    </Box>
+    <Box style={{ width: 26, justifyContent: 'center', alignItems: 'center' }}>
+      <Text style={{ fontSize: 24, color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+    </Box>
+    <Box style={{ width: 206, height: 214, background: '#E8EFF8', border: '1px solid #3D7BD9', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>⑤ 弱项复习</Text>
+      <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.45 }}>score≤2 入队<br />SM-2 调度<br />到期转专项</Text>
+      <Box style={{ background: '#FFFFFF', border: '1px solid #C9D9F0', borderRadius: 5, padding: '7px 10px' }}>
+        <Text style={{ fontSize: 13, color: '#0E3F8C', lineHeight: 1.35 }}>关键判断：score≤2 即写入复习队列</Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 14, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: '16px 20px', height: 306, justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>四条异常分支：每个中断都有明确错误码与恢复入口</Text>
+    <Box style={{ flexDirection: 'row', gap: 12 }}>
+      <Box style={{ flex: 1, background: '#F7F9FC', borderLeft: '4px solid #D9534F', borderRadius: 6, padding: '12px 14px' }}>
+        <Text style={{ fontSize: 17, color: '#D9534F', fontWeight: 'bold' }}>重复提交</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.4, marginTop: 4 }}>同 token 返回首次定稿时间<br />replay=true，不重复调模型<br />用户看到的仍是同一份答案</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#F7F9FC', borderLeft: '4px solid #D9534F', borderRadius: 6, padding: '12px 14px' }}>
+        <Text style={{ fontSize: 17, color: '#D9534F', fontWeight: 'bold' }}>并发覆盖</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.4, marginTop: 4 }}>version 不匹配 → 409<br />VERSION_CONFLICT，前端回拉<br />旧答案不被静默覆盖</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#F7F9FC', borderLeft: '4px solid #D9534F', borderRadius: 6, padding: '12px 14px' }}>
+        <Text style={{ fontSize: 17, color: '#D9534F', fontWeight: 'bold' }}>追问失败</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.4, marginTop: 4 }}>答案已保存，SSE 推 error<br />页面露出「重试生成追问」<br />主问照常计入分母</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#F7F9FC', borderLeft: '4px solid #D9534F', borderRadius: 6, padding: '12px 14px' }}>
+        <Text style={{ fontSize: 17, color: '#D9534F', fontWeight: 'bold' }}>24h 未活动</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.4, marginTop: 4 }}>懒判定转 ABANDONED<br />保留作答可回放，不生成报告<br />可回放但不产出新证据</Text>
+      </Box>
+    </Box>
+    <Box style={{ background: '#E8EFF8', borderRadius: 6, padding: '10px 16px' }}>
+      <Text style={{ fontSize: 17, color: '#0E3F8C', fontWeight: 'bold' }}>闭环判据：正常能到报告与复习队列，异常有明确错误码与恢复入口，最终结果可核验。</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>依据：docs/需求基线.md §6 状态机 · §7 AI 兜底 C1–C5 · §8 幂等 D1–D5</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>06 / 12</Text>
+  </Box>
+</Slide>

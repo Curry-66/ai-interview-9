@@ -1,0 +1,69 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>九、测试安排｜按业务风险分层验证</Text>  </Box>
+
+  <Box style={{ marginTop: 48, height: 348 }}>
+    <Table
+      style={{ width: '100%', height: '100%' }}
+      defaultTextStyle={{ fontSize: 17, textAlign: 'left', color: '#1A2230' }}
+      defaultCellStyle={{ border: { left: { width: 1, color: '#D6DCE5' }, right: { width: 1, color: '#D6DCE5' }, top: { width: 1, color: '#D6DCE5' }, bottom: { width: 1, color: '#D6DCE5' } } }}
+      cells={[
+        [
+          { text: '要验证的内容', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+          { text: '检查方式', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+          { text: '怎样判断通过', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+          { text: '实测结果', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+        ],
+        [{ text: '核心业务', textStyle: { bold: true, color: '#0E3F8C' } }, '从登录、开场、逐题作答走到报告与复习队列', '用户达成目标，报告与队列结果与约定一致', { text: '全链路通过', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '边界与异常', textStyle: { bold: true, color: '#0E3F8C' } }, '重复提交、旧版本并发、追问失败、超时与未活动', '返回明确错误码，用户可重试或明确结束', { text: '异常分支全绿', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '迭代影响', textStyle: { bold: true, color: '#0E3F8C' } }, '新增业务线后重跑旧用例＋新增用例', '原有行为不回归，新需求被逐一验证', { text: '131/131 通过', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '接口证据', textStyle: { bold: true, color: '#0E3F8C' } }, 'openapi 与 JUnit 逐条互查', '每个 HTTP 操作都有独立用例且契约一致', { text: '61/61 一致', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '真实模型链路', textStyle: { bold: true, color: '#0E3F8C' } }, '真实追问与全链路报告＋同题双样本', '追问贴合作答偏差，报告有引用不虚构', { text: '23/23 通过', textStyle: { color: '#0E3F8C', bold: true } }],
+      ]}
+    />
+  </Box>
+
+  <Box style={{ marginTop: 14, flexDirection: 'row', gap: 14, height: 150 }}>
+    <Box style={{ width: 300, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 18, color: '#0E3F8C', fontWeight: 'bold' }}>版本与环境</Text>
+      <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.42 }}>
+        Spring Boot 3.3.5 / Java 17<br />
+        MySQL 8 · Vue 3 + Vite 5<br />
+        dev 5174 与单 jar 8081 双形态巡检
+      </Text>
+    </Box>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Text style={{ fontSize: 18, color: '#0E3F8C', fontWeight: 'bold' }}>各层实测通过量</Text>
+        <Text style={{ fontSize: 14, color: '#4A5568' }}>四层均满额通过，无红灯</Text>
+      </Box>
+      <Box style={{ flexDirection: 'row', gap: 8 }}>
+        <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: '9px 12px', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 14, color: '#4A5568' }}>单元与集成</Text>
+          <Text style={{ fontSize: 23, color: '#0E3F8C', fontWeight: 'bold' }}>131/131</Text>
+          <Text style={{ fontSize: 13, color: '#1E4FA8' }}>通过率 100%</Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: '9px 12px', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 14, color: '#4A5568' }}>接口冒烟</Text>
+          <Text style={{ fontSize: 23, color: '#0E3F8C', fontWeight: 'bold' }}>123/123</Text>
+          <Text style={{ fontSize: 13, color: '#1E4FA8' }}>通过率 100%</Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: '9px 12px', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 14, color: '#4A5568' }}>契约互查</Text>
+          <Text style={{ fontSize: 23, color: '#0E3F8C', fontWeight: 'bold' }}>61/61</Text>
+          <Text style={{ fontSize: 13, color: '#1E4FA8' }}>通过率 100%</Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: '9px 12px', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 14, color: '#4A5568' }}>同题双样本</Text>
+          <Text style={{ fontSize: 23, color: '#0E3F8C', fontWeight: 'bold' }}>23/23</Text>
+          <Text style={{ fontSize: 13, color: '#1E4FA8' }}>通过率 100%</Text>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>依据：docs/发布前测试记录.md §15–§16 · docs/evidence/endpoint-coverage.md</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>10 / 12</Text>
+  </Box>
+</Slide>

@@ -1,0 +1,150 @@
+{
+  "meta": {
+    "deck": "JavaWeb 期末答辩 PPT（5 分钟 · 12 页）",
+    "skill": "ppt-illustration-design (aixia)",
+    "stage": "阶段2–5 已完成：配图清单 → 落地 → 质量自检（2026-12-30）",
+    "学段判定": "大学/职校（JavaWeb 期末项目答辩）— 关键词命中：期末项目、答辩、JavaWeb 课程、Sprint 计划、JUnit/接口契约/竞品调研 ≥3 项，无冲突 → 高置信度",
+    "风格档位": "academic（档位 D · 大学/职校）",
+    "风格令牌": {
+      "主色": "#1E4FA8 学术蓝（沿用项目已有 PPT 主题，避免风格跳变）",
+      "深色": "#0E3F8C",
+      "浅色": "#E8EFF8 / #F0F5FC",
+      "中色": "#3D7BD9",
+      "警示": "#D9534F（单页 ≤3%）",
+      "数据黄": "#FFC107（单页 ≤3%）",
+      "文本": "#1A2230 / #4A5568 / #8B97A8",
+      "线框": "#D6DCE5",
+      "背景": "#FFFFFF / #F7F9FC",
+      "线条": "1-1.5px 严格等宽，无阴影，圆角 0-4px，无装饰性渐变",
+      "饱和度": "0.30-0.50 低饱和，学科惯例优先"
+    },
+    "说明": "aixia 档位 D 原始令牌为石墨灰 #2C3E50 + 深青 #16697A；但本套 PPT 已有成型主题（学术蓝），铁律 4「风格不跳变」要求全套统一，故把档位 D 的低饱和/等宽线/无装饰原则迁移到学术蓝色板，且与项目现有视觉一致。",
+    "交付说明": "12 页全部由 slidep DSL 原生矢量组件（Box/Table/Text/Image）落地，不依赖外部 SVG 文件，因此主题令牌（学术蓝 #1E4FA8/#0E3F8C/#E8EFF8、1–1.5px 等宽线、圆角 6–8px、无阴影）全册统一。第 11 页三张证据图为 2026-12-30 当天从真实服务实录，非旧版界面素材。"
+  },
+  "slides": [
+    {
+      "slide": 1,
+      "need_image": false,
+      "role": "封面",
+      "key_point": "项目名、组号、成员与一句话定位",
+      "reason": "封面用排版承载全部要素，学术风场景规范要求封面禁人物大头照/装饰插画；加图反而稀释信息"
+    },
+    {
+      "slide": 2,
+      "need_image": true,
+      "role": "对比化",
+      "key_point": "用户原来在哪一步受阻：原工作流程 vs 使用系统后流程",
+      "visual_brief": "左右双泳道对比图：上泳道『刷题式准备』四步线性流程，其中两步标红（无真实追问、反馈不可核验），末端连到『练了很久仍说不清薄弱点』；下泳道『使用系统后』闭环五步，其中三步标蓝（动态追问、证据化评分、弱项入队），末端连到『每次练习都留下可核验证据』",
+      "method": "DSL 原生矢量图（Box/Text 组件，主题令牌内）",
+      "layout": "image-top-text-bottom",
+      "caption": "同一需求的两种流程对比：闭环训练把「反馈」变成可核验的证据",
+      "source": "基于 docs/需求基线.md §4 用户故事 S03-S13 与 §5 BR3/BR6 自主绘制"
+    },
+    {
+      "slide": 3,
+      "need_image": true,
+      "role": "对比化 + 数据可视化",
+      "key_point": "调研后改了什么设计：同类产品能力边界 vs 本组实现",
+      "visual_brief": "横向对照矩阵图：6 个能力维度 × 5 个竞品 + 本项目，用色块标注『公开/未公开/已实现』，突出本项目在『证据引用』『未作答处理』『追问透明度』三列的独有实现",
+      "method": "DSL 原生矢量图（Box/Text 组件，主题令牌内）",
+      "layout": "image-top-text-bottom",
+      "caption": "竞品公开能力边界（牛客/面多多/智面官/Interview Buddy/MockInterview.net）与本项目实现对照",
+      "source": "基于 docs/同类产品对照.md §2 横向能力对照矩阵绘制，资料核对日期 2026-12-28"
+    },
+    {
+      "slide": 4,
+      "need_image": true,
+      "role": "空间化",
+      "key_point": "系统怎样支撑业务：前后端框架、数据库及关键依赖的数据流",
+      "visual_brief": "三层架构图：前端展示层（Vue3+Vite5+Element Plus）→ 业务层（Spring Boot 3.3.5，五个业务域 + 幂等锁/登录墙/SSE）→ 数据层（MySQL 8 十二表 + Flyway V1-V12）；旁挂 DeepSeek 旁路依赖，用虚线连到业务层并标注『参考引擎，裁决在业务层』",
+      "method": "DSL 原生矢量图（Box/Text 组件，主题令牌内）",
+      "layout": "image-top-text-bottom",
+      "caption": "数据流：前端 → 业务后端 → 持久化与模型服务，模型只做参考",
+      "source": "基于 docs/需求基线.md §11 技术栈与 interview-backend 实际依赖绘制"
+    },
+    {
+      "slide": 5,
+      "need_image": false,
+      "role": "无",
+      "key_point": "用户能完成哪些业务：六条业务线的角色、目标、结果、验收",
+      "reason": "本页为 6 行 × 4 列信息表，表格本身就是最优载体；插图会与之争夺注意力"
+    },
+    {
+      "slide": 6,
+      "need_image": true,
+      "role": "过程化",
+      "key_point": "正常和异常时如何结束：放大一张流程图讲清关键判断、异常处置、恢复方式",
+      "visual_brief": "标准面试闭环放大流程图，五步主链（发起→提交→追问→报告→复习），每步下方挂异常分支与恢复动作：重复提交→返回首次结果、版本冲突→409+回拉、追问失败→已存答案+重试入口、24h 未活动→懒判定 ABANDONED；五个步骤各补一行「关键判断」（题库就绪且模式合法 / token 未命中且版本一致 / 轮次未满 2 且模型返回可用 / 已答数 ≥ 1 且引用在池内 / score≤2 即写入复习队列）",
+      "method": "DSL 原生矢量图（Box/Text 组件，主题令牌内）",
+      "layout": "图上文下（流程图放大为主角，关键判断嵌在每步卡片内）",
+      "caption": "标准面试五步闭环与四条异常处置路径",
+      "source": "基于 docs/需求基线.md §6 状态机、§7 AI 兜底 C1-C5、§8 幂等 D1-D5 绘制"
+    },
+    {
+      "slide": 7,
+      "need_image": true,
+      "role": "对比化",
+      "key_point": "哪些功能最有价值：3 个亮点的改进前→改进后对照",
+      "visual_brief": "三行对照图，每行『原来的困难 → 本组设计 → 可观察效果』三段箭头串联，箭头中间标出对应的落地机制（SM-2 阶梯 / JD 关键词加权 / 先查库再调用）",
+      "method": "DSL 原生矢量图（Box/Text 组件，主题令牌内）",
+      "layout": "image-top-text-bottom",
+      "caption": "三项高价值改进：困难—设计—效果同条件对照",
+      "source": "基于 docs/实用性增量说明.md 与 docs/第九组后续改进验证记录.md 绘制"
+    },
+    {
+      "slide": 8,
+      "need_image": true,
+      "role": "具象化（代码证据）",
+      "key_point": "第一个难点：幂等与并发如何不破坏数据（标出关键代码）",
+      "visual_brief": "关键代码块：SessionService.submitAnswer 的三段防线——① selectOne(answerToken) 命中即 replay 返回；② update(...eq(version, clientVersion)) 更新数为 0 抛 VERSION_CONFLICT；③ 事务回滚后回查首次结果补 replay",
+      "method": "DSL 代码块组件（等宽字体 + 行号）+ 旁注",
+      "layout": "left-text-right-image",
+      "caption": "SessionService.submitAnswer：幂等命中、乐观锁裁决、并发回查三道防线",
+      "source": "interview-backend/src/main/java/com/interview/session/SessionService.java L397-525（真实源码）"
+    },
+    {
+      "slide": 9,
+      "need_image": true,
+      "role": "具象化（代码证据）",
+      "key_point": "第二个难点：让大模型输出可核验（无证据不出分）",
+      "visual_brief": "关键代码块：sanitizeKbRefs 硬过滤（引用池外编号一律剔除）+ BR3 归一化（未作答强制 score=null）+ averageAnsweredScore（分母只含已作答）",
+      "method": "DSL 代码块组件（等宽字体 + 行号）+ 旁注",
+      "layout": "left-text-right-image",
+      "caption": "SessionService：池外引用硬过滤、未作答强制置空、分母只算已作答",
+      "source": "interview-backend/src/main/java/com/interview/session/SessionService.java L615-645、L1025-1060、L1159-1172（真实源码）"
+    },
+    {
+      "slide": 10,
+      "need_image": true,
+      "role": "数据可视化",
+      "key_point": "如何安排测试：业务风险、测试方法、通过条件与实测结果",
+      "visual_brief": "测试结果条形图：单元与集成 131/131、接口冒烟 123/123、契约互查 61/61、同题双样本 23/23、页面巡检 57/57×2、一致性 26/26，全部满格呈现，配 JaCoCo 行覆盖 82.05% 标注",
+      "method": "DSL 原生矢量图（Box/Text 组件，主题令牌内）",
+      "layout": "image-top-text-bottom",
+      "caption": "各层测试的实测通过量（全部为满额通过）",
+      "source": "docs/发布前测试记录.md §15-§16、docs/evidence/endpoint-coverage.md、docs/evidence/group9/summary.json"
+    },
+    {
+      "slide": 11,
+      "need_image": true,
+      "role": "具象化（真实界面证据）",
+      "key_point": "怎样验收一项功能：同一用例的操作、预期、实际结果与核验",
+      "visual_brief": "真实系统截图三段：左=面试作答界面（进行中 1/5 题）、中=评估报告（四维雷达+逐条评语+KB 引用）、右=报告轮次证据链（SUPERSEDED/VALID 映射）",
+      "method": "真实截图（材料图）+ 图注",
+      "layout": "three-column",
+      "caption": "同一用例的三段核验：作答 → 报告 → 轮次证据链（均为 12-30 真实服务界面）",
+      "source": "2026-12-30 实录：会话 #288（自建套卷 5 题 · dev 5174 + MySQL 8 · 报告 4/5 · 跨轮改口 1 次）；原图 output/JavaWeb期末答辩PPT/assets/raw-{interview-live-top,report-live,evidence-live}.png，裁切脚本 .slidep/crop_live_evidence.py"
+    },
+    {
+      "slide": 12,
+      "need_image": true,
+      "role": "过程化",
+      "key_point": "AI 怎样影响团队开发：决策归团队、执行借 AI",
+      "visual_brief": "一次真实迭代的分工与验证闭环：任务定义（团队）→ AI 执行（迁移草案/DTO/页面骨架/断言模板）→ 人工把关（公式与约束定义、唯一约束审定）→ 回归验证（返工三项：缓存串用、异步事务时序、静态资源未覆盖）→ 沉淀约定",
+      "method": "DSL 原生矢量图（Box/Text 组件，主题令牌内）",
+      "layout": "image-top-text-bottom",
+      "caption": "一次真实迭代的 AI 协作闭环与三处人工返工点",
+      "source": "基于 docs/Sprint计划与完成记录.md 与 docs/第九组后续改进清单.md 绘制"
+    }
+  ]
+}

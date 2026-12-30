@@ -1,0 +1,44 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>四、已实现业务｜用户能完成哪些业务</Text>  </Box>
+
+  <Box style={{ marginTop: 48, height: 400 }}>
+    <Table
+      style={{ width: '100%', height: '100%' }}
+      defaultTextStyle={{ fontSize: 18, textAlign: 'left', color: '#1A2230' }}
+      defaultCellStyle={{ border: { left: { width: 1, color: '#D6DCE5' }, right: { width: 1, color: '#D6DCE5' }, top: { width: 1, color: '#D6DCE5' }, bottom: { width: 1, color: '#D6DCE5' } } }}
+      cells={[
+        [
+          { text: '业务线', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+          { text: '角色 / 目标', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+          { text: '系统结果', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+          { text: '验收情况', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#0E3F8C' } } },
+        ],
+        [{ text: '标准 / 快问 / 压力 / 专项面试', textStyle: { bold: true, color: '#0E3F8C' } }, '练习者 · 完成岗位模拟', '按模式组卷、逐轮追问、可定稿与提前结束', { text: '已验收', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '报告与证据包', textStyle: { bold: true, color: '#0E3F8C' } }, '练习者 · 看懂得分依据', '四维评分＋逐题评语＋知识库引用＋导出', { text: '已验收', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '错题复习队列', textStyle: { bold: true, color: '#0E3F8C' } }, '练习者 · 按间隔补弱项', '弱题入队、SM-2 掌握/延后、到期转专项', { text: '已验收', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '收藏夹与自建套卷', textStyle: { bold: true, color: '#0E3F8C' } }, '练习者 · 固定题序反复练', '收藏题目、1–20 题组卷、快照开考', { text: '已验收', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: 'JD 匹配定制组卷', textStyle: { bold: true, color: '#0E3F8C' } }, '管理员/练习者 · 贴岗训练', '60+ 技术词典提取关键词、加权命中排序', { text: '已验收', textStyle: { color: '#0E3F8C', bold: true } }],
+        [{ text: '学习计划与打卡', textStyle: { bold: true, color: '#0E3F8C' } }, '练习者 · 执行改进任务', '报告一键生成计划、逐日打卡与归档', { text: '已验收', textStyle: { color: '#0E3F8C', bold: true } }],
+      ]}
+    />
+  </Box>
+
+  <Box style={{ marginTop: 18, flexDirection: 'row', gap: 16, height: 106 }}>
+    <Box style={{ flex: 1, background: '#0E3F8C', borderRadius: 8, padding: '16px 22px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.45 }}>
+        <span style={{ color: '#FFC107', fontWeight: 'bold' }}>本场详讲：</span>标准面试闭环（第 6 页）——它串联幂等、追问、评分与复习，是全部业务的主干。
+      </Text>
+    </Box>
+    <Box style={{ width: 330, background: '#E8EFF8', borderRadius: 6, padding: '14px 20px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>
+        五条业务线各有独立的资源生命周期与状态机，非同一流程拆路径。
+      </Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>依据：docs/需求基线.md §16–§20（V7–V12 迁移）</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>05 / 12</Text>
+  </Box>
+</Slide>

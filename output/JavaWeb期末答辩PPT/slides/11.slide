@@ -1,0 +1,59 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>十、完整验收｜同一用例的三段核验</Text>  </Box>
+
+  <Box style={{ marginTop: 48, flexDirection: 'row', gap: 14, height: 428 }}>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 12, justifyContent: 'space-between' }}>
+      <Box>
+        <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>左｜条件与预期</Text>
+        <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 4 }}>dev 5174 + MySQL 8（同套代码亦打进单 jar 8081）</Text>
+      </Box>
+      <Image src="assets/p11-a-interview.png" style={{ width: '100%', height: 201, objectFit: 'contain', borderRadius: 4, border: '1px solid #D6DCE5' }} />
+      <Box style={{ gap: 5 }}>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.38 }}>· 初始：自建套卷 5 题（技术/项目/场景/行为）</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.38 }}>· 输入：逐题作答即定稿，每题按模型追问再补答</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.38 }}>· 预期：5 题闭环后进入 PENDING_REPORT，报告可查看并导出</Text>
+      </Box>
+      <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold' }}>录屏 00:20–01:35：完整操作入口</Text>
+    </Box>
+
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 12, justifyContent: 'space-between' }}>
+      <Box>
+        <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>中｜操作与响应</Text>
+        <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 4 }}>作答 → 报告生成落定</Text>
+      </Box>
+      <Image src="assets/p11-b-report.png" style={{ width: '100%', height: 201, objectFit: 'contain', borderRadius: 4, border: '1px solid #D6DCE5' }} />
+      <Box style={{ gap: 5 }}>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.38 }}>· 开场：题单快照写库，管理端改动不影响在途会话</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.38 }}>· 作答：同 token 重放返回 replay=true，不重复调模型</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.38 }}>· 报告：四维评分 4/5 ＋逐条评语＋知识库引用编号</Text>
+      </Box>
+      <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold' }}>录屏 01:35–02:10：异常处置与恢复</Text>
+    </Box>
+
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 12, justifyContent: 'space-between' }}>
+      <Box>
+        <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>右｜核验与结论</Text>
+        <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 4 }}>轮次证据链逐条对应</Text>
+      </Box>
+      <Image src="assets/p11-c-evidence.png" style={{ width: '100%', height: 201, objectFit: 'contain', borderRadius: 4, border: '1px solid #D6DCE5' }} />
+      <Box style={{ gap: 5 }}>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.38 }}>· 用 session_id 关联作答、追问与报告，核对轮次</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.38 }}>· 改口轮标「已作废」，评分只引用有效轮</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.38 }}>· 结论：预期与实际一致，用例通过</Text>
+      </Box>
+      <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold' }}>录屏 02:10–02:45：角色切换与核验</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 12, background: '#E8EFF8', borderLeft: '6px solid #1E4FA8', borderRadius: 6, padding: '10px 24px' }}>
+    <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.4 }}>
+      <span style={{ color: '#0E3F8C', fontWeight: 'bold' }}>回归与局限：</span>dev 5174 与单 jar 8081 双形态巡检 57/57 × 2、同题双样本 23/23 通过；三张截图取自 2026-12-30 实录会话 #288，非构造数据。
+    </Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>截图来源：2026-12-30 实录 · 会话 #288（自建套卷 5 题 · 报告 4/5 · 跨轮改口 1 次）</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>11 / 12</Text>
+  </Box>
+</Slide>

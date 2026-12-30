@@ -1,0 +1,79 @@
+<Slide style={{ width: 1280, height: 720, padding: 40, background: '#F7F9FC' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 72, background: '#1E4FA8', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px' }}>
+    <Text style={{ fontSize: 32, color: '#FFFFFF', fontWeight: 'bold' }}>十一、大模型开发心得｜决策归团队，执行借 AI</Text>  </Box>
+
+  <Box style={{ marginTop: 48, flexDirection: 'row', alignItems: 'stretch', gap: 8 }}>
+    <Box style={{ flex: 1, height: 152, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 17, color: '#1E4FA8', fontWeight: 'bold' }}>① 任务定义</Text>
+      <Text style={{ fontSize: 18, color: '#0E3F8C', fontWeight: 'bold' }}>团队</Text>
+      <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.4 }}>在 43 接口之上新增三条业务线</Text>
+      <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.35 }}>产物：接口清单与错误码</Text>
+    </Box>
+    <Box style={{ width: 26, justifyContent: 'center', alignItems: 'center' }}>
+      <Text style={{ fontSize: 24, color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+    </Box>
+    <Box style={{ flex: 1, height: 152, background: '#E8EFF8', border: '1px solid #3D7BD9', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 17, color: '#1E4FA8', fontWeight: 'bold' }}>② 骨架生成</Text>
+      <Text style={{ fontSize: 18, color: '#0E3F8C', fontWeight: 'bold' }}>AI</Text>
+      <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.4 }}>迁移草案、DTO、页面骨架、断言模板</Text>
+      <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.35 }}>产物：可编译的初版</Text>
+    </Box>
+    <Box style={{ width: 26, justifyContent: 'center', alignItems: 'center' }}>
+      <Text style={{ fontSize: 24, color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+    </Box>
+    <Box style={{ flex: 1, height: 152, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 17, color: '#1E4FA8', fontWeight: 'bold' }}>③ 规则审定</Text>
+      <Text style={{ fontSize: 18, color: '#0E3F8C', fontWeight: 'bold' }}>团队</Text>
+      <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.4 }}>定义 SM-2 与加权公式，审定唯一约束</Text>
+      <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.35 }}>产物：可验证的约束</Text>
+    </Box>
+    <Box style={{ width: 26, justifyContent: 'center', alignItems: 'center' }}>
+      <Text style={{ fontSize: 24, color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+    </Box>
+    <Box style={{ flex: 1, height: 152, background: '#E8EFF8', border: '1px solid #3D7BD9', borderRadius: 8, padding: 14, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 17, color: '#1E4FA8', fontWeight: 'bold' }}>④ 回归验证</Text>
+      <Text style={{ fontSize: 18, color: '#0E3F8C', fontWeight: 'bold' }}>AI + 团队</Text>
+      <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.4 }}>脚本跑通，人工核对断言与契约一致</Text>
+      <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.35 }}>产物：回归记录</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 14, flexDirection: 'row', gap: 16, height: 322 }}>
+    <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 16, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold' }}>三处返工：AI 给不出的判断</Text>
+      <Box style={{ gap: 8 }}>
+        <Box style={{ background: '#FBECEB', borderRadius: 6, padding: '9px 14px', borderLeft: '4px solid #D9534F' }}>
+          <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}><span style={{ color: '#D9534F', fontWeight: 'bold' }}>测试隔离：</span>缓存串用导致断言互相污染</Text>
+        </Box>
+        <Box style={{ background: '#FBECEB', borderRadius: 6, padding: '9px 14px', borderLeft: '4px solid #D9534F' }}>
+          <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}><span style={{ color: '#D9534F', fontWeight: 'bold' }}>事务时序：</span>报告异步触发早于事务提交，线程读不到行</Text>
+        </Box>
+        <Box style={{ background: '#FBECEB', borderRadius: 6, padding: '9px 14px', borderLeft: '4px solid #D9534F' }}>
+          <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}><span style={{ color: '#D9534F', fontWeight: 'bold' }}>静态资源：</span>单 jar 未覆盖新构建的前端产物</Text>
+        </Box>
+      </Box>
+      <Text style={{ fontSize: 15, color: '#4A5568' }}>均由回归脚本暴露后人工修正，未靠「看起来对」放行。</Text>
+    </Box>
+    <Box style={{ flex: 1, background: '#0E3F8C', borderRadius: 8, padding: 16, justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 20, color: '#FFFFFF', fontWeight: 'bold' }}>沉淀下来的开发习惯</Text>
+      <Box style={{ gap: 7 }}>
+        <Text style={{ fontSize: 16, color: '#E8EFF8', lineHeight: 1.4 }}>· 迁移只增不改，历史快照永不被新流程改写</Text>
+        <Text style={{ fontSize: 16, color: '#E8EFF8', lineHeight: 1.4 }}>· 契约先行：先定接口与错误码，再让模型写实现</Text>
+        <Text style={{ fontSize: 16, color: '#E8EFF8', lineHeight: 1.4 }}>· 每个接口配一条独立 JUnit 证据，缺一不合并</Text>
+        <Text style={{ fontSize: 16, color: '#E8EFF8', lineHeight: 1.4 }}>· 领域红线由人定义：幂等键、乐观锁、未作答不计分</Text>
+      </Box>
+      <Box style={{ background: '#FFFFFF', borderRadius: 6, padding: '9px 14px' }}>
+        <Text style={{ fontSize: 16, color: '#0E3F8C', fontWeight: 'bold' }}>结论：AI 承担可验证的实现，人承担不可验证的判断。</Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ marginTop: 14, background: '#E8EFF8', borderLeft: '6px solid #1E4FA8', borderRadius: 6, padding: '11px 24px' }}>
+    <Text style={{ fontSize: 19, color: '#1A2230' }}>回扣项目价值：让每一次模拟面试都留下可核验的证据，让练习从「记住原题」走向「换个问法仍答得对」。</Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>MOCK · 第九组：施桂宇 / 杜彬 / 杜金城 / 许楷 / 文喜锐</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>12 / 12</Text>
+  </Box>
+</Slide>
