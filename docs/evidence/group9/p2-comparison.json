@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-28T08:38:03.151Z",
+  "generatedAt": "2026-12-30T02:15:09.136Z",
   "api": "http://localhost:8081/api/v1",
-  "gitCommit": "8c77880",
-  "provider": "DeepSeek deepseek-chat（真实 Provider，后端 --interview.llm.provider=deepseek）",
+  "gitCommit": "e53c61e",
+  "provider": "unknown",
   "positionId": 1,
   "competencyCode": "DB-INDEX",
   "competencyName": "数据库与索引设计",
@@ -27,8 +27,8 @@
     "执行计划与索引失效排查"
   ],
   "anonymousBeforeReveal": {
-    "id": 3,
-    "userId": 182,
+    "id": 5,
+    "userId": 209,
     "positionId": 1,
     "competencyCode": "DB-INDEX",
     "competencyName": "数据库与索引设计",
@@ -41,8 +41,8 @@
     ],
     "answerA": "变式复答：换到可重复读下的间隙锁场景，我会先看查询走的是快照读还是当前读，再用临键锁范围解释为什么能阻止其他事务插入，以及什么时候会退化成记录锁。",
     "answerB": "首答：我知道 InnoDB 索引底层用 B+ 树，叶子节点有序并保存数据，所以范围查询是顺序扫描；但事务隔离和锁这块我只能背出定义。",
-    "createdAt": "2026-12-28 16:38:03",
-    "updatedAt": "2026-12-28 16:38:03",
+    "createdAt": "2026-12-30 10:15:09",
+    "updatedAt": "2026-12-30 10:15:09",
     "firstQuestionId": null,
     "variantQuestionId": null,
     "firstStem": null,
@@ -87,8 +87,8 @@
     }
   ],
   "reveal": {
-    "id": 3,
-    "userId": 182,
+    "id": 5,
+    "userId": 209,
     "positionId": 1,
     "competencyCode": "DB-INDEX",
     "competencyName": "数据库与索引设计",
@@ -101,8 +101,8 @@
     ],
     "answerA": "变式复答：换到可重复读下的间隙锁场景，我会先看查询走的是快照读还是当前读，再用临键锁范围解释为什么能阻止其他事务插入，以及什么时候会退化成记录锁。",
     "answerB": "首答：我知道 InnoDB 索引底层用 B+ 树，叶子节点有序并保存数据，所以范围查询是顺序扫描；但事务隔离和锁这块我只能背出定义。",
-    "createdAt": "2026-12-28 16:38:03",
-    "updatedAt": "2026-12-28 16:38:03",
+    "createdAt": "2026-12-30 10:15:09",
+    "updatedAt": "2026-12-30 10:15:09",
     "firstQuestionId": 1,
     "variantQuestionId": 12,
     "firstStem": "请讲讲 MySQL 的 InnoDB 为什么选择 B+ 树作为索引结构，相比哈希索引和 B 树优势在哪？",
@@ -165,8 +165,8 @@
     ],
     "explanation": "首答能把 B+ 树结构讲清楚，但事务锁治理是空白；一周后换到完全不同的间隙锁业务背景，复答仍能按“隔离级别→读类型→锁范围→并发异常”的同一组要点解释清楚，并说明了锁退化边界，因此判定为迁移应用而不是复述原题。",
     "verdict": "TRANSFER",
-    "reviewerId": 182,
-    "reviewedAt": "2026-12-28 16:38:03",
+    "reviewerId": 209,
+    "reviewedAt": "2026-12-30 10:15:09",
     "firstSessionId": null,
     "variantSessionId": null
   }

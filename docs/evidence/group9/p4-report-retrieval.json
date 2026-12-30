@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-28T08:38:14.816Z",
+  "generatedAt": "2026-12-30T02:15:14.420Z",
   "api": "http://localhost:8081/api/v1",
-  "gitCommit": "8c77880",
-  "provider": "DeepSeek deepseek-chat（真实 Provider，后端 --interview.llm.provider=deepseek）",
-  "sessionId": 229,
-  "modelMode": "DeepSeek deepseek-chat（真实 Provider，后端 --interview.llm.provider=deepseek）",
+  "gitCommit": "e53c61e",
+  "provider": "unknown",
+  "sessionId": 279,
+  "modelMode": "unknown",
   "citedKbRefs": [
     "KB-001",
     "KB-011",

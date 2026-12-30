@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-28T08:38:03.054Z",
+  "generatedAt": "2026-12-30T02:15:09.005Z",
   "api": "http://localhost:8081/api/v1",
-  "gitCommit": "8c77880",
-  "provider": "DeepSeek deepseek-chat（真实 Provider，后端 --interview.llm.provider=deepseek）",
+  "gitCommit": "e53c61e",
+  "provider": "unknown",
   "position": {
-    "id": 49,
-    "name": "第九组证据岗位-1798447082684",
+    "id": 56,
+    "name": "第九组证据岗位-1798596908603",
     "description": "P1 三任务盲评虚构岗位：数据库、Spring/JVM、高并发排查"
   },
   "jdText": "招聘 Java 后端工程师：精通 MySQL 索引与事务，熟悉 Spring 事务、JVM 性能优化、高并发、消息队列、限流与熔断。",
@@ -43,34 +43,34 @@
   ],
   "questionCount": 10,
   "tagMap": {
-    "263": [
+    "297": [
       "DB-INDEX",
       "NORMAL-BASIC"
     ],
-    "268": [
+    "302": [
       "DB-INDEX",
       "BPLUS-TXN"
     ],
-    "269": [
+    "303": [
       "SPRING-JVM",
       "TXN-PROXY"
     ],
-    "270": [
+    "304": [
       "TROUBLESHOOT",
       "MQ-FLOOD"
     ],
-    "271": [
+    "305": [
       "DB-INDEX",
       "LEFTMOST"
     ],
-    "272": [
+    "306": [
       "SPRING-JVM",
       "GC-PAUSE"
     ]
   },
   "anonymousPaper": {
-    "reviewId": 5,
-    "pairFingerprint": "62565a70a799f2ac",
+    "reviewId": 8,
+    "pairFingerprint": "ab07bc3d99c81e86",
     "tasks": [
       {
         "code": "DB-INDEX",
@@ -110,28 +110,28 @@
       "label": "A",
       "questions": [
         {
-          "questionId": 263,
-          "stem": "请用一个生活例子解释：为什么按顺序排列的数据更适合做范围查找？",
-          "category": "TECH"
-        },
-        {
-          "questionId": 264,
-          "stem": "介绍一次你参加过的校园志愿活动，以及你承担的部分。",
-          "category": "PROJECT"
-        },
-        {
-          "questionId": 265,
-          "stem": "如果原定行程突然改变，你会按什么顺序调整？",
+          "questionId": 304,
+          "stem": "高并发下的消息队列如何做限流与熔断，保证系统稳定？",
           "category": "SCENARIO"
         },
         {
-          "questionId": 266,
-          "stem": "请讲一次你接受他人不同意见的经历。",
-          "category": "BEHAVIOR"
+          "questionId": 306,
+          "stem": "JVM 频繁 Full GC 与高并发请求叠加时，如何做性能优化？",
+          "category": "TECH"
         },
         {
-          "questionId": 267,
-          "stem": "你平时怎样检查一份清单是否遗漏？",
+          "questionId": 302,
+          "stem": "MySQL 索引与事务隔离级别如何配合，避免并发写入异常？",
+          "category": "TECH"
+        },
+        {
+          "questionId": 303,
+          "stem": "Spring 声明式事务在哪些边界会失效，JVM 代理机制如何影响它？",
+          "category": "TECH"
+        },
+        {
+          "questionId": 305,
+          "stem": "MySQL 联合索引为什么会出现索引失效，如何用执行计划验证？",
           "category": "TECH"
         }
       ]
@@ -140,28 +140,28 @@
       "label": "B",
       "questions": [
         {
-          "questionId": 270,
-          "stem": "高并发下的消息队列如何做限流与熔断，保证系统稳定？",
+          "questionId": 297,
+          "stem": "请用一个生活例子解释：为什么按顺序排列的数据更适合做范围查找？",
+          "category": "TECH"
+        },
+        {
+          "questionId": 298,
+          "stem": "介绍一次你参加过的校园志愿活动，以及你承担的部分。",
+          "category": "PROJECT"
+        },
+        {
+          "questionId": 299,
+          "stem": "如果原定行程突然改变，你会按什么顺序调整？",
           "category": "SCENARIO"
         },
         {
-          "questionId": 272,
-          "stem": "JVM 频繁 Full GC 与高并发请求叠加时，如何做性能优化？",
-          "category": "TECH"
+          "questionId": 300,
+          "stem": "请讲一次你接受他人不同意见的经历。",
+          "category": "BEHAVIOR"
         },
         {
-          "questionId": 268,
-          "stem": "MySQL 索引与事务隔离级别如何配合，避免并发写入异常？",
-          "category": "TECH"
-        },
-        {
-          "questionId": 269,
-          "stem": "Spring 声明式事务在哪些边界会失效，JVM 代理机制如何影响它？",
-          "category": "TECH"
-        },
-        {
-          "questionId": 271,
-          "stem": "MySQL 联合索引为什么会出现索引失效，如何用执行计划验证？",
+          "questionId": 301,
+          "stem": "你平时怎样检查一份清单是否遗漏？",
           "category": "TECH"
         }
       ]
@@ -175,73 +175,73 @@
   "judgments": [
     {
       "paper": "A",
-      "questionId": 263,
-      "coveredCodes": [
-        "DB-INDEX"
-      ]
-    },
-    {
-      "paper": "A",
-      "questionId": 264,
-      "coveredCodes": []
-    },
-    {
-      "paper": "A",
-      "questionId": 265,
-      "coveredCodes": []
-    },
-    {
-      "paper": "A",
-      "questionId": 266,
-      "coveredCodes": []
-    },
-    {
-      "paper": "A",
-      "questionId": 267,
-      "coveredCodes": []
-    },
-    {
-      "paper": "B",
-      "questionId": 270,
+      "questionId": 304,
       "coveredCodes": [
         "TROUBLESHOOT"
       ]
     },
     {
-      "paper": "B",
-      "questionId": 272,
+      "paper": "A",
+      "questionId": 306,
       "coveredCodes": [
         "SPRING-JVM"
       ]
     },
     {
-      "paper": "B",
-      "questionId": 268,
+      "paper": "A",
+      "questionId": 302,
+      "coveredCodes": [
+        "DB-INDEX"
+      ]
+    },
+    {
+      "paper": "A",
+      "questionId": 303,
+      "coveredCodes": [
+        "SPRING-JVM"
+      ]
+    },
+    {
+      "paper": "A",
+      "questionId": 305,
       "coveredCodes": [
         "DB-INDEX"
       ]
     },
     {
       "paper": "B",
-      "questionId": 269,
+      "questionId": 297,
       "coveredCodes": [
-        "SPRING-JVM"
+        "DB-INDEX"
       ]
     },
     {
       "paper": "B",
-      "questionId": 271,
-      "coveredCodes": [
-        "DB-INDEX"
-      ]
+      "questionId": 298,
+      "coveredCodes": []
+    },
+    {
+      "paper": "B",
+      "questionId": 299,
+      "coveredCodes": []
+    },
+    {
+      "paper": "B",
+      "questionId": 300,
+      "coveredCodes": []
+    },
+    {
+      "paper": "B",
+      "questionId": 301,
+      "coveredCodes": []
     }
   ],
   "reveal": {
-    "reviewId": 5,
-    "positionId": 49,
+    "reviewId": 8,
+    "positionId": 56,
     "revealed": true,
-    "paperASource": "NORMAL",
-    "paperBSource": "CUSTOM",
+    "paperASource": "CUSTOM",
+    "paperBSource": "NORMAL",
     "judgmentCount": 6,
     "duplicateCount": 0,
     "totalTasks": 3,
@@ -265,20 +265,20 @@
         "customMissed": 0,
         "normalEvidence": [
           {
-            "paper": "A",
-            "questionId": 263,
+            "paper": "B",
+            "questionId": 297,
             "stem": "请用一个生活例子解释：为什么按顺序排列的数据更适合做范围查找？"
           }
         ],
         "customEvidence": [
           {
-            "paper": "B",
-            "questionId": 268,
+            "paper": "A",
+            "questionId": 302,
             "stem": "MySQL 索引与事务隔离级别如何配合，避免并发写入异常？"
           },
           {
-            "paper": "B",
-            "questionId": 271,
+            "paper": "A",
+            "questionId": 305,
             "stem": "MySQL 联合索引为什么会出现索引失效，如何用执行计划验证？"
           }
         ]
@@ -293,13 +293,13 @@
         "normalEvidence": [],
         "customEvidence": [
           {
-            "paper": "B",
-            "questionId": 272,
+            "paper": "A",
+            "questionId": 306,
             "stem": "JVM 频繁 Full GC 与高并发请求叠加时，如何做性能优化？"
           },
           {
-            "paper": "B",
-            "questionId": 269,
+            "paper": "A",
+            "questionId": 303,
             "stem": "Spring 声明式事务在哪些边界会失效，JVM 代理机制如何影响它？"
           }
         ]
@@ -314,8 +314,8 @@
         "normalEvidence": [],
         "customEvidence": [
           {
-            "paper": "B",
-            "questionId": 270,
+            "paper": "A",
+            "questionId": 304,
             "stem": "高并发下的消息队列如何做限流与熔断，保证系统稳定？"
           }
         ]
@@ -324,91 +324,91 @@
     "questionCoverage": [
       {
         "paper": "A",
-        "source": "NORMAL",
-        "questionId": 263,
-        "stem": "请用一个生活例子解释：为什么按顺序排列的数据更适合做范围查找？",
-        "coveredCodes": [
-          "DB-INDEX"
-        ]
-      },
-      {
-        "paper": "A",
-        "source": "NORMAL",
-        "questionId": 264,
-        "stem": "介绍一次你参加过的校园志愿活动，以及你承担的部分。",
-        "coveredCodes": []
-      },
-      {
-        "paper": "A",
-        "source": "NORMAL",
-        "questionId": 265,
-        "stem": "如果原定行程突然改变，你会按什么顺序调整？",
-        "coveredCodes": []
-      },
-      {
-        "paper": "A",
-        "source": "NORMAL",
-        "questionId": 266,
-        "stem": "请讲一次你接受他人不同意见的经历。",
-        "coveredCodes": []
-      },
-      {
-        "paper": "A",
-        "source": "NORMAL",
-        "questionId": 267,
-        "stem": "你平时怎样检查一份清单是否遗漏？",
-        "coveredCodes": []
-      },
-      {
-        "paper": "B",
         "source": "CUSTOM",
-        "questionId": 270,
+        "questionId": 304,
         "stem": "高并发下的消息队列如何做限流与熔断，保证系统稳定？",
         "coveredCodes": [
           "TROUBLESHOOT"
         ]
       },
       {
-        "paper": "B",
+        "paper": "A",
         "source": "CUSTOM",
-        "questionId": 272,
+        "questionId": 306,
         "stem": "JVM 频繁 Full GC 与高并发请求叠加时，如何做性能优化？",
         "coveredCodes": [
           "SPRING-JVM"
         ]
       },
       {
-        "paper": "B",
+        "paper": "A",
         "source": "CUSTOM",
-        "questionId": 268,
+        "questionId": 302,
         "stem": "MySQL 索引与事务隔离级别如何配合，避免并发写入异常？",
         "coveredCodes": [
           "DB-INDEX"
         ]
       },
       {
-        "paper": "B",
+        "paper": "A",
         "source": "CUSTOM",
-        "questionId": 269,
+        "questionId": 303,
         "stem": "Spring 声明式事务在哪些边界会失效，JVM 代理机制如何影响它？",
         "coveredCodes": [
           "SPRING-JVM"
         ]
       },
       {
-        "paper": "B",
+        "paper": "A",
         "source": "CUSTOM",
-        "questionId": 271,
+        "questionId": 305,
         "stem": "MySQL 联合索引为什么会出现索引失效，如何用执行计划验证？",
         "coveredCodes": [
           "DB-INDEX"
         ]
+      },
+      {
+        "paper": "B",
+        "source": "NORMAL",
+        "questionId": 297,
+        "stem": "请用一个生活例子解释：为什么按顺序排列的数据更适合做范围查找？",
+        "coveredCodes": [
+          "DB-INDEX"
+        ]
+      },
+      {
+        "paper": "B",
+        "source": "NORMAL",
+        "questionId": 298,
+        "stem": "介绍一次你参加过的校园志愿活动，以及你承担的部分。",
+        "coveredCodes": []
+      },
+      {
+        "paper": "B",
+        "source": "NORMAL",
+        "questionId": 299,
+        "stem": "如果原定行程突然改变，你会按什么顺序调整？",
+        "coveredCodes": []
+      },
+      {
+        "paper": "B",
+        "source": "NORMAL",
+        "questionId": 300,
+        "stem": "请讲一次你接受他人不同意见的经历。",
+        "coveredCodes": []
+      },
+      {
+        "paper": "B",
+        "source": "NORMAL",
+        "questionId": 301,
+        "stem": "你平时怎样检查一份清单是否遗漏？",
+        "coveredCodes": []
       }
     ],
     "duplicateQuestionIds": [],
     "jdEvidence": [
       {
-        "questionId": 270,
+        "questionId": 304,
         "stem": "高并发下的消息队列如何做限流与熔断，保证系统稳定？",
         "hits": [
           "高并发",
@@ -419,7 +419,7 @@
         ]
       },
       {
-        "questionId": 272,
+        "questionId": 306,
         "stem": "JVM 频繁 Full GC 与高并发请求叠加时，如何做性能优化？",
         "hits": [
           "高并发",
@@ -429,7 +429,7 @@
         ]
       },
       {
-        "questionId": 268,
+        "questionId": 302,
         "stem": "MySQL 索引与事务隔离级别如何配合，避免并发写入异常？",
         "hits": [
           "mysql",
@@ -439,7 +439,7 @@
         ]
       },
       {
-        "questionId": 269,
+        "questionId": 303,
         "stem": "Spring 声明式事务在哪些边界会失效，JVM 代理机制如何影响它？",
         "hits": [
           "spring",
@@ -448,7 +448,7 @@
         ]
       },
       {
-        "questionId": 271,
+        "questionId": 305,
         "stem": "MySQL 联合索引为什么会出现索引失效，如何用执行计划验证？",
         "hits": [
           "mysql",
@@ -456,16 +456,16 @@
         ]
       }
     ],
-    "pairFingerprint": "62565a70a799f2ac",
+    "pairFingerprint": "ab07bc3d99c81e86",
     "reviewerId": 1,
-    "submittedAt": "2026-12-28 16:38:03"
+    "submittedAt": "2026-12-30 10:15:08"
   },
   "recordsAfterReveal": [
     {
-      "id": 5,
+      "id": 8,
       "reviewerId": 1,
       "revealed": true,
-      "pairFingerprint": "62565a70a799f2ac",
+      "pairFingerprint": "ab07bc3d99c81e86",
       "coverageDelta": 2
     }
   ]

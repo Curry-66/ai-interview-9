@@ -44,9 +44,12 @@
       <div v-if="detail.status === 'IN_PROGRESS' && !waitingFup && canCorrect" class="correct-row">
         <el-checkbox v-model="correcting">这是对前文事实的更正（旧说法作废，不再多开一轮追问）</el-checkbox>
       </div>
+      <div class="answering-context" v-if="detail.status === 'IN_PROGRESS' && !waitingFup && answeringLabel">
+        {{ answeringLabel }}
+      </div>
       <div class="input-bar" v-if="detail.status === 'IN_PROGRESS' && !waitingFup">
         <el-input v-model="answerText" type="textarea" :rows="4" maxlength="2000" show-word-limit
-          placeholder="输入你的回答（1–2000 字，提交即定稿不可修改）。Ctrl+Enter 快速提交" @keydown.ctrl.enter="submit" />
+          placeholder="输入你的回答（1–2000 字，提交即定稿不可修改）。提交只作用于上方标明的题目与轮次。Ctrl+Enter 快速提交" @keydown.ctrl.enter="submit" />
         <el-button type="primary" :loading="submitting" @click="submit">提交定稿</el-button>
       </div>
       <div class="hint" v-if="detail.status === 'IN_PROGRESS' && waitingFup">请先完成当前追问</div>
@@ -123,6 +126,18 @@ function latestFupState(item) {
   return fups.length ? fups[fups.length - 1].followUpState : null
 }
 const waitingFup = computed(() => current.value && ['PENDING'].includes(latestFupState(current.value)))
+/** 输入框上方的上下文回显：标明本次定稿会落到哪一题、主问还是第几轮追问，避免答非所问 */
+const answeringLabel = computed(() => {
+  const item = current.value
+  const rounds = item?.rounds || []
+  const last = rounds[rounds.length - 1]
+  if (!item || !last || last.role !== 'INTERVIEWER' || !last.content) return ''
+  // seq 是轮内序号（主问 0 / 答 1 / 追问 2…），追问序号要按 INTERVIEWER 追问轮数数
+  const fupCount = rounds.filter(r => r.role === 'INTERVIEWER' && r.seq > 0).length
+  const kind = fupCount > 0 ? `追问 ${fupCount}` : '主问'
+  const brief = last.content.length > 42 ? last.content.slice(0, 42) + '…' : last.content
+  return `正在回答：第 ${item.questionIndex} 题 · ${kind} —— ${brief}`
+})
 function followUpFailed(item) { return latestFupState(item) === 'FAILED' && item.id === current.value?.id && thinking.value === false }
 /** 只有回答追问时才可能出现“更正前文”；主问阶段由后端拒绝显式更正 */
 const canCorrect = computed(() => {
@@ -218,6 +233,8 @@ async function load() {
 
 async function submit() {
   const item = current.value
+  // 追问生成中输入区已隐藏；此处再兜底一层，防止快捷键等路径误提交
+  if (!item || waitingFup.value) return
   if (!item || !answerText.value.trim()) return ElMessage.warning('请输入回答内容')
   submitting.value = true
   try {
@@ -322,6 +339,13 @@ async function genReport() {
 .correct-row .el-checkbox { height: auto; font-size: 12px; color: #6b5a16; white-space: normal; }
 .input-bar { display: flex; gap: 10px; margin-top: 12px; align-items: flex-end; flex-shrink: 0; }
 .input-bar .el-textarea { flex: 1; }
+/* 正在回答回显：黄条左侧标 + 浅暖底，提示本次定稿的归属轮次（防止追问切换后答非所问） */
+.answering-context {
+  flex-shrink: 0; margin-top: 12px;
+  font-size: 12px; line-height: 1.5; color: var(--scoot-ink-body);
+  background: #FAF8F1; border-left: 3px solid var(--scoot-yellow);
+  padding: 6px 10px; border-radius: 0 6px 6px 0;
+}
 .hint { margin-top: 8px; color: var(--scoot-warn); font-size: 13px; flex-shrink: 0; }
 
 @media (max-width: 860px) {
