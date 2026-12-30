@@ -51,7 +51,8 @@ output/.svgtest/
 output/**/*.slidep/
 output/**/preview/
 
-# 答辩录屏：只入库成片（mp4）与字幕（ass），抽帧 jpg、录音 wav 等过程产物留在本地
-output/答辩录屏/*
-!output/答辩录屏/*.mp4
-!output/答辩录屏/*.ass
+# 答辩录屏：演示视频未定稿前不入库；录好后删除此行再 git add 成片
+output/答辩录屏/
+
+# 本地答辩用含名字版 PPT（公开仓库只保留去名字版）
+output/JavaWeb期末答辩PPT/*答辩含名字版*

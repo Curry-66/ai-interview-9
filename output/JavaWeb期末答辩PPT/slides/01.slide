@@ -36,7 +36,7 @@
   <Box style={{ marginTop: 38, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 8, padding: '22px 28px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
     <Box>
       <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>小组成员</Text>
-      <Text style={{ fontSize: 20, color: '#1A2230', marginTop: 8 }}>施桂宇（组长） · 杜彬 · 杜金城 · 许楷 · 文喜锐</Text>
+      <Text style={{ fontSize: 20, color: '#1A2230', marginTop: 8 }}>第九组 · 五名成员</Text>
     </Box>
     <Box style={{ alignItems: 'flex-end' }}>
       <Text style={{ fontSize: 18, color: '#4A5568' }}>2026 年 12 月 30 日</Text>

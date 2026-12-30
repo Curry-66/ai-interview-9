@@ -73,7 +73,7 @@
   </Box>
 
   <Box style={{ position: 'absolute', bottom: 16, left: 40, right: 40, flexDirection: 'row', justifyContent: 'space-between' }}>
-    <Text style={{ fontSize: 14, color: '#4A5568' }}>MOCK · 第九组：施桂宇 / 杜彬 / 杜金城 / 许楷 / 文喜锐</Text>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>MOCK · 第九组</Text>
     <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>12 / 12</Text>
   </Box>
 </Slide>

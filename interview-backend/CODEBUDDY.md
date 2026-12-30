@@ -16,7 +16,7 @@
 com.interview
 ├── common/     ApiError（{code,message,details[]}）/ BizException / GlobalExceptionHandler
 │             TokenStore（V9 落库）/ HousekeepingTasks（每日清理过期 token 与 90 天前审计）
-│               AuthInterceptor（登录墙+/admin/** 角色拦截）/ TokenStore（内存 UUID，24h）/ LoginContext
+│               AuthInterceptor（登录墙+/admin/** 角色拦截）/ LoginContext
 ├── config/     WebConfig（拦截器注册）/ DataInitializer（种子管理员 admin@interview.local/admin123）
 │               InterviewProperties（限额/恢复窗/题数/追问上限，禁止散落硬编码）
 ├── auth/       register / login（IP+邮箱 5 次/分钟限流 429）/ logout / me
